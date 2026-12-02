@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Clock, MapPin, Megaphone, Package, RefreshCw, Truck } from "lucide-react";
+import { CalendarDays, Clock, MapPin, Megaphone, Package, RefreshCw, Truck, User } from "lucide-react";
 import { Helmet } from "react-helmet-async";
 
 type OpsEvent = {
@@ -13,8 +13,15 @@ type OpsEvent = {
   status: string;
   payment_status?: string | null;
   location_label: string;
+  destination?: string | null;
   item_summary: string;
   items: Array<{ product_name: string; size?: string; quantity: number }>;
+  tonnage?: string | null;
+  driver?: string | null;
+  vehicle?: string | null;
+  carrier?: string | null;
+  truck_number?: string | null;
+  notes?: string | null;
 };
 
 type CalendarResponse = {
@@ -82,6 +89,19 @@ function statusTone(status?: string | null) {
   if (status === "in_progress" || status === "on_the_way") return "bg-amber-100 text-amber-900";
   if (status === "paid") return "bg-emerald-100 text-emerald-900";
   return "bg-slate-100 text-slate-700";
+}
+
+function vehicleLabel(value?: string | null) {
+  if (!value) return null;
+  if (value === "walking_floor") return "Walking floor";
+  if (value === "flatbed") return "Flatbed";
+  return value;
+}
+
+function driverLine(event: OpsEvent) {
+  const vehicle = [vehicleLabel(event.vehicle), event.carrier, event.truck_number].filter(Boolean).join(" · ");
+  if (event.type !== "delivery" && !event.driver && !vehicle) return null;
+  return vehicle ? `${event.driver || "Not assigned"} · ${vehicle}` : (event.driver || "Not assigned");
 }
 
 function eventTypeLabel(event: OpsEvent) {
@@ -413,6 +433,12 @@ export default function PublicOperationsCalendar() {
                               </h3>
                               <p className="mt-1 text-sm font-bold text-slate-500">{event.reference}</p>
                               <p className="mt-4 text-base font-black text-slate-900 sm:text-lg">{event.item_summary}</p>
+                              {event.tonnage ? (
+                                <p className="mt-1 text-sm font-black text-emerald-950">Tonnage {event.tonnage}</p>
+                              ) : null}
+                              {event.notes ? (
+                                <p className="mt-2 whitespace-pre-wrap text-sm font-semibold leading-5 text-slate-700">{event.notes}</p>
+                              ) : null}
 
                               {event.items.length > 1 ? (
                                 <div className="mt-3 flex flex-wrap gap-2">
@@ -430,10 +456,16 @@ export default function PublicOperationsCalendar() {
                                 <Clock className="h-4 w-4 text-emerald-900" />
                                 <span>{formatTime(event)}</span>
                               </div>
-                              <div className="flex items-center gap-2 rounded-lg bg-white px-3 py-3 text-sm font-black shadow-sm">
-                                <MapPin className="h-4 w-4 text-emerald-900" />
-                                <span>{event.location_label}</span>
+                              <div className="flex items-start gap-2 rounded-lg bg-white px-3 py-3 text-sm font-black shadow-sm">
+                                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-900" />
+                                <span className="break-words">{event.destination || event.location_label}</span>
                               </div>
+                              {driverLine(event) ? (
+                                <div className="flex items-start gap-2 rounded-lg bg-white px-3 py-3 text-sm font-black shadow-sm">
+                                  <User className="mt-0.5 h-4 w-4 shrink-0 text-emerald-900" />
+                                  <span className="break-words">Driver {driverLine(event)}</span>
+                                </div>
+                              ) : null}
                             </div>
                           </div>
                         </article>
