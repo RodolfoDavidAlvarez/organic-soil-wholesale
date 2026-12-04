@@ -29,6 +29,7 @@ import {
 } from '../../shared/checkoutDiscount.js';
 import { settleSchoolCheckout } from '../../shared/schoolRedeem.js';
 import { normalizeV5CheckoutItems } from '../../shared/oswPricing.js';
+import { priceCatalogCheckoutItems, supabaseCatalogProductLoader } from '../../shared/catalogCheckoutPricing.js';
 import { chargeOrderDiscounts, volumeStripeCouponParams } from '../../shared/baggedVolumeDiscount.js';
 import { applyBlackFridayPrices, blackFridayOrderNote, blackFridayQuote } from '../../shared/blackFridayPromo.js';
 import { nonBundleProductSubtotal, resolvePromoBundle } from '../../shared/promoBundles.js';
@@ -116,9 +117,11 @@ router.post('/create-session', async (req, res) => {
     // Canonical V5 prices first, then the additional full-flatbed discount.
     let canonicalItems;
     try {
-      canonicalItems = normalizeV5CheckoutItems(rawItems);
+      canonicalItems = await priceCatalogCheckoutItems(normalizeV5CheckoutItems(rawItems), {
+        loadProducts: supabaseCatalogProductLoader(supabase),
+      });
     } catch (pricingError: any) {
-      return res.status(400).json({ error: pricingError?.message || 'Unsupported product format' });
+      return res.status(pricingError?.status === 503 ? 503 : 400).json({ error: pricingError?.message || 'Unsupported product format' });
     }
     const discountDecision = resolveDiscountCode(discountCode);
     if (!discountDecision.ok) {
