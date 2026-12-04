@@ -54,9 +54,9 @@ const parseMoney = (value?: string) => {
 
 const productMsrpOverrides: Record<number, Record<string, { price: number; priceLabel?: string }>> = {
   1000: {
-    "1CF Bag": { price: 24.9 },
-    Tote: { price: 150 },
-    "Truckload (~24 tons)": { price: 720 },
+    "1CF Bag": { price: 14.95 },
+    Tote: { price: 149 },
+    "Truckload (~24 tons)": { price: 1080 },
   },
   1001: {
     "Truckload (~24 tons)": { price: 4800 },

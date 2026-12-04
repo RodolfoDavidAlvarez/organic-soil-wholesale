@@ -36,7 +36,7 @@ const WORM_CASTINGS_1CF = {
   productId: 1001,
   productName: "Mikey's Worm Poop Castings",
   format: "1CF Bag",
-  unitPrice: 34.9,
+  unitPrice: 47.95,
   unit: "per bag",
   cubicFeetPerBag: 1,
 };
