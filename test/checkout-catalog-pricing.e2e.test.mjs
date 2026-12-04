@@ -1,0 +1,213 @@
+// End-to-end check of the PRODUCTION checkout handler (api/index.js) for
+// catalog products outside the V5 core table. Supabase and Stripe are
+// in-memory fakes: nothing touches a real database, card, or Stripe account.
+//
+//   node --test --experimental-test-module-mocks test/checkout-catalog-pricing.e2e.test.mjs
+import { test, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { slotStartMs } from '../shared/pickupSchedule.js';
+
+// Tue Dec 8 2026 8 AM Phoenix, after Black Friday, so sale pricing stays out of these totals.
+mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-08T08:00:00-07:00') });
+const SLOT = new Date(slotStartMs('2026-12-09', 10)).toISOString();
+
+const PRODUCT_ROWS = [
+  {
+    id: 4000,
+    name: 'SuperBooster',
+    display_title: 'SuperBooster',
+    is_catalog_enabled: true,
+    is_pay_and_pickup_enabled: true,
+    product_status: 'active',
+    requires_quote: false,
+    is_hidden: false,
+    size_price_options: [
+      { size: '9lb Bag', price: '$12.48', msrp: '$24.95', unit: 'per bag' },
+      { size: 'Pallet (144 x 9lb)', price: '$1,796.40', unit: 'per pallet' },
+      { size: '1CF Bag', price: '$34.95', msrp: '$69.90', unit: 'per bag' },
+      { size: 'Tote', price: '$2,581.80', unit: 'per tote' },
+    ],
+  },
+  {
+    id: 103,
+    name: "Cultivator's Rose Blend",
+    display_title: "Cultivator's Rose Blend",
+    is_catalog_enabled: true,
+    is_pay_and_pickup_enabled: false,
+    product_status: 'active',
+    size_price_options: [{ size: '1CF Bag', price: '$77.50', msrp: '$155.00' }],
+  },
+];
+
+const inserted = [];
+const productQueries = [];
+const stripeCalls = { sessions: [], coupons: [] };
+let productsError = null;
+
+function builder(table) {
+  const state = { table, op: 'select', payload: null, ids: null };
+  const result = () => {
+    if (state.op === 'insert' && table === 'orders') {
+      const row = Array.isArray(state.payload) ? state.payload[0] : state.payload;
+      return { data: { id: 9101, confirmation_code: 'TESTCODE', ...row }, error: null };
+    }
+    if (table === 'products' && state.op === 'select' && state.ids) {
+      productQueries.push(state.ids);
+      if (productsError) return { data: null, error: productsError };
+      return { data: PRODUCT_ROWS.filter((r) => state.ids.includes(r.id)), error: null };
+    }
+    return { data: state.single ? null : [], error: null };
+  };
+  const api = new Proxy({}, {
+    get(_, prop) {
+      if (prop === 'then') return (resolve, reject) => Promise.resolve(result()).then(resolve, reject);
+      if (prop === 'insert') return (payload) => { state.op = 'insert'; state.payload = payload; inserted.push({ table, payload }); return api; };
+      if (prop === 'update' || prop === 'upsert' || prop === 'delete') return () => { state.op = prop; return api; };
+      if (prop === 'single' || prop === 'maybeSingle') return () => { state.single = true; return api; };
+      if (prop === 'in') return (column, values) => { if (column === 'id') state.ids = values; return api; };
+      return () => api;
+    },
+  });
+  return api;
+}
+
+mock.module('@supabase/supabase-js', {
+  namedExports: {
+    createClient: () => ({
+      from: (table) => builder(table),
+      rpc: async () => ({ data: null, error: null }),
+      storage: { from: () => ({ upload: async () => ({}), getPublicUrl: () => ({ data: {} }) }) },
+    }),
+  },
+});
+
+class FakeStripe {
+  static createFetchHttpClient() { return {}; }
+  constructor() {
+    this.checkout = { sessions: { create: async (params) => { stripeCalls.sessions.push(params); return { id: 'cs_test_fake', url: 'https://checkout.stripe.test/fake' }; } } };
+    this.coupons = {
+      create: async (params) => { stripeCalls.coupons.push(params); return { id: `coupon_${stripeCalls.coupons.length}` }; },
+      del: async () => ({}),
+    };
+  }
+}
+mock.module('stripe', { defaultExport: FakeStripe });
+
+process.env.STRIPE_SECRET_KEY = 'sk_test_fake_not_real';
+process.env.SUPABASE_URL = 'http://supabase.invalid';
+process.env.SUPABASE_SERVICE_ROLE_KEY = 'fake';
+process.env.JWT_SECRET = 'fake';
+
+const { default: handler } = await import('../api/index.js');
+
+const CONGRESS = { locationId: 2, pickupLocation: 'Congress Plant', pickupMode: 'schedule', pickupTime: SLOT };
+
+async function checkout(items, extra = {}) {
+  inserted.length = 0;
+  productQueries.length = 0;
+  stripeCalls.sessions.length = 0;
+  stripeCalls.coupons.length = 0;
+  const res = {
+    statusCode: 200, headers: {}, body: null,
+    setHeader(k, v) { this.headers[k] = v; return this; },
+    status(code) { this.statusCode = code; return this; },
+    json(body) { this.body = body; return this; },
+    send(body) { this.body = body; return this; },
+    end() { return this; },
+  };
+  await handler({
+    method: 'POST',
+    url: '/api/checkout/create-session',
+    headers: { origin: 'http://localhost:5173', host: 'localhost' },
+    query: {},
+    body: {
+      items,
+      customerInfo: { name: 'Fixture Buyer', phone: '6235550100' },
+      fulfillmentType: 'pickup',
+      ...CONGRESS,
+      ...extra,
+    },
+  }, res);
+  const order = inserted.find((entry) => entry.table === 'orders')?.payload;
+  const session = stripeCalls.sessions[0];
+  return { res, order, session };
+}
+
+const cartLine = (productId, name, sizeOption, quantity, price) => ({ productId, name, sizeOption, quantity, price });
+
+test('tampered SuperBooster price is charged at the V8 price in Stripe and the order', async () => {
+  const warn = mock.method(console, 'warn', () => {});
+  try {
+    const { res, order, session } = await checkout([cartLine(4000, 'SuperBooster', '1CF Bag', 2, 0.01)]);
+    assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+    assert.equal(session.line_items[0].price_data.unit_amount, 3495);
+    assert.equal(session.line_items[0].quantity, 2);
+    assert.equal(order.total, 6990);
+    assert.equal(order.order_items[0].price, 34.95);
+    assert.deepEqual(productQueries, [[4000]]);
+    assert.ok(warn.mock.calls.some((call) => /client 0\.01 -> server 34\.95/.test(String(call.arguments[0]))));
+  } finally {
+    warn.mock.restore();
+  }
+});
+
+test('SuperBooster product page labels charge V8 prices (pallet and super sack)', async () => {
+  const { res, session } = await checkout([
+    cartLine(4000, 'SuperBooster', 'Pallet of 9 lb Bags', 1, 1),
+    cartLine(4000, 'SuperBooster', 'Super Sack (~2,000 lb)', 1, 1),
+    cartLine(4000, 'SuperBooster', '9 lb Bag', 3, 1),
+  ]);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.deepEqual(session.line_items.map((l) => l.price_data.unit_amount), [287424, 129090, 2495]);
+});
+
+test('unknown product and unknown size are rejected before any order or Stripe call', async () => {
+  for (const item of [cartLine(999001, 'Mystery Mix', '1CF Bag', 1, 1), cartLine(4000, 'SuperBooster', 'Bulk Pickup', 1, 1)]) {
+    const { res, order, session } = await checkout([item]);
+    assert.equal(res.statusCode, 400);
+    assert.match(res.body.error, /not available for online checkout/);
+    assert.equal(order, undefined, 'no order row');
+    assert.equal(session, undefined, 'no Stripe session');
+  }
+});
+
+test('a product that is not pay-and-pickup enabled is rejected', async () => {
+  const { res, session } = await checkout([cartLine(103, "Cultivator's Rose Blend", '1CF Bag', 1, 1)]);
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.error, /Cultivator's Rose Blend is not available for online checkout/);
+  assert.equal(session, undefined);
+});
+
+test('a failed catalog lookup returns 503 and creates nothing', async () => {
+  productsError = { message: 'connection reset' };
+  const error = mock.method(console, 'error', () => {});
+  try {
+    const { res, order, session } = await checkout([cartLine(4000, 'SuperBooster', '1CF Bag', 1, 34.95)]);
+    assert.equal(res.statusCode, 503);
+    assert.equal(order, undefined);
+    assert.equal(session, undefined);
+  } finally {
+    productsError = null;
+    error.mock.restore();
+  }
+});
+
+test('core products keep the V5 path and never query products', async () => {
+  const { res, session } = await checkout([
+    cartLine(1001, "Mikey's Worm Poop", '9lb Bag', 2, 0.01),
+    cartLine(1000, "Simon's Gold", 'Tote', 1, 1),
+  ]);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.deepEqual(session.line_items.map((l) => l.price_data.unit_amount), [1810, 14900]);
+  assert.deepEqual(productQueries, []);
+});
+
+test('promo bundle keeps its sale price and never queries products', async () => {
+  const { res, session } = await checkout(
+    [cartLine(4100, 'Garden Refresh', 'whatever', 1, 1)],
+    { locationId: 1, pickupLocation: 'Phoenix yard', pickupMode: 'schedule', pickupTime: SLOT },
+  );
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  assert.equal(session.line_items[0].price_data.unit_amount, 9900);
+  assert.deepEqual(productQueries, []);
+});

@@ -39,6 +39,11 @@ import {
   normalizeV5CheckoutItems,
   normalizeV5ProductRecord,
 } from '../shared/oswPricing.js';
+import {
+  normalizeCatalogSizeOption,
+  priceCatalogCheckoutItems,
+  supabaseCatalogProductLoader,
+} from '../shared/catalogCheckoutPricing.js';
 import { nonBundleProductSubtotal, resolvePromoBundle } from '../shared/promoBundles.js';
 import {
   checkoutDiscountNotes,
@@ -2362,42 +2367,8 @@ Use "" for fields you cannot clearly read. NEVER guess.`
     // {size, price, unit, msrp} but the client (PayPickupCard) expects
     // {key, label, price, priceCents, isActive, msrp, unit}. Without this,
     // size.key is undefined and PayPickupCard's .startsWith() throws.
-    const normalizeSizeOption = (s) => {
-      if (!s || typeof s !== 'object') return null;
-      const rawKey =
-        (typeof s.key === 'string' && s.key.trim()) ||
-        (typeof s.size_key === 'string' && s.size_key.trim()) ||
-        (typeof s.size === 'string' && s.size.trim()) ||
-        (typeof s.label === 'string' && s.label.trim()) ||
-        '';
-      const rawLabel =
-        (typeof s.label === 'string' && s.label.trim()) ||
-        (typeof s.name === 'string' && s.name.trim()) ||
-        (typeof s.size === 'string' && s.size.trim()) ||
-        rawKey;
-      if (!rawKey && !rawLabel) return null;
-      const priceNum = typeof s.price === 'number'
-        ? s.price
-        : typeof s.priceCents === 'number'
-          ? s.priceCents / 100
-          : typeof s.price_cents === 'number'
-            ? s.price_cents / 100
-            : Number(String(s.price ?? '').replace(/[^0-9.]/g, '')) || 0;
-      let isActive = true;
-      if (typeof s.is_active === 'boolean') isActive = s.is_active;
-      else if (typeof s.isActive === 'boolean') isActive = s.isActive;
-      else if (typeof s.active === 'boolean') isActive = s.active;
-      return {
-        key: rawKey || rawLabel,
-        label: rawLabel || rawKey,
-        price: priceNum,
-        priceCents: Math.round(priceNum * 100),
-        unit: typeof s.unit === 'string' ? s.unit : undefined,
-        msrp: typeof s.msrp === 'string' ? s.msrp : undefined,
-        isActive,
-        ...(typeof s.image === 'string' && s.image.trim() ? { image: s.image.trim() } : {}),
-      };
-    };
+    // Checkout reprices catalog lines with the same normalizer.
+    const normalizeSizeOption = normalizeCatalogSizeOption;
 
     const blockedProductImages = {
       3000: new Set(['/uploads/products/3000/gallery-1/1764113182186-ohei8u.webp']),
@@ -7084,9 +7055,12 @@ ${pages}
         } = await import('../shared/phoenixYardPickup.js');
         let canonicalItems;
         try {
-          canonicalItems = normalizeV5CheckoutItems(rawItems);
+          canonicalItems = await priceCatalogCheckoutItems(normalizeV5CheckoutItems(rawItems), {
+            loadProducts: supabaseCatalogProductLoader(db),
+            normalizeProduct: normalizeProductRow,
+          });
         } catch (pricingError) {
-          return res.status(400).json({ error: pricingError.message || 'Unsupported product format' });
+          return res.status(pricingError?.status === 503 ? 503 : 400).json({ error: pricingError.message || 'Unsupported product format' });
         }
         const discountDecision = resolveDiscountCode(discountCode);
         if (!discountDecision.ok) {
