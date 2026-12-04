@@ -432,6 +432,7 @@ const productMsrpOverrides: Record<number, Record<string, { price: number; price
     "Truckload (~24 tons)": { price: 1080 },
   },
   1001: {
+    "1CF Bag": { price: 47.95 },
     "Truckload (~24 tons)": { price: 4800 },
   },
   111: {
@@ -464,8 +465,8 @@ const categoryLabel = (size: string, productId?: number | string) => {
   if (size.includes("9lb")) return "9 lb Bag";
   if (isOneOrOneHalfCf(size)) {
     if (isPlantPalOrSoilCraftBag(productId)) return "1.5 cu ft Bag (~50 lb)";
-    // Simon's Gold 1 CF is sold as a cubic-foot bag; weight is approximate (~50 lb).
-    if (isSimonsGoldProduct(productId)) return "1 cu ft Bag (~50 lb)";
+    // Simon's Gold 1 CF is sold as a cubic-foot bag (40 lb).
+    if (isSimonsGoldProduct(productId)) return "1 cu ft Bag (40 lb)";
     return "40 lb Bag (1 cu ft)";
   }
   if (size.includes("2CF")) return "2 cu ft Bag (~60 lb)";
@@ -486,7 +487,7 @@ const bagSizeMetricLabel = (size: string, productId?: number | string) => {
   if (size.includes("9lb") || size.includes("9 lb")) return "9 lb";
   if (isOneOrOneHalfCf(size)) {
     if (isPlantPalOrSoilCraftBag(productId)) return "1.5 cu ft (~50 lb)";
-    if (isSimonsGoldProduct(productId)) return "1 cu ft (~50 lb approx.)";
+    if (isSimonsGoldProduct(productId)) return "1 cu ft (40 lb)";
     return "1 cu ft (~40–50 lb)";
   }
   if (size.includes("2CF") || size.includes("2 cu")) return "2 cu ft (~60 lb)";
@@ -590,7 +591,7 @@ const singleCartLabelForSize = (size: string, productId?: number | string) => {
   if (size.includes("9lb")) return "9 lb Bag";
   if (isOneOrOneHalfCf(size)) {
     if (isPlantPalOrSoilCraftBag(productId)) return "1.5 cu ft Bag (~50 lb)";
-    if (isSimonsGoldProduct(productId)) return "1 cu ft Bag (~50 lb)";
+    if (isSimonsGoldProduct(productId)) return "1 cu ft Bag (40 lb)";
     return "40 lb Bag (1 cu ft)";
   }
   if (size.includes("2CF")) return "2 cu ft Bag (~60 lb)";

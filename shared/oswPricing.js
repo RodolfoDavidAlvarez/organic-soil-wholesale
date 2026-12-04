@@ -97,14 +97,56 @@ export const V5_PRODUCT_PRICING = Object.freeze({
     options: [
       option("9lb Bag", "9lb Bag", 18.1, "per bag"),
       option("Pallet (144 x 9lb)", "Pallet (144 x 9lb)", 2085.12, "per pallet", { listPrice: 2606.4, unitsPerPallet: 144, discountPercent: 20 }),
-      option("1CF Bag", "1CF Bag", 34.9, "per bag"),
-      option("Pallet (50 x 1CF)", "Pallet (50 x 1CF)", 1396, "per pallet", { listPrice: 1745, unitsPerPallet: 50, discountPercent: 20 }),
+      option("1CF Bag", "1CF Bag", 47.95, "per bag"),
+      option("Pallet (50 x 1CF)", "Pallet (50 x 1CF)", 1918, "per pallet", { listPrice: 2397.5, unitsPerPallet: 50, discountPercent: 20 }),
       option("Tote", "Tote", 399, "per tote"),
       option("Bulk Pickup", "Bulk Pickup", 300, "per ton"),
       option("Truckload (~24 tons)", "Truckload (~24 tons)", 4800, "per truckload"),
     ],
   },
 });
+
+const SPECIALTY_V8_PRICES = Object.freeze({ "9lb Bag": 20.58, "Pallet (144 x 9lb)": 2370.82, "1CF Bag": 32.95, Tote: 459 });
+
+/**
+ * Product Pricing V8 (Nov 11, 2026) for catalog products whose formats still
+ * come from products.size_price_options. Only formats already in the row are
+ * repriced; nothing is added.
+ */
+export const V8_CATALOG_PRICES = Object.freeze({
+  103: Object.freeze({ "9lb Bag": 44.95, "Pallet (144 x 9lb)": 5178.24, "1CF Bag": 155, Tote: 4188 }),
+  4000: Object.freeze({ "9lb Bag": 24.95, "Pallet (144 x 9lb)": 2874.24, "1CF Bag": 34.95, Tote: 1290.9 }),
+  1002: SPECIALTY_V8_PRICES,
+  1004: SPECIALTY_V8_PRICES,
+  1005: SPECIALTY_V8_PRICES,
+  1006: SPECIALTY_V8_PRICES,
+  1007: SPECIALTY_V8_PRICES,
+  1008: SPECIALTY_V8_PRICES,
+  1010: SPECIALTY_V8_PRICES,
+  1011: SPECIALTY_V8_PRICES,
+  1012: SPECIALTY_V8_PRICES,
+});
+
+const dollarLabel = (value) => `$${money(value).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
+
+function applyV8CatalogPrices(product) {
+  const prices = V8_CATALOG_PRICES[Number(product?.id)];
+  if (!prices) return product;
+  const reprice = (options) => options.map((entry) => {
+    const price = prices[entry?.key] ?? prices[entry?.label] ?? prices[entry?.size];
+    if (price == null) return entry;
+    return {
+      ...entry,
+      price: money(price),
+      priceCents: cents(price),
+      ...(entry.msrp != null ? { msrp: dollarLabel(price) } : {}),
+    };
+  });
+  const next = { ...product };
+  if (Array.isArray(product.size_price_options)) next.size_price_options = reprice(product.size_price_options);
+  if (Array.isArray(product.sizePriceOptions)) next.sizePriceOptions = reprice(product.sizePriceOptions);
+  return next;
+}
 
 const normalizedText = (value) => String(value || "").toLowerCase().replace(/[’]/g, "'").replace(/[^a-z0-9]+/g, " ").trim();
 
@@ -215,7 +257,7 @@ export function normalizeV5CheckoutItems(items) {
 
 export function normalizeV5ProductRecord(product) {
   const productId = resolveV5ProductId(product?.id, product?.name);
-  if (!productId) return product;
+  if (!productId) return applyV8CatalogPrices(product);
   const pricing = V5_PRODUCT_PRICING[productId];
   const savedOptions = product?.sizePriceOptions ?? product?.size_price_options;
   const sizeImages = new Map((Array.isArray(savedOptions) ? savedOptions : [])

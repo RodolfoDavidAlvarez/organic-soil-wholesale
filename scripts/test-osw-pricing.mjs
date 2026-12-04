@@ -67,8 +67,8 @@ const exactCases = [
   [1000, "Simon's Gold", "Truckload 24 ton walking floor", 1080, 1080],
   [1001, "Mikey's Worm Poop", "9lb Bag", 18.1, 18.1],
   [1001, "Mikey's Worm Poop", "Pallet of 9 lb Bags", 2085.12, 2606.4],
-  [1001, "Mikey's Worm Poop", "1CF Bag", 34.9, 34.9],
-  [1001, "Mikey's Worm Poop", "Pallet of 1CF Bags", 1396, 1745],
+  [1001, "Mikey's Worm Poop", "1CF Bag", 47.95, 47.95],
+  [1001, "Mikey's Worm Poop", "Pallet of 1CF Bags", 1918, 2397.5],
 ];
 
 for (const [productId, name, format, expectedSale, expectedList] of exactCases) {
@@ -318,6 +318,66 @@ assert.equal(shouldHidePhoenixYardBulkSize(137, "Bulk Pickup"), true);
 assert.equal(shouldHidePhoenixYardBulkSize(1000, "Bulk Pickup"), false);
 assert.equal(shouldHidePhoenixYardBulkSize(3000, "Bulk Pickup"), false);
 assert.equal(cartItemAllowsPhoenixYardPickup(line(137, "Soil Craft", "1.5CF Bag")), false);
+
+// V8 (Nov 11, 2026): catalog products priced from products.size_price_options.
+const dbRow = (id, nineLb, oneCf, pallet, tote) => ({
+  id,
+  name: `Product ${id}`,
+  sizePriceOptions: [
+    { key: "9lb Bag", label: "9lb Bag", price: nineLb / 2, priceCents: Math.round(nineLb * 50), msrp: `$${nineLb}` },
+    { key: "Pallet (144 x 9lb)", label: "Pallet (144 x 9lb)", price: pallet, priceCents: Math.round(pallet * 100) },
+    { key: "1CF Bag", label: "1CF Bag", price: oneCf / 2, priceCents: Math.round(oneCf * 50), msrp: `$${oneCf}` },
+    { key: "Tote", label: "Tote", price: tote, priceCents: Math.round(tote * 100) },
+  ],
+});
+const v8Catalog = [
+  [4000, { "9lb Bag": [24.95, "$24.95"], "Pallet (144 x 9lb)": [2874.24], "1CF Bag": [34.95, "$34.95"], Tote: [1290.9] }, dbRow(4000, 24.95, 69.9, 1796.4, 2581.8)],
+  [103, { "9lb Bag": [44.95, "$44.95"], "Pallet (144 x 9lb)": [5178.24], "1CF Bag": [155, "$155.00"], Tote: [4188] }, dbRow(103, 44.95, 155, 3236.4, 4188)],
+  ...[1002, 1004, 1005, 1006, 1007, 1008, 1010, 1011, 1012].map((id) => [
+    id,
+    { "9lb Bag": [20.58, "$20.58"], "Pallet (144 x 9lb)": [2370.82], "1CF Bag": [32.95, "$32.95"], Tote: [459] },
+    dbRow(id, 20.58, 24.9, 1058.4, 459),
+  ]),
+];
+for (const [id, expected, row] of v8Catalog) {
+  const record = normalizeV5ProductRecord(row);
+  assert.equal(record.sizePriceOptions.length, row.sizePriceOptions.length, `${id} keeps its formats`);
+  assert.equal(record.size_price_options, undefined, `${id} keeps its payload shape`);
+  for (const entry of record.sizePriceOptions) {
+    const [price, msrp] = expected[entry.key];
+    assert.equal(entry.price, price, `${id} ${entry.key} price`);
+    assert.equal(entry.priceCents, Math.round(price * 100), `${id} ${entry.key} cents`);
+    assert.equal(entry.msrp, msrp, `${id} ${entry.key} msrp`);
+  }
+}
+const rawDbRow = normalizeV5ProductRecord({
+  id: 4000,
+  name: "SuperBooster",
+  size_price_options: [
+    { size: "1CF Bag", msrp: "$69.90", price: "$34.95", unit: "per bag" },
+    { size: "Tote", price: "$2,581.80", unit: "per tote" },
+  ],
+});
+assert.deepEqual(rawDbRow.size_price_options.map((entry) => [entry.size, entry.price, entry.msrp]), [
+  ["1CF Bag", 34.95, "$34.95"],
+  ["Tote", 1290.9, undefined],
+]);
+const notOnV8 = { id: 1003, name: "Tee Top Divot Repair Blend", sizePriceOptions: [{ key: "1CF Bag", label: "1CF Bag", price: 12.45, msrp: "$24.90" }] };
+assert.deepEqual(normalizeV5ProductRecord(notOnV8), notOnV8);
+const mikeysRecord = normalizeV5ProductRecord({ id: 1001, name: "Mikey's Worm Poop", size_price_options: [] });
+assert.equal(mikeysRecord.sizePriceOptions.find((entry) => entry.label === "1CF Bag").price, 47.95);
+assert.equal(mikeysRecord.sizePriceOptions.find((entry) => entry.label === "Pallet (50 x 1CF)").price, 1918);
+assert.equal(mikeysRecord.sizePriceOptions.find((entry) => entry.label === "Pallet (50 x 1CF)").listPrice, 2397.5);
+// Product page pallets are 50 x single bag x 0.8.
+assert.equal(Math.round(50 * 47.95 * 0.8 * 100) / 100, 1918);
+assert.equal(Math.round(50 * 34.95 * 0.8 * 100) / 100, 1398);
+assert.equal(Math.round(50 * 32.95 * 0.8 * 100) / 100, 1318);
+
+const payPickupCardSource = readFileSync(new URL("../client/src/components/PayPickupCard.tsx", import.meta.url), "utf8");
+assert.match(payPickupCardSource, /1000: \{\s*"1CF Bag": \{ price: 14\.95 \},\s*Tote: \{ price: 149 \},\s*"Truckload \(~24 tons\)": \{ price: 1080 \}/);
+const productDetailSource = readFileSync(new URL("../client/src/pages/ProductDetail.tsx", import.meta.url), "utf8");
+assert.match(productDetailSource, /1001: \{\s*"1CF Bag": \{ price: 47\.95 \}/);
+assert.doesNotMatch(productDetailSource, /isSimonsGoldProduct\(productId\)\) return "1 cu ft[^"]*50 lb/);
 
 const plantPalRecord = normalizeV5ProductRecord({ id: 111, name: "PlantPal", size_price_options: [] });
 assert.equal(plantPalRecord.sizePriceOptions.find((entry) => entry.label === "Bulk Pickup").isActive, false);
