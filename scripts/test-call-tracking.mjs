@@ -18,6 +18,9 @@ function isCallTrackingExcludedPath(pathname, search = "") {
     path === "/order-confirmation" ||
     path.startsWith("/pay-and-pickup") ||
     path.startsWith("/drive-through") ||
+    path === "/reseller" ||
+    path.startsWith("/reseller/") ||
+    path === "/reseller-application" ||
     path.startsWith("/admin/outreach")
   );
 }
@@ -35,5 +38,7 @@ assert.equal(isCallTrackingExcludedPath("/free-worm-castings"), true);
 assert.equal(isCallTrackingExcludedPath("/survey"), true);
 assert.equal(isCallTrackingExcludedPath("/survey/garden-class"), true);
 assert.equal(isCallTrackingExcludedPath("/admin/outreach"), true);
+assert.equal(isCallTrackingExcludedPath("/reseller"), true);
+assert.equal(isCallTrackingExcludedPath("/reseller-application"), true);
 
 console.log("call-tracking path exclusions: ok");
