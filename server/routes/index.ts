@@ -44,6 +44,7 @@ import newsletterRoutes from "./newsletter.js";
 import workshopRoutes from "./workshops.js";
 import giveawayRoutes from "./giveaway.js";
 import jobApplicationRoutes from "./jobApplications.js";
+import resellerApplicationRoutes from "./resellerApplications.js";
 import { handleSurveyCouponQr, handleSurveySubmit } from "./survey.js";
 import { SURVEY_SUBMIT_POST_PATHS } from "../../shared/surveySubmitPaths.js";
 import schedulingRoutes from "./scheduling.js";
@@ -108,6 +109,7 @@ export function registerRoutes(app: Express): Promise<Server> {
   app.use("/api/workshops", workshopRoutes);
   app.use("/api/giveaway", giveawayRoutes);
   app.use("/api/job-applications", jobApplicationRoutes);
+  app.use("/api/reseller", resellerApplicationRoutes);
   app.post(SURVEY_SUBMIT_POST_PATHS, handleSurveySubmit);
   app.get("/api/public/survey-coupon/qr/:code.:format", handleSurveyCouponQr);
   app.use("/api/portal/scheduling", schedulingRoutes);

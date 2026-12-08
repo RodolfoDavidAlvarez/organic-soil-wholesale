@@ -48,6 +48,11 @@ import {
   processJobApplication,
   validateJobApplicationUpload,
 } from '../shared/jobApplications.js';
+import {
+  ResellerApplicationError,
+  getResellerProductCatalog,
+  processResellerApplication,
+} from '../shared/resellerApplications.js';
 
 // Lazy initialize clients
 let supabase = null;
@@ -1388,6 +1393,41 @@ export default async function handler(req, res) {
     }
 
     const db = await getSupabase();
+
+    if (path === '/api/reseller/products' && req.method === 'GET') {
+      try {
+        const catalog = await getResellerProductCatalog(db);
+        res.setHeader('Cache-Control', 'public, max-age=60');
+        return res.json(catalog);
+      } catch (error) {
+        const known = error instanceof ResellerApplicationError;
+        console.error(JSON.stringify({ event: 'reseller_catalog_failed', requestId, message: error?.message || String(error) }));
+        return res.status(known ? error.status : 500).json({
+          error: known ? error.message : 'The product list is unavailable. Please try again.',
+        });
+      }
+    }
+
+    if (path === '/api/reseller' && req.method === 'POST') {
+      try {
+        const { Resend } = await import('resend');
+        const mailer = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
+        const result = await processResellerApplication({
+          db,
+          resend: mailer,
+          body: req.body || {},
+          ipAddress: req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '',
+          userAgent: req.headers['user-agent'],
+        });
+        return res.status(result.status).json(result.body);
+      } catch (error) {
+        const known = error instanceof ResellerApplicationError;
+        console.error(JSON.stringify({ event: 'reseller_application_failed', requestId, code: error?.code, message: error?.message || String(error) }));
+        return res.status(known ? error.status : 500).json({
+          error: known ? error.message : 'We could not submit your application. Please try again.',
+        });
+      }
+    }
 
     if (path === '/api/job-applications/upload-url' && req.method === 'POST') {
       try {

@@ -94,6 +94,9 @@ export function isCallTrackingExcludedPath(
     path === "/order-confirmation" ||
     path.startsWith("/pay-and-pickup") ||
     path.startsWith("/drive-through") ||
+    path === "/reseller" ||
+    path.startsWith("/reseller/") ||
+    path === "/reseller-application" ||
     path.startsWith("/admin/outreach")
   );
 }

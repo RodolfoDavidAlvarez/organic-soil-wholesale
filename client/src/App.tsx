@@ -44,6 +44,7 @@ const Nurseries = lazy(() => import("@/pages/Nurseries"));
 const Terms = lazy(() => import("@/pages/Terms"));
 const Privacy = lazy(() => import("@/pages/Privacy"));
 const Careers = lazy(() => import("@/pages/Careers"));
+const ResellerApplication = lazy(() => import("@/pages/ResellerApplication"));
 const CareersSales = lazy(() => import("@/pages/CareersSales"));
 const CareersGeneral = lazy(() => import("@/pages/CareersSales").then((module) => ({ default: module.CareersGeneral })));
 const CareersDriver = lazy(() => import("@/pages/CareersSales").then((module) => ({ default: module.CareersDriver })));
@@ -220,6 +221,8 @@ function Router() {
         <Route path="/careers/truck-driver" component={CareersDriver} />
         <Route path="/careers/general" component={CareersGeneral} />
         <Route path="/careers" component={Careers} />
+        <Route path="/reseller" component={ResellerApplication} />
+        <Route path="/reseller-application">{() => <RedirectTo href="/reseller" />}</Route>
         <Route path="/jobs">{() => <RedirectTo href="/careers" />}</Route>
         <Route path="/store-locator" component={StoreLocatorEnhanced} />
         <Route path="/yard-map" component={YardMap} />
@@ -353,6 +356,7 @@ function App() {
   ].includes(location);
   const isGiveawayCampaign = location === "/win" || location === "/big-garden-giveaway";
   const isCareers = location.startsWith("/careers") || location === "/jobs";
+  const isReseller = location === "/reseller" || location.startsWith("/reseller/");
   const isLandscaperSupply = isLandscaperSupplyProject || location.startsWith("/landscaper-supply");
   const showStandardLayout = !isLandscaperSupply && !isPayAndPickup && !isTriviaGame && !isCheckoutFlow && !isDriveThruAdmin && !isAdminPanel && !isRepresentativeLanding && !isCRMCapture && !isUnsubscribe && !isOperationsCalendar && !isClientSurvey && !isSocialLinks && !isGiveawayCampaign;
 
@@ -401,7 +405,7 @@ function App() {
                     <ScrollToTop />
                     <CallTrackingRouteSync />
                     <Analytics />
-                    {showStandardLayout && !isQuoteFlow && !isProductFlow && !isOfferFlow && !isCareers && <FloatingCTA />}
+                    {showStandardLayout && !isQuoteFlow && !isProductFlow && !isOfferFlow && !isCareers && !isReseller && <FloatingCTA />}
                     {showStandardLayout && <QuoteCartDrawer />}
                     {GROK_ASSISTANT_ENABLED && !isOutreachDesk && <GrokWidget />}
                   </div>

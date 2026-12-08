@@ -243,6 +243,11 @@
       "source": "/book",
       "destination": "/qr",
       "permanent": false
+    },
+    {
+      "source": "/reseller-application",
+      "destination": "/reseller",
+      "permanent": false
     }
   ],
   "rewrites": [
