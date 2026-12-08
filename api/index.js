@@ -1,5 +1,6 @@
 import { handleSampleRequest } from '../shared/sampleProgram.js';
-import { applyDeliveryPriceMinimums, bulkDeliveryPlan, calculateDeliveryCharge, deliveryPriceChanged, deliveryRateDescription, DELIVERY_PRICING_VERSION } from '../shared/deliveryPricing.js';
+import { applyDeliveryPriceMinimums, deliveryPriceChanged, deliveryRateDescription } from '../shared/deliveryPricing.js';
+import { ARIZONA_DELIVERY_VERSION, ARIZONA_TRUCK_TYPES, arizonaDeliveryRate, customerDeliveryLoads, deliveryTableRow } from '../shared/deliveryArizona.js';
 import { normalizeGardenBedRequest, enrichMirroredGardenBedLead } from '../shared/gardenBedOrders.js';
 // Vercel Serverless Function with CRM Business Card Capture
 import QRCode from 'qrcode';
@@ -6506,10 +6507,7 @@ ${pages}
     }
 
     // ========== TRUCKING QUOTE ==========
-    // Self-contained delivery price calculator. Picks the right truck from cart
-    // contents, looks up round-trip drive time (Haversine fallback when no
-    // Google Maps key), and returns a cost honest enough to pay against.
-
+    // V2 ZIP rates and the existing distance estimator share one quote path.
     const OSW_YARDS = {
       phoenix:  { label: 'Phoenix, AZ', lat: 33.4675, lng: -112.1000, zip: '85009' },
       congress: { label: 'Congress, AZ', lat: 34.1608, lng: -112.8515, zip: '85332' },
@@ -6530,57 +6528,6 @@ ${pages}
         if (data?.value) return applyDeliveryPriceMinimums(DEFAULT_TRUCK_RATES, data.value);
       } catch (_) { /* settings table missing → defaults */ }
       return applyDeliveryPriceMinimums(DEFAULT_TRUCK_RATES);
-    }
-
-    // Loose match: caller may pass an item with sizeOption like "Truckload (22 pallets)"
-    // or "9lb Bag" — we need format from the string.
-    function inferFormat(rawKey) {
-      const k = String(rawKey || '').toLowerCase();
-      // Pallet truckloads need flatbed/hot-shot, not walking-floor bulk dump.
-      if (k.includes('truckload') && k.includes('pallet')) return 'pallet';
-      if (k.includes('truckload') || k.includes('bulk')) return 'bulk';
-      if (k === '2-cy' || k.includes('cubic yard') || k.includes('cu yd') || k.includes(' cy ')) return 'bulk';
-      if (k.includes('pallet') || k.includes('tote') || k.includes('supersack') || k.includes('super sack')) return 'pallet';
-      return 'bag';
-    }
-
-    function walkingFloorLoads(items) {
-      return Math.max(1, (items || []).reduce((sum, item) => {
-        if (inferFormat(item.sizeOption || item.format || '') !== 'bulk') return sum;
-        const unit = String(item.unit || item.sizeOption || item.format || '').toLowerCase();
-        const quantity = Math.max(1, Number(item.quantity) || 1);
-        const capacity = unit.includes('ton') ? 24 : 90;
-        return sum + Math.max(1, Math.ceil(quantity / capacity));
-      }, 0));
-    }
-
-    // Cart items shape: [{ sizeOption, quantity, ... }]
-    function palletCountFromItem(item) {
-      const key = String(item.sizeOption || item.format || '');
-      const qty = Math.max(1, Number(item.quantity) || 1);
-      const match = key.match(/(\d+)\s*pallets?/i);
-      if (match) return Number(match[1]) * qty;
-      if (inferFormat(key) === 'pallet') return qty;
-      return 0;
-    }
-
-    function pickTruck(items, milesEstimate = 100) {
-      const formats = items.map((i) => inferFormat(i.sizeOption || i.format || ''));
-      const hasBulk = formats.includes('bulk');
-      const palletQty = items.reduce((sum, i) => sum + palletCountFromItem(i), 0);
-
-      if (hasBulk && palletQty === 0) {
-        return { truck: bulkDeliveryPlan(items).truck, split: null };
-      }
-      if (hasBulk && palletQty > 0) {
-        // Mixed → return the heavier-cost truck (walking_floor) and flag a split.
-        // UI will surface a "we'll split into two deliveries" notice.
-        return { truck: 'walking_floor', split: 'mixed' };
-      }
-      if (palletQty <= 4 && milesEstimate < 200) {
-        return { truck: 'hot_shot', split: null };
-      }
-      return { truck: 'flatbed_moffett', split: null };
     }
 
     function haversineMiles(a, b) {
@@ -6649,54 +6596,62 @@ ${pages}
       return { miles, hours, city: dest.city, state: dest.state, cached: false };
     }
 
-    async function pickClosestOrigin(destZip, rates) {
-      // All customer deliveries dispatch from Congress plant.
-      const congress = await getOneWayDistance('congress', destZip, rates);
-      return { origin: 'congress', distance: congress };
+    const truckLabels = {
+      walking_floor: 'Walking-floor',
+      dump_truck: 'Dump truck (up to 6 tons)',
+      flatbed_moffett: 'Flatbed with onboard forklift',
+      lift_gate: 'Lift gate',
+    };
+
+    async function quoteArizonaRates(zip, trucks, roughAccess) {
+      const origin = 'congress';
+      const table = deliveryTableRow(zip);
+      const rates = table ? null : await getTruckingRates();
+      const distance = table
+        ? { miles: null, hours: null, city: table.area, state: 'AZ' }
+        : await getOneWayDistance(origin, zip, rates);
+      const unloadHours = rates?.unload_hours ?? 0.5;
+      const quotes = Object.fromEntries(trucks.map((truck) => [
+        truck,
+        arizonaDeliveryRate({
+          zip, state: distance.state, truck, roughAccess, unloadHours,
+          truckRate: rates?.[truck === 'lift_gate' ? 'hot_shot' : truck],
+          oneWayHours: distance.hours,
+        }),
+      ]));
+      return { origin, distance, unloadHours, quotes };
     }
 
-    async function quoteTrucking({ items, zip, roughAccess, originKey }) {
-      const rates = await getTruckingRates();
-      const { origin, distance } = originKey
-        ? { origin: originKey, distance: await getOneWayDistance(originKey, zip, rates) }
-        : await pickClosestOrigin(zip, rates);
-
-      const { truck, split } = pickTruck(items || [], distance.miles);
-      const truckRate = rates[truck];
-      if (!truckRate) throw new Error(`No rate configured for truck ${truck}`);
-      const palletSpots = (items || []).reduce((sum, item) => sum + palletCountFromItem(item), 0);
-      const loadCount =
-        (truck === 'walking_floor' || truck === 'dump_truck')
-          ? bulkDeliveryPlan(items || []).loadCount
-          : Math.max(1, Math.ceil(palletSpots / 22));
-
-      const { roundTripHours, accessModifier, costCents } = calculateDeliveryCharge({
-        truckRate, oneWayHours: distance.hours, unloadHours: rates.unload_hours || 0.5, roughAccess, loadCount,
+    async function quoteTrucking({ items, zip, roughAccess, requestedTruck }) {
+      const loads = requestedTruck ? [{ truck: requestedTruck, loadCount: 1 }] : customerDeliveryLoads(items);
+      const { origin, distance, unloadHours, quotes } = await quoteArizonaRates(zip, loads.map((load) => load.truck), roughAccess);
+      const pricedLoads = loads.map(({ truck, loadCount }) => {
+        const rate = quotes[truck];
+        if (rate.cents == null) throw new Error(rate.reason);
+        return { truck, label: truckLabels[truck], loadCount, costCents: rate.cents * loadCount };
       });
-
+      const { truck } = pricedLoads[0];
+      const costCents = pricedLoads.reduce((sum, load) => sum + load.costCents, 0);
       return {
-        pricingVersion: DELIVERY_PRICING_VERSION,
+        pricingVersion: ARIZONA_DELIVERY_VERSION,
+        rateSource: quotes[truck].source,
         truck,
-        truckLabel: ({
-          walking_floor: 'Walking-floor (bulk dump)',
-          dump_truck: 'Dump truck (up to 6 tons)',
-          flatbed_moffett: 'Flatbed with onboard forklift',
-          hot_shot: 'Hot-shot trailer',
-        })[truck],
+        truckLabel: pricedLoads.map((load) => load.label).join(' + '),
         originYard: origin,
         originLabel: OSW_YARDS[origin].label,
-        milesRoundTrip: +(distance.miles * 2).toFixed(1),
-        hoursRoundTrip: +roundTripHours.toFixed(2),
-        accessModifier,
+        milesRoundTrip: distance.miles == null ? null : +(distance.miles * 2).toFixed(1),
+        hoursRoundTrip: distance.hours == null ? null : +(distance.hours * 2 + unloadHours).toFixed(2),
+        accessModifier: roughAccess ? 1.2 : 1,
         costCents,
-        costDollars: +(costCents / 100).toFixed(2),
-        split,
+        costDollars: costCents / 100,
+        split: pricedLoads.length > 1 ? 'mixed' : null,
+        loads: pricedLoads,
         breakdown: {
           milesOneWay: distance.miles,
           hoursOneWay: distance.hours,
-          unloadHours: rates.unload_hours || 0.5,
-          capacityLabel: truckRate.capacity_label,
-          loadCount,
+          unloadHours,
+          capacityLabel: DEFAULT_TRUCK_RATES[truck]?.capacity_label || truckLabels[truck],
+          loadCount: pricedLoads.reduce((sum, load) => sum + load.loadCount, 0),
           destinationCity: distance.city,
           destinationState: distance.state,
           cached: distance.cached,
@@ -6816,47 +6771,46 @@ ${pages}
       }
     }
 
-    // POST /api/quote/trucking — body { items: [{sizeOption, quantity}], zip, roughAccess?, originKey? }
-    if (path === '/api/quote/trucking' && req.method === 'POST') {
+    // Shares the storefront's source and fallback rates with the sales desk.
+    if (path === '/api/quote/trucking/loads' && req.method === 'POST') {
+      const { zip, trucks, roughAccess } = req.body || {};
+      const cleanZip = typeof zip === 'string' ? zip.trim() : '';
+      if (!/^\d{5}$/.test(cleanZip) || !Array.isArray(trucks) || !trucks.length ||
+          trucks.length > ARIZONA_TRUCK_TYPES.length || trucks.some((truck) => !ARIZONA_TRUCK_TYPES.includes(truck))) {
+        return res.status(400).json({ error: 'Provide a 5-digit Arizona ZIP and valid truck types.' });
+      }
       try {
-        const { items, zip, roughAccess, originKey } = req.body || {};
-        if (!zip || typeof zip !== 'string' || !/^\d{5}$/.test(zip.trim())) {
-          return res.status(400).json({ error: 'A 5-digit ZIP is required' });
-        }
-        if (!Array.isArray(items) || items.length === 0) {
-          return res.status(400).json({ error: 'items[] is required' });
-        }
-        const quote = await quoteTrucking({ items, zip: zip.trim(), roughAccess: !!roughAccess, originKey });
-        res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600');
-        return res.json(quote);
-      } catch (err) {
-        console.error('[trucking quote]', err);
-        return res.status(500).json({ error: err?.message || 'Failed to calculate trucking' });
+        const { quotes } = await quoteArizonaRates(cleanZip, [...new Set(trucks)], roughAccess === true);
+        return res.json({ zip: cleanZip, pricingVersion: ARIZONA_DELIVERY_VERSION, quotes });
+      } catch (error) {
+        return res.status(422).json({ error: error.message || 'Delivery estimate unavailable.' });
       }
     }
 
-    // GET /api/quote/trucking?zip=85308&truck=walking_floor — quick sanity check
-    if (path === '/api/quote/trucking' && req.method === 'GET') {
+    if (path === '/api/quote/trucking' && req.method === 'POST') {
+      const { items, zip, roughAccess } = req.body || {};
+      const cleanZip = typeof zip === 'string' ? zip.trim() : '';
+      if (!/^\d{5}$/.test(cleanZip) || !Array.isArray(items) || !items.length) {
+        return res.status(400).json({ error: 'A 5-digit ZIP and cart items are required.' });
+      }
       try {
-        const zip = url.searchParams.get('zip');
-        const truck = url.searchParams.get('truck') || 'walking_floor';
-        const roughAccess = url.searchParams.get('rough') === '1';
-        const originKey = url.searchParams.get('origin') || undefined;
-        if (!zip || !/^\d{5}$/.test(zip)) {
-          return res.status(400).json({ error: 'zip query param required (5 digits)' });
-        }
-        // Simulate one item with a sizeOption that maps to the requested truck
-        const simulatedItem = truck === 'dump_truck'
-          ? { sizeOption: 'Bulk Pickup', quantity: 6, unit: 'per ton' }
-          : truck === 'walking_floor'
-          ? { sizeOption: 'Truckload', quantity: 1 }
-          : truck === 'hot_shot'
-            ? { sizeOption: 'Pallet of 1CF Bags', quantity: 2 }
-            : { sizeOption: 'Pallet of 1CF Bags', quantity: 12 };
-        const quote = await quoteTrucking({ items: [simulatedItem], zip, roughAccess, originKey });
-        return res.json(quote);
-      } catch (err) {
-        return res.status(500).json({ error: err?.message || 'quote failed' });
+        return res.json(await quoteTrucking({ items, zip: cleanZip, roughAccess: roughAccess === true }));
+      } catch (error) {
+        return res.status(422).json({ error: error.message || 'Delivery estimate unavailable.' });
+      }
+    }
+
+    if (path === '/api/quote/trucking' && req.method === 'GET') {
+      const zip = url.searchParams.get('zip') || '';
+      const truck = url.searchParams.get('truck') || 'walking_floor';
+      const requestedTruck = truck === 'hot_shot' ? 'lift_gate' : truck;
+      if (!/^\d{5}$/.test(zip) || !ARIZONA_TRUCK_TYPES.includes(requestedTruck)) {
+        return res.status(400).json({ error: 'A 5-digit ZIP and a valid truck type are required.' });
+      }
+      try {
+        return res.json(await quoteTrucking({ zip, requestedTruck, roughAccess: url.searchParams.get('rough') === '1' }));
+      } catch (error) {
+        return res.status(422).json({ error: error.message || 'Delivery estimate unavailable.' });
       }
     }
 
@@ -7139,7 +7093,6 @@ ${pages}
               items,
               zip: String(deliveryAddress.zip).trim(),
               roughAccess: !!deliveryAddress?.roughAccess,
-              originKey: deliveryAddress?.originKey,
             });
           } catch (err) {
             return res.status(400).json({ error: `Could not price delivery: ${err.message}` });
@@ -7229,7 +7182,7 @@ ${pages}
             ? `Full flatbed (22 spots): 10% product discount (−$${flatbedPricing.discountAmount.toFixed(2)})`
             : null,
           isDelivery && deliveryAddress ? `Delivery to: ${[deliveryAddress.street, deliveryAddress.city, deliveryAddress.state, deliveryAddress.zip].filter(Boolean).join(', ')}` : null,
-          isDelivery && truckingQuote ? `Delivery: ${truckingQuote.truckLabel}, ~${truckingQuote.hoursRoundTrip} hr round-trip from ${truckingQuote.originLabel} ($${truckingQuote.costDollars})` : null,
+          isDelivery && truckingQuote ? `Delivery: ${truckingQuote.truckLabel} from ${truckingQuote.originLabel} ($${truckingQuote.costDollars})` : null,
           isDelivery && availabilityLabel ? `Customer availability: ${availabilityLabel}${preferredDeliveryWindow ? ` · ${preferredDeliveryWindow}` : ''}` : null,
           deliveryAddress?.roughAccess ? 'Site access: hard-to-reach / off-pavement (+20% modifier applied)' : null,
           // Semi-truck access: only call out the negative case. Customer opted out
@@ -7301,7 +7254,7 @@ ${pages}
                 zip: deliveryAddress.zip || '',
                 roughAccess: !!deliveryAddress.roughAccess,
                 semiAccess: deliveryAddress.semiAccess !== false,
-                originKey: deliveryAddress.originKey || null,
+                originKey: truckingQuote?.originYard || null,
                 availabilityFrom: preferredDeliveryDate || null,
                 availabilityTo: preferredDeliveryDateEnd || preferredDeliveryDate || null,
                 preferredWindow: preferredDeliveryWindow || null,

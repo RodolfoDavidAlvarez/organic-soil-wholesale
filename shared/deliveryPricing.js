@@ -25,11 +25,22 @@ export function applyDeliveryPriceMinimums(defaults, overrides = {}) {
 export function bulkDeliveryPlan(items) {
   let loads = 0;
   let smallDump = false;
+  const dumpTruckloads = items.reduce((sum, item) => {
+    const size = String(item.sizeOption || item.format || '').toLowerCase();
+    return /dump truck/.test(size) ? sum + Math.max(1, Math.ceil(Number(item.quantity) || 1)) : sum;
+  }, 0);
+  if (dumpTruckloads > 0 && items.every((item) => /dump truck/i.test(item.sizeOption || item.format || ''))) {
+    return { truck: 'dump_truck', loadCount: dumpTruckloads };
+  }
   for (const item of items) {
     const size = String(item.sizeOption || item.format || '').toLowerCase();
     const unit = String(item.unit || '').toLowerCase();
     const name = String(item.productName || item.name || '').toLowerCase();
     const quantity = Math.max(1, Number(item.quantity) || 1);
+    if (/dump truck/.test(size)) {
+      loads += Math.max(1, Math.ceil(Number(item.quantity) || 1));
+      continue;
+    }
     if (size.includes('pallet') || !/bulk|truckload|cubic yard|cu yd|^2-cy$/.test(size)) continue;
     const packaged = size.includes('truckload');
     const isTons = /ton/.test(packaged ? size : unit + ' ' + size);
@@ -72,7 +83,9 @@ export function calculateDeliveryCharge({ truckRate, oneWayHours, unloadHours = 
 
 /** A fresh server quote must match the amount the customer reviewed. */
 export function deliveryPriceChanged(reviewed, current) {
-  return reviewed != null && Number(reviewed.costCents) !== current.costCents;
+  return reviewed == null ||
+    reviewed.pricingVersion !== current.pricingVersion ||
+    Number(reviewed.costCents) !== current.costCents;
 }
 
 export function deliveryRateDescription(items, costCents) {

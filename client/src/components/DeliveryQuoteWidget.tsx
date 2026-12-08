@@ -10,19 +10,21 @@ import { deliveryQuoteKey } from "@shared/deliveryQuoteBinding.js";
 /** Server response from POST /api/quote/trucking */
 export interface TruckingQuote {
   pricingVersion?: string;
-  truck: "dump_truck" | "walking_floor" | "flatbed_moffett" | "hot_shot";
+  truck: "dump_truck" | "walking_floor" | "flatbed_moffett" | "hot_shot" | "lift_gate";
   truckLabel: string;
+  rateSource?: "table" | "estimated";
+  loads?: Array<{ label: string; loadCount: number; costCents: number }>;
   originYard: "phoenix" | "congress";
   originLabel: string;
-  milesRoundTrip: number;
-  hoursRoundTrip: number;
+  milesRoundTrip: number | null;
+  hoursRoundTrip: number | null;
   accessModifier: number;
   costCents: number;
   costDollars: number;
   split?: string | null;
   breakdown: {
-    milesOneWay: number;
-    hoursOneWay: number;
+    milesOneWay: number | null;
+    hoursOneWay: number | null;
     capacityLabel: string;
     loadCount?: number;
     destinationCity?: string | null;
@@ -320,6 +322,16 @@ export function DeliveryQuoteWidget({
                     Products {fmt$(productSubtotal!)} + delivery {fmt$(quote.costDollars)}. Delivery is itemized on your receipt.
                   </p>
                 )}
+                {quote.rateSource === "estimated" && (
+                  <p className="mt-1 text-xs text-stone-600">Delivery estimated from the destination ZIP.</p>
+                )}
+                {quote.loads && quote.loads.length > 1 && (
+                  <ul className="mt-1 text-xs text-stone-600">
+                    {quote.loads.map((load) => (
+                      <li key={load.label}>{load.label} × {load.loadCount}: {fmt$(load.costCents / 100)}</li>
+                    ))}
+                  </ul>
+                )}
                 {quote.breakdown.loadCount && quote.breakdown.loadCount > 1 ? (
                   <p className="text-xs font-semibold text-[#264027]">
                     {quote.breakdown.loadCount} delivery loads included
@@ -335,7 +347,7 @@ export function DeliveryQuoteWidget({
           {quote.split === "mixed" && (
             <p className="mt-2 flex items-start gap-1.5 text-[11px] text-stone-600">
               <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-emerald-700" />
-              Your order mixes bulk and pallets — we&apos;ll split it across two trips. We&apos;ll confirm before
+              Your order mixes bulk and packaged products. The estimate includes both load types. We&apos;ll confirm before
               dispatch.
             </p>
           )}

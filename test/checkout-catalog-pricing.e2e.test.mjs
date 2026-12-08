@@ -107,6 +107,19 @@ async function checkout(items, extra = {}) {
   productQueries.length = 0;
   stripeCalls.sessions.length = 0;
   stripeCalls.coupons.length = 0;
+  const res = await callApi('/api/checkout/create-session', {
+    items,
+    customerInfo: { name: 'Fixture Buyer', phone: '6235550100' },
+    fulfillmentType: 'pickup',
+    ...CONGRESS,
+    ...extra,
+  });
+  const order = inserted.find((entry) => entry.table === 'orders')?.payload;
+  const session = stripeCalls.sessions[0];
+  return { res, order, session };
+}
+
+async function callApi(url, body) {
   const res = {
     statusCode: 200, headers: {}, body: null,
     setHeader(k, v) { this.headers[k] = v; return this; },
@@ -116,21 +129,10 @@ async function checkout(items, extra = {}) {
     end() { return this; },
   };
   await handler({
-    method: 'POST',
-    url: '/api/checkout/create-session',
-    headers: { origin: 'http://localhost:5173', host: 'localhost' },
-    query: {},
-    body: {
-      items,
-      customerInfo: { name: 'Fixture Buyer', phone: '6235550100' },
-      fulfillmentType: 'pickup',
-      ...CONGRESS,
-      ...extra,
-    },
+    method: 'POST', url, headers: { origin: 'http://localhost:5173', host: 'localhost' },
+    query: {}, body,
   }, res);
-  const order = inserted.find((entry) => entry.table === 'orders')?.payload;
-  const session = stripeCalls.sessions[0];
-  return { res, order, session };
+  return res;
 }
 
 const cartLine = (productId, name, sizeOption, quantity, price) => ({ productId, name, sizeOption, quantity, price });
@@ -210,4 +212,32 @@ test('promo bundle keeps its sale price and never queries products', async () =>
   assert.equal(res.statusCode, 200, JSON.stringify(res.body));
   assert.equal(session.line_items[0].price_data.unit_amount, 9900);
   assert.deepEqual(productQueries, []);
+});
+
+test('storefront and staff use the same V2 rate and checkout requires review of a stale delivery price', async () => {
+  const items = [cartLine(4000, 'SuperBooster', '1CF Bag', 2, 34.95)];
+  const zip = '85009';
+  const visible = await callApi('/api/quote/trucking', { items, zip });
+  const staff = await callApi('/api/quote/trucking/loads', { zip, trucks: ['flatbed_moffett', 'walking_floor'] });
+  assert.equal(visible.statusCode, 200, JSON.stringify(visible.body));
+  assert.equal(staff.statusCode, 200, JSON.stringify(staff.body));
+  assert.equal(visible.body.costCents, 75000);
+  assert.equal(staff.body.quotes.flatbed_moffett.cents, 75000);
+  assert.equal(staff.body.quotes.walking_floor.cents, 75000);
+  const { res, session, order } = await checkout(items, {
+    fulfillmentType: 'delivery',
+    deliveryAddress: { zip, street: '100 Test Street', city: 'Phoenix', state: 'AZ' },
+    deliveryQuote: { costCents: 25000, pricingVersion: '2026-10-15' },
+  });
+  assert.equal(res.statusCode, 409, JSON.stringify(res.body));
+  assert.equal(res.body.repricedDelivery.costCents, 75000);
+  assert.equal(session, undefined);
+  assert.equal(order, undefined);
+  const accepted = await checkout(items, {
+    fulfillmentType: 'delivery',
+    deliveryAddress: { zip, street: '100 Test Street', city: 'Phoenix', state: 'AZ' },
+    deliveryQuote: visible.body,
+  });
+  assert.equal(accepted.res.statusCode, 200, JSON.stringify(accepted.res.body));
+  assert.equal(accepted.session.line_items.at(-1).price_data.unit_amount, 75000);
 });
