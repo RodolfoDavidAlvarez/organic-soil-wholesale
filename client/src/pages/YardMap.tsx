@@ -11,7 +11,7 @@ const YardMap = () => {
       <SEO
         title="Phoenix Yard Pickup Map"
         description="Pickup directions for Organic Soil Wholesale at 1634 N 19th Ave, Phoenix. Enter through the Grand Ave south entrance."
-        canonical="https://organicsoilwholesale.com/yard-map"
+        canonical="https://www.organicsoilwholesale.com/yard-map"
         structuredData={[buildLocalBusinessSchema(), buildYardMapSchema()]}
       />
 

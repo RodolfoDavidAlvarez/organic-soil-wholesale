@@ -1,7 +1,7 @@
 import catalogSeo from "@/data/catalogSeo.json";
 import { CUSTOMER_SUPPORT_PHONE_DISPLAY, PHOENIX_YARD_ADDRESS } from "@/config/contact";
 
-export const SITE_URL = "https://organicsoilwholesale.com";
+export const SITE_URL = "https://www.organicsoilwholesale.com";
 export const SEO_BUSINESS_NAME = "Organic Soil Wholesale by Soil Seed & Water";
 export const SEO_ADDRESS = {
   streetAddress: "1634 N 19th Ave",

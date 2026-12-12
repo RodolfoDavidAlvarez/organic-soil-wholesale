@@ -426,7 +426,7 @@ const Products = () => {
         title={CATALOG_SEO.title}
         description={CATALOG_SEO.description}
         keywords={CATALOG_SEO.keywords}
-        canonical="https://organicsoilwholesale.com/products"
+        canonical="https://www.organicsoilwholesale.com/products"
         structuredData={[buildLocalBusinessSchema(), buildProductsItemListSchema()]}
       />
 

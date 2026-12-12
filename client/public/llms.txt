@@ -2,8 +2,8 @@
 
 Organic Soil Wholesale by Soil Seed & Water sells organic compost, worm castings, potting soil, and mulch for Arizona gardens, landscapes, farms, nurseries, and commercial projects.
 
-Website: https://organicsoilwholesale.com
-Main buying page: https://organicsoilwholesale.com/products
+Website: https://www.organicsoilwholesale.com
+Main buying page: https://www.organicsoilwholesale.com/products
 Phone: (623) 263-3386
 Primary bulk pickup address: 18980 Stanton Rd, Congress, AZ 85332
 Congress pickup map: https://maps.app.goo.gl/TkrzEwmyxXqPeNGeA
@@ -35,30 +35,28 @@ Buying flow:
 - Congress pickup customers should use the Congress plant map pin. Phoenix loose bulk pickup requires a scheduled appointment.
 
 Important public URLs:
-- https://organicsoilwholesale.com/products
-- https://organicsoilwholesale.com/pickup
-- https://organicsoilwholesale.com/products/simons-gold
-- https://organicsoilwholesale.com/products/mikeys-worm-poop
-- https://organicsoilwholesale.com/products/plantpal
-- https://organicsoilwholesale.com/products/natures-blanket-premium
-- https://organicsoilwholesale.com/about
-- https://organicsoilwholesale.com/contact
-- https://organicsoilwholesale.com/faq
+- https://www.organicsoilwholesale.com/products
+- https://www.organicsoilwholesale.com/pickup
+- https://www.organicsoilwholesale.com/products/simons-gold
+- https://www.organicsoilwholesale.com/products/mikeys-worm-poop
+- https://www.organicsoilwholesale.com/products/plantpal
+- https://www.organicsoilwholesale.com/products/natures-blanket-premium
+- https://www.organicsoilwholesale.com/about
+- https://www.organicsoilwholesale.com/contact
+- https://www.organicsoilwholesale.com/faq
 
 Operational pages:
 - /checkout, /qr, /check-in, /pay-and-pickup, and admin or portal pages are operational flows and are not intended as search landing pages.
 
 
 Garden bundles and deals:
-- https://organicsoilwholesale.com/offers — current deals and the raised garden bed community offer.
-- https://organicsoilwholesale.com/offers/garden-refresh — $99 plus tax; 10 bags: 5 premium mulch, 3 dairy compost, 2 worm castings; 15 cu ft total.
-- https://organicsoilwholesale.com/offers/garden-refresh-plus — $149 plus tax; 16 bags: 10 PlantPal, 3 premium mulch, 3 worm castings; 24 cu ft total.
-- https://organicsoilwholesale.com/offers/big-garden-setup — $399 plus tax; 40 bags: 30 PlantPal, 4 dairy compost, 3 worm castings, 3 premium mulch; 58 cu ft total.
-- These bagged-material bundles are Phoenix pickup offers. Raised bed frames, plants, irrigation, tools and delivery are not included. Mulch stays on the surface; coverage depends on fill depth and existing soil.
+- https://www.organicsoilwholesale.com/offers — current deals and the raised garden bed community offer.
+<!-- current bundle details -->
+- Phoenix pickup is included. Enter a ZIP on each bundle page for eligible delivery. One qualifying bundle alone may use liftgate delivery. Adding items or changing quantity can change the rate. Confirm the total at checkout. Raised bed frames, plants, irrigation, tools and delivery are not included. Mulch stays on the surface; coverage depends on fill depth and existing soil.
 - The separate complete raised garden bed community offer has eligibility requirements and requires a personal offer link to pay. Consult its live page for current price and delivery terms; do not imply universal eligibility.
 
 Our production process:
-- https://organicsoilwholesale.com/operations — dairy compost windrows, worm farming, blending and loading, with real photos and videos.
+- https://www.organicsoilwholesale.com/operations — dairy compost windrows, worm farming, blending and loading, with real photos and videos.
 - Soil health is considered through microbiology, nutrition and physical structure.
 - Cyanobacteria (blue-green algae) are added to water used on dairy-compost windrows.
 

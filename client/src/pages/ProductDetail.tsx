@@ -1941,7 +1941,7 @@ const ProductDetail = () => {
       <SEO
         title={product ? `${product.displayTitle} — Soil Seed & Water` : "Product Detail"}
         description={seoDescription}
-        canonical={`https://organicsoilwholesale.com/products/${product?.slug ?? slug}`}
+        canonical={`https://www.organicsoilwholesale.com/products/${product?.slug ?? slug}`}
         keywords={seoKeywords}
         structuredData={productStructuredData}
       />

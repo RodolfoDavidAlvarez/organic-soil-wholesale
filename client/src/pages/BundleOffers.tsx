@@ -224,7 +224,7 @@ function OffersIndex() {
           name="description"
           content="Shop Phoenix soil bundles from $99, or explore the heavy-duty 4×8 raised garden bed and growing-materials offer. Clear contents, pickup details and payment options."
         />
-        <link rel="canonical" href="https://organicsoilwholesale.com/offers" />
+        <link rel="canonical" href="https://www.organicsoilwholesale.com/offers" />
       </Helmet>
       <div className="bo-shell">
         <header className="bo-index-heading">
@@ -352,11 +352,11 @@ function OfferPage({ offer }: { offer: PromoBundle }) {
         </title>
         <meta
           name="description"
-          content={`${offer.title}: ${offer.bagLabel} for ${fmtDealPrice(offer.salePrice)} plus tax. ${detail.summary} See every included product and how to use it. Phoenix yard pickup.`}
+          content={`${offer.title}: ${offer.bagLabel} for ${fmtDealPrice(offer.salePrice)} plus tax. ${detail.summary} Phoenix pickup included. Enter your ZIP for delivery pricing.`}
         />
         <link
           rel="canonical"
-          href={`https://organicsoilwholesale.com/offers/${offer.slug}`}
+          href={`https://www.organicsoilwholesale.com/offers/${offer.slug}`}
         />
       </Helmet>
       <div className="bo-shell">

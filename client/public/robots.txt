@@ -10,7 +10,6 @@ Disallow: /drive-through
 Disallow: /rep/
 Disallow: /admin/
 Disallow: /portal/
-Disallow: /operations
 Disallow: /api/
 
-Sitemap: https://organicsoilwholesale.com/sitemap.xml
+Sitemap: https://www.organicsoilwholesale.com/sitemap.xml

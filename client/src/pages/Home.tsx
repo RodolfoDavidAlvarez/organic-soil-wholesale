@@ -198,7 +198,7 @@ const Home = () => {
         title="Soil, Garden Beds & Bulk Delivery in Arizona"
         description="Arizona-made soil, compost and mulch for your next growing project. Explore garden bed packages, pickup bundles and bulk delivery. Call our local team for help."
         keywords="Arizona compost, Arizona made soil, local compost Arizona, bulk organic soil, wholesale compost, dairy compost bulk, worm castings wholesale, commercial soil supplier, soil amendments wholesale, potting soil bulk, landscaper soil supplier, golf course soil, supersack soil, pallet soil, wholesale plant nutrients, HB 2819"
-        canonical="https://organicsoilwholesale.com"
+        canonical="https://www.organicsoilwholesale.com"
         structuredData={{
           "@context": "https://schema.org",
           "@type": "WebPage",
@@ -207,10 +207,10 @@ const Home = () => {
             cssSelector: ["h1", ".speakable"],
           },
           name: "Organic Soil Wholesale - Soil, Garden Beds and Bulk Delivery",
-          url: "https://organicsoilwholesale.com",
+          url: "https://www.organicsoilwholesale.com",
           potentialAction: {
             "@type": "SearchAction",
-            target: "https://organicsoilwholesale.com/products?category={search_term_string}",
+            target: "https://www.organicsoilwholesale.com/products?category={search_term_string}",
             "query-input": "required name=search_term_string",
           },
         }}

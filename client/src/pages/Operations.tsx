@@ -54,7 +54,7 @@ function ProcessVideo({ id, title, poster, alt, posterSrcSet, posterSizes }: Pro
 export default function Operations() {
   return (
     <>
-      <SEO title="Our Operations: From Compost to Your Garden" description="See how Soil Seed & Water brings together dairy composting, worm production, soil blending and Phoenix pickup. Explore our process and educational videos." canonical="https://organicsoilwholesale.com/operations" ogImage="https://organicsoilwholesale.com/images/operations/compost-windrows-1200.webp" />
+      <SEO title="Our Operations: From Compost to Your Garden" description="See how Soil Seed & Water brings together dairy composting, worm production, soil blending and Phoenix pickup. Explore our process and educational videos." canonical="https://www.organicsoilwholesale.com/operations" ogImage="https://www.organicsoilwholesale.com/images/operations/compost-windrows-1200.webp" />
 
       <section aria-labelledby="operations-heading" className="bg-[#f7f5ef] px-5 py-8 text-[#264027] sm:px-8 lg:py-14">
         <div className="mx-auto grid max-w-7xl items-center gap-8 lg:grid-cols-[.9fr_1.1fr] lg:gap-12">
