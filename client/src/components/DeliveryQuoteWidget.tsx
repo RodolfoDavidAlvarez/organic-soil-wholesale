@@ -39,6 +39,8 @@ interface DeliveryQuoteWidgetProps {
   productSubtotal?: number;
   /** Initial ZIP — pre-fill from saved customer profile if available */
   initialZip?: string;
+  /** Recheck a carried ZIP once against the current checkout cart. */
+  refreshOnMount?: boolean;
   /** Optional quote carried over from product-page estimate */
   initialQuote?: TruckingQuote | null;
   initialRoughAccess?: boolean;
@@ -68,6 +70,7 @@ export function DeliveryQuoteWidget({
   items,
   productSubtotal,
   initialZip = "",
+  refreshOnMount = false,
   initialQuote = null,
   initialRoughAccess = false,
   initialSemiAccess = true,
@@ -173,6 +176,15 @@ export function DeliveryQuoteWidget({
     },
     [items, itemsKey, onQuote]
   );
+
+  useEffect(() => {
+    // Later ZIP edits use the normal Get price action. The version guard above
+    // discards the result if the shopper edits the ZIP or leaves the step.
+    if (!refreshOnMount || initialQuote || !/^\d{5}$/.test(initialZip)) return;
+    void fetchQuote(initialZip, initialRoughAccess, initialSemiAccess);
+    // The checkout widget is keyed by the full cart, not each input edit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleGetPrice = async () => {
     const next = await fetchQuote(zip, roughAccess, semiAccess);

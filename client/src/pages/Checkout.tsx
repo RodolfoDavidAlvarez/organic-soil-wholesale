@@ -25,7 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import { cartItemToEcommerceItem, trackEcommerceEvent, trackEvent } from "@/lib/analytics";
 import { getCheckoutMonitorId, recordCheckoutMonitorEvent } from "@/lib/checkoutMonitor";
-import { computeAsapPickup, resolveCheckoutPickupTime, validatePickupIso, HOURS_LABEL, PICKUP_LOCATIONS, PHOENIX_BULK_MAX_TONS, TONS_PER_CU_YD } from "@shared/pickupSchedule.js";
+import { computeAsapPickup, getBookableDates, getBookableSlots, MIN_NOTICE_MS, resolveCheckoutPickupTime, validatePickupIso, HOURS_LABEL, PICKUP_LOCATIONS, PHOENIX_BULK_MAX_TONS, TONS_PER_CU_YD } from "@shared/pickupSchedule.js";
 import { BundleCartLine } from "@/components/BundleCartLine";
 import { getPromoBundleByProductId } from "@shared/promoBundles.js";
 import { getPayPickupProductDescription } from "@/data/payPickupProductContent";
@@ -250,6 +250,24 @@ const Checkout: React.FC = () => {
   const pickupMinLeadDays = isPhoenixBulkPickup
     ? selectedPickupSite.bulkMinLeadDays ?? 7
     : selectedPickupSite.minLeadDays ?? 0;
+  const [pickupClock, setPickupClock] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setPickupClock(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const pickupPreview = useMemo(() => {
+    if (hasWalkingFloorDelivery) return "Delivery required for walking-floor loads";
+    if (phoenixBulkOverLimit) return "Choose Congress or delivery for this load";
+    if (pickupAllowAsap) {
+      const next = computeAsapPickup(pickupClock);
+      if (next.ok) return next.readyLabel;
+    }
+    const earliestMs = pickupClock + Math.max(MIN_NOTICE_MS, pickupMinLeadDays * 86_400_000);
+    const [day] = getBookableDates({ daysAhead: 1, earliestMs });
+    const slot = day && getBookableSlots(day.ymd, earliestMs)[0];
+    return slot ? `Earliest: ${day.label} · ${slot.label}` : "Check pickup availability";
+  }, [hasWalkingFloorDelivery, phoenixBulkOverLimit, pickupAllowAsap, pickupClock, pickupMinLeadDays]);
+
   const pickupScheduleHelpText = isPhoenixBulkPickup
     ? "Phoenix bulk pickup needs loader coordination. Pick a slot at least 1 week out."
     : !hasBulkItem && pickupNeedsHeadsUp
@@ -321,8 +339,8 @@ const Checkout: React.FC = () => {
   );
   const quoteCartKey = deliveryQuoteKey({ items: quoteItems });
   const quoteRequestKey = deliveryQuoteKey({ items: quoteItems, zip: deliveryAddress.zip, roughAccess, semiAccess });
-  const latestQuoteRequest = useRef({ cart: quoteCartKey, request: quoteRequestKey });
-  latestQuoteRequest.current = { cart: quoteCartKey, request: quoteRequestKey };
+  const latestQuoteCart = useRef(quoteCartKey);
+  latestQuoteCart.current = quoteCartKey;
   // Derive validity during render: no one-frame window where an old price can be paid.
   const deliveryQuote: TruckingQuote | null = currentDeliveryQuote(boundDeliveryQuote, quoteRequestKey);
 
@@ -466,38 +484,6 @@ const Checkout: React.FC = () => {
       setError("Your order or delivery details changed. Get an updated delivery price before continuing.");
     }
   }, [boundDeliveryQuote, quoteRequestKey, deliveryQuote, fulfillment]);
-
-  // Re-price a carried-over PDP quote for the complete checkout load, once on entry.
-  useEffect(() => {
-    if (fulfillment !== "delivery" || !loadDeliveryDraft()?.quote) return;
-    const zip = deliveryAddress.zip;
-    if (!/^\d{5}$/.test(zip) || quoteItems.length === 0) return;
-    let cancelled = false;
-    fetch("/api/quote/trucking", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ items: quoteItems, zip, roughAccess }),
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((q) => {
-        if (cancelled || latestQuoteRequest.current.request !== quoteRequestKey || !Number.isFinite(q?.costDollars)) return;
-        setBoundDeliveryQuote({ key: quoteRequestKey, quote: q });
-        saveDeliveryDraft({
-          zip,
-          roughAccess,
-          semiAccess,
-          quote: q,
-          city: q.breakdown?.destinationCity || deliveryAddress.city || null,
-          state: q.breakdown?.destinationState || deliveryAddress.state || null,
-        });
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-    // Intentionally once. Later changes require the customer to get/review a fresh price.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const schoolApplied = appliedDiscount?.kind === "school" && (appliedDiscount.discountCents || 0) > 0;
   const productSubtotalGross = useMemo(
@@ -1084,18 +1070,18 @@ const Checkout: React.FC = () => {
                         }
                       }}
                       className={cn(
-                        "group flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-extrabold transition-all touch-manipulation",
+                        "group flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-1 text-xs font-extrabold transition-all touch-manipulation sm:px-2",
                         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#264027]/35 focus-visible:ring-offset-1",
                         isActive
                           ? "bg-[#264027] text-white shadow-md shadow-[#264027]/20"
                           : isComplete
                             ? "bg-[#edf5ee] text-[#264027] hover:bg-[#e2efe4]"
-                            : "bg-stone-50 text-stone-400 disabled:cursor-not-allowed disabled:opacity-75"
+                            : "bg-stone-50 text-stone-600 disabled:cursor-not-allowed"
                       )}
                     >
                       <span
                         className={cn(
-                          "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black transition",
+                          "hidden h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-black transition sm:flex",
                           isActive
                             ? "bg-white/18 text-white ring-1 ring-white/20"
                             : isComplete
@@ -1165,12 +1151,8 @@ const Checkout: React.FC = () => {
                       <MapPin className="h-4 w-4" />
                       Pickup
                     </div>
-                    <span className="text-[11px] font-medium leading-tight text-stone-500">
-                      {hasWalkingFloorDelivery
-                        ? "Remove walking-floor to enable pickup"
-                        : pickupNeedsHeadsUp
-                          ? "Pallet or more · schedule a heads-up slot"
-                          : "Choose your pickup yard"}
+                    <span className="text-xs font-medium leading-tight text-stone-600">
+                      {pickupPreview}
                     </span>
                   </button>
                   <button
@@ -1191,7 +1173,9 @@ const Checkout: React.FC = () => {
                       <Truck className="h-4 w-4" />
                       Delivery
                     </div>
-                    <span className="text-[11px] font-medium text-stone-500">Quoted by ZIP</span>
+                    <span className="text-xs font-medium text-stone-600">
+                      {deliveryQuote ? fmt(deliveryQuote.costDollars) : /^\d{5}$/.test(deliveryAddress.zip) ? `Check price for ${deliveryAddress.zip}` : "Quoted by ZIP"}
+                    </span>
                   </button>
                 </div>
                 {fulfillment === "pickup" && !hasWalkingFloorDelivery && (
@@ -1502,6 +1486,7 @@ const Checkout: React.FC = () => {
                       key={quoteCartKey}
                       items={quoteItems}
                       productSubtotal={productSubtotal}
+                      refreshOnMount={!editingDeliveryQuote}
                       initialZip={deliveryAddress.zip}
                       initialQuote={deliveryQuote}
                       initialRoughAccess={roughAccess}
@@ -1509,7 +1494,7 @@ const Checkout: React.FC = () => {
                       compact
                       onQuote={(q, ctx) => {
                         // Ignore a response that started before the cart changed.
-                        if (latestQuoteRequest.current.cart !== quoteCartKey) return;
+                        if (latestQuoteCart.current !== quoteCartKey) return;
                         setBoundDeliveryQuote(q ? { key: deliveryQuoteKey({ items: quoteItems, ...ctx }), quote: q } : null);
                         setRoughAccess(ctx.roughAccess);
                         setSemiAccess(ctx.semiAccess);
