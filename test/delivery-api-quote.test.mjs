@@ -50,3 +50,21 @@ test('pallet delivery prices remain on their existing vehicle and rate', async (
   assert.equal(quote.truck, 'flatbed_moffett');
   assert.equal(quote.costCents, 75000);
 });
+
+test('Prescott two-tote exception is limited to exactly two totes, with access priced once', async () => {
+  const calculate = calculator();
+  const tote = { sizeOption: 'Tote', quantity: 1, productId: 1001 };
+  const pair = [{ ...tote, quantity: 2 }];
+  for (const zip of ['86301', '86303', '86305']) {
+    for (const [items, expected, roughAccess = false] of [
+      [[tote], 390], [pair, 400], [pair, 480, true],
+      [[tote, { ...tote, productId: 3000 }], 400],
+      [[{ ...tote, quantity: 3 }], 750],
+      [[tote, { sizeOption: 'Pallet', quantity: 1 }], 750],
+    ]) {
+      const quote = await calculate({ items, zip, roughAccess });
+      assert.equal(quote.costCents, expected * 100);
+    }
+    assert.equal((await calculate({ zip, requestedTruck: 'flatbed_moffett' })).costCents, 75000);
+  }
+});

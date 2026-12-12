@@ -1,5 +1,5 @@
 import { defineConfig, mergeConfig } from "vite";
-import { customerDeliveryLoads, deliveryTableRow } from "../shared/deliveryArizona.js";
+import { ARIZONA_DELIVERY_VERSION, customerDeliveryLoads, deliveryLoadCents, deliveryTableRow } from "../shared/deliveryArizona.js";
 import base from "./vite.config";
 
 // Local design preview: public reads work; commerce/form writes stay disabled.
@@ -47,12 +47,13 @@ export default mergeConfig(base, defineConfig({
           const priced = loads.map(({ truck, loadCount }, i) => {
             const { quote } = rates[i];
             if (quote.truck !== truck || !Number.isSafeInteger(quote.costCents) || !Number.isSafeInteger(loadCount) || loadCount < 1) throw new Error();
-            return { truck, label: quote.truckLabel, loadCount, costCents: quote.costCents * loadCount };
+            const costCents = deliveryLoadCents({ items, zip, truck, loadCount, rateCents: quote.costCents, roughAccess });
+            return { truck, label: quote.truckLabel, loadCount, costCents };
           });
           const first = rates[0].quote;
           const costCents = priced.reduce((sum, line) => sum + line.costCents, 0);
           res.end(JSON.stringify({
-            ...first, costCents, costDollars: costCents / 100,
+            ...first, pricingVersion: ARIZONA_DELIVERY_VERSION, costCents, costDollars: costCents / 100,
             truckLabel: priced.map(line => line.label).join(" + "),
             split: priced.length > 1 ? "mixed" : null, loads: priced,
             breakdown: { ...first.breakdown, loadCount: priced.reduce((sum, line) => sum + line.loadCount, 0) },

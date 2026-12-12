@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { OptimizedImage } from "@/components/OptimizedImage";
 import { PickupReadyTime, type PickupReadySelection } from "@/components/PickupReadyTime";
-import { DeliveryQuoteWidget, type TruckingQuote } from "@/components/DeliveryQuoteWidget";
+import { DeliveryLoadBreakdown, DeliveryQuoteWidget, type TruckingQuote } from "@/components/DeliveryQuoteWidget";
 import { AddressAutocomplete } from "@/components/AddressAutocomplete";
 import { loadDeliveryDraft, saveDeliveryDraft } from "@/lib/deliveryDraft";
 import { currentDeliveryQuote, deliveryQuoteKey } from "@shared/deliveryQuoteBinding.js";
@@ -1445,7 +1445,7 @@ const Checkout: React.FC = () => {
                     <div className="rounded-lg border border-[#264027]/15 bg-[#264027]/5 px-3 py-2 text-xs leading-snug text-stone-700">
                       <span className="font-bold text-[#264027]">Bulk delivery</span>
                       {" · "}
-                      {walkingFloorLines.map(line => line.format).join(", ")}
+                      {walkingFloorLines.map(line => line.quantity > 1 ? line.quantity + " × " + line.format : line.format).join(", ")}
                     </div>
                   )}
                   {/* Compact quote when already priced on the product page */}
@@ -1459,8 +1459,9 @@ const Checkout: React.FC = () => {
                               {fmt(deliveryQuote.costDollars).replace(/\.00$/, "")}
                             </span>
                           </p>
+                          <DeliveryLoadBreakdown quote={deliveryQuote} />
                           <p className="mt-0.5 text-xs text-stone-600">
-                            {deliveryQuote.truckLabel} · Congress, AZ →{" "}
+                            Congress, AZ →{" "}
                             {[
                               (deliveryAddress.city || deliveryQuote.breakdown.destinationCity || "").trim(),
                               (deliveryAddress.state || "").trim(),

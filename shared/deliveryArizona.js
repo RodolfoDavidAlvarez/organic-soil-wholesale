@@ -3,7 +3,8 @@ import { ARIZONA_DELIVERY_V2 } from './deliveryArizonaV2.js';
 import { FLATBED_CAPACITY, cartFlatbedSpots, isFlatbedFormat } from './flatbedSpots.js';
 import { bulkDeliveryPlan, calculateDeliveryCharge } from './deliveryPricing.js';
 
-export const ARIZONA_DELIVERY_VERSION = 'az-delivery-v2';
+// The V2 rates are unchanged. Invalidate saved quotes from the earlier load rules.
+export const ARIZONA_DELIVERY_VERSION = 'az-delivery-v2-r2';
 export const ARIZONA_TRUCK_TYPES = ['lift_gate', 'dump_truck', 'flatbed_moffett', 'walking_floor'];
 
 const minima = { lift_gate: 120, dump_truck: 375, flatbed_moffett: 750, walking_floor: 750 };
@@ -38,14 +39,33 @@ export function arizonaDeliveryRate({ zip, state, truck, truckRate, oneWayHours,
   return { source: 'estimated', area: null, cents: Math.ceil(calculated.costCents / 2500) * 2500 };
 }
 
-// Only approved, standalone loads get the ZIP liftgate price. A tote or a
-// truckload of pallets must never qualify just because the line quantity is one.
+const formatOf = (item) => String(item.sizeOption || item.format || '').trim();
+const toteFormat = /^(?:2\.2\s*(?:cy|cu(?:bic)?\s*y(?:d|ards?))\s+)?(?:tote|super\s*sack)(?:\s*\([^()]*\))?$/i;
+function individualPackage(item) {
+  const format = formatOf(item);
+  // One unit of a whole flatbed is still a truckload, not a pallet.
+  if (/truck|flatbed|pallets|totes|sacks|\d+\s*pallet/i.test(format)) return null;
+  if (toteFormat.test(format)) return 'tote';
+  return /^pallet(?:\s*\([^()]*\)| of .+)?$/i.test(format) ? 'pallet' : null;
+}
+
+// A single packaged unit or a standalone promotional bundle, across products.
 export function isSingleLiftGateLoad(items) {
   if (items.length !== 1 || Number(items[0].quantity) !== 1) return false;
   const item = items[0];
   const id = Number(item.productId ?? item.product_id);
-  if (isPromoBundleProductId(id)) return true;
-  return id === 1001 && /^Pallet \((50 x 1CF|144 x 9lb)\)$/i.test(item.sizeOption || item.format || '');
+  return isPromoBundleProductId(id) || individualPackage(item) !== null;
+}
+
+// Delivery Price Table V2, page 2. The truck-only lookup still quotes the
+// standard full flatbed. Only apply this exception to an actual two-tote cart.
+export function deliveryLoadCents({ items, zip, truck, loadCount, rateCents, roughAccess }) {
+  if (truck === 'flatbed_moffett' && loadCount === 1 && deliveryTableRow(zip)?.area === 'Prescott' &&
+      items.length > 0 && items.every(item => individualPackage(item) === 'tote' && [1, 2].includes(Number(item.quantity))) &&
+      items.reduce((total, item) => total + Number(item.quantity), 0) === 2) {
+    return roughAccess ? 48000 : 40000;
+  }
+  return rateCents * loadCount;
 }
 
 export function customerDeliveryLoads(items) {
@@ -58,9 +78,17 @@ export function customerDeliveryLoads(items) {
   };
   const bulkItems = items.filter(isBulk);
   const packagedItems = items.filter((item) => !isBulk(item));
-  const bulk = bulkItems.length > 0 ? bulkDeliveryPlan(bulkItems) : null;
   const loads = [];
-  if (bulk) loads.push(bulk);
+  // Don't promote a dedicated six-ton dump to a walking floor when the
+  // customer also orders a separate full truck. Group identical truck types.
+  const isDump = item => /dump truck/i.test(formatOf(item));
+  for (const group of [bulkItems.filter(isDump), bulkItems.filter(item => !isDump(item))]) {
+    if (!group.length) continue;
+    const plan = bulkDeliveryPlan(group);
+    const existing = loads.find(load => load.truck === plan.truck);
+    if (existing) existing.loadCount += plan.loadCount;
+    else loads.push(plan);
+  }
   if (packagedItems.length > 0) {
     loads.push({
       truck: 'flatbed_moffett',

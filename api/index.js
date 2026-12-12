@@ -1,6 +1,6 @@
 import { handleSampleRequest } from '../shared/sampleProgram.js';
 import { applyDeliveryPriceMinimums, deliveryPriceChanged, deliveryRateDescription } from '../shared/deliveryPricing.js';
-import { ARIZONA_DELIVERY_VERSION, ARIZONA_TRUCK_TYPES, arizonaDeliveryRate, customerDeliveryLoads, deliveryTableRow } from '../shared/deliveryArizona.js';
+import { ARIZONA_DELIVERY_VERSION, ARIZONA_TRUCK_TYPES, arizonaDeliveryRate, customerDeliveryLoads, deliveryLoadCents, deliveryTableRow } from '../shared/deliveryArizona.js';
 import { normalizeGardenBedRequest, enrichMirroredGardenBedLead } from '../shared/gardenBedOrders.js';
 // Vercel Serverless Function with CRM Business Card Capture
 import QRCode from 'qrcode';
@@ -6628,7 +6628,8 @@ ${pages}
       const pricedLoads = loads.map(({ truck, loadCount }) => {
         const rate = quotes[truck];
         if (rate.cents == null) throw new Error(rate.reason);
-        return { truck, label: truckLabels[truck], loadCount, costCents: rate.cents * loadCount };
+        const costCents = deliveryLoadCents({ items: items ?? [], zip, truck, loadCount, rateCents: rate.cents, roughAccess });
+        return { truck, label: truckLabels[truck], loadCount, costCents };
       });
       const { truck } = pricedLoads[0];
       const costCents = pricedLoads.reduce((sum, load) => sum + load.costCents, 0);

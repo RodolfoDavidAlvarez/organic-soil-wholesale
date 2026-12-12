@@ -275,11 +275,11 @@ test('grower ZIP quotes use the same material and freight at checkout', async ()
   for (const [id, format, quantity, unitPrice, truck, freight] of [
     [1001, 'Pallet (50 x 1CF)', 1, 1918, 'lift_gate', 120],
     [1001, 'Pallet (50 x 1CF)', 2, 1918, 'flatbed_moffett', 750],
-    [1001, 'Tote', 1, 399, 'flatbed_moffett', 750],
+    [1001, 'Tote', 1, 399, 'lift_gate', 120],
     [1001, 'Dump Truck (6 tons)', 1, 1464, 'dump_truck', 375],
     [1001, 'Truckload (~24 tons)', 1, 4800, 'walking_floor', 750],
-    [3000, 'Pallet (25 x 2CF)', 1, 219.80, 'flatbed_moffett', 750],
-    [3000, 'Tote', 1, 137.50, 'flatbed_moffett', 750],
+    [3000, 'Pallet (25 x 2CF)', 1, 219.80, 'lift_gate', 120],
+    [3000, 'Tote', 1, 137.50, 'lift_gate', 120],
     [3000, 'Dump Truck (6 tons)', 1, 438, 'dump_truck', 375],
     [3000, 'Truckload (~60 cu yd)', 1, 1440, 'walking_floor', 750],
   ]) {
@@ -299,5 +299,39 @@ test('grower ZIP quotes use the same material and freight at checkout', async ()
     assert.equal(accepted.res.statusCode, 200, JSON.stringify(accepted.res.body));
     assert.equal(accepted.session.line_items.at(-1).price_data.unit_amount, freight * 100);
     assert.equal(accepted.order.total, Math.round((unitPrice * quantity + freight) * 100));
+  }
+});
+
+test('85339 rates match checkout for each vehicle, extra loads, mixed trucks and rough access', async () => {
+  const dump = cartLine(1001, "Mikey's Worm Poop", 'Dump Truck (6 tons)', 1, 1464);
+  const walking = cartLine(1000, "Simon's Gold", 'Truckload (~24 tons)', 1, 1080);
+  const tote = cartLine(1000, "Simon's Gold", 'Tote', 1, 149);
+  const pallet = cartLine(3000, "Nature's Blanket Premium", 'Pallet (25 x 2CF)', 1, 219.8);
+  const zip = '85339';
+  for (const [items, trucks, freight, roughAccess = false] of [
+    [[dump], ['dump_truck'], 425],
+    [[{ ...dump, quantity: 2 }], ['dump_truck'], 850],
+    [[walking], ['walking_floor'], 750],
+    [[dump, walking], ['dump_truck', 'walking_floor'], 1175],
+    [[dump, walking, pallet, tote], ['dump_truck', 'walking_floor', 'flatbed_moffett'], 1925],
+    [[dump], ['dump_truck'], 510, true],
+    [[pallet], ['lift_gate'], 150],
+    [[tote], ['lift_gate'], 150],
+    [[tote, pallet], ['flatbed_moffett'], 750],
+    [[{ ...tote, quantity: 2 }], ['flatbed_moffett'], 750],
+    [[cartLine(4000, 'SuperBooster', 'Tote', 1, 1290.90)], ['lift_gate'], 150],
+  ]) {
+    const { body, statusCode } = await callApi('/api/quote/trucking', { items, zip, roughAccess });
+    assert.equal(statusCode, 200, JSON.stringify(body));
+    assert.deepEqual(body.loads.map(load => load.truck), trucks);
+    assert.equal(body.costCents, freight * 100);
+    const result = await checkout(items, {
+      fulfillmentType: 'delivery', deliveryQuote: body,
+      deliveryAddress: { zip, roughAccess, street: '100 Test Street', city: 'Laveen', state: 'AZ' },
+    });
+    assert.equal(result.res.statusCode, 200, JSON.stringify(result.res.body));
+    assert.equal(result.session.line_items.at(-1).price_data.unit_amount, body.costCents);
+    const products = items.reduce((n, item) => n + Math.round(item.price * 100) * item.quantity, 0);
+    assert.equal(result.order.total, products + body.costCents);
   }
 });

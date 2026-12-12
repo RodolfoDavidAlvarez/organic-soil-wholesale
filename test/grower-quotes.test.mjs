@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { resolveV5CartPricing } from "../shared/oswPricing.js";
+import {
+  resolveV5CartPricing,
+  V5_PRODUCT_PRICING,
+  V8_CATALOG_PRICES,
+} from "../shared/oswPricing.js";
 import {
   arizonaDeliveryRate,
   ARIZONA_DELIVERY_VERSION,
@@ -63,7 +67,34 @@ test("all bulk selectors have catalog sizes, visible photos and current prices",
     );
   }
 });
-test("liftgate requires a standalone worm castings pallet", () => {
+test("every standalone pallet and tote uses liftgate across both catalogs", () => {
+  const sizes = [
+    ...Object.entries(V5_PRODUCT_PRICING).flatMap(([id, { options }]) =>
+      options.map(({ label }) => [id, label]),
+    ),
+    ...Object.entries(V8_CATALOG_PRICES).flatMap(([id, prices]) =>
+      Object.keys(prices).map((format) => [id, format]),
+    ),
+    ["1000", "Super Sack"],
+    ["1001", "2.2 CY Tote (Supersack)"],
+    ["3000", "Pallet of 2 cu ft Bags"],
+  ].filter(([, format]) => /^(pallet|tote|super sack|2.2 cy)/i.test(format));
+  assert.ok(sizes.length > 15);
+  for (const [productId, sizeOption] of sizes) {
+    const item = { productId, sizeOption, quantity: 1 };
+    assert.equal(
+      customerDeliveryLoads([item])[0].truck,
+      "lift_gate",
+      productId + " " + sizeOption,
+    );
+    assert.equal(
+      customerDeliveryLoads([{ ...item, quantity: 2 }])[0].truck,
+      "flatbed_moffett",
+    );
+  }
+});
+
+test("a whole flatbed, extra items or multiple packages never get a single liftgate price", () => {
   const line = { productId: 1001, format: "Pallet (50 x 1CF)", quantity: 1 };
   const plan = (items) =>
     customerDeliveryLoads(items).map((load) => load.truck);
@@ -73,9 +104,10 @@ test("liftgate requires a standalone worm castings pallet", () => {
   ]);
   for (const change of [
     { quantity: 2 },
-    { format: "Tote" },
+    { format: "Tote", quantity: 2 },
     { format: "Truckload (22 pallets)" },
-    { productId: 1000 },
+    { format: "Flatbed (22 pallets)" },
+    { format: "Pallet (22 pallets)" },
     { format: "1CF Bag" },
   ]) {
     assert.deepEqual(plan([{ ...line, ...change }]), ["flatbed_moffett"]);

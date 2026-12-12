@@ -31,7 +31,10 @@ const money = (amount: number) =>
     currency: "USD",
     minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
   });
-type QuoteDraft = Omit<DeliveryDraft, "updatedAt"> & { cartKey: string };
+type QuoteDraft = Omit<DeliveryDraft, "updatedAt"> & {
+  cartKey: string;
+  rechecking?: boolean;
+};
 
 export function BulkOrderPanel({
   productId,
@@ -43,7 +46,10 @@ export function BulkOrderPanel({
   const { slug, event } = products[productId];
   const options = growerFormats(productId);
   const [index, select] = useState(0);
-  const [quantity, setQuantity] = useState(1);
+  const [addition, setAddition] = useState<{
+    key: string;
+    count: number;
+  } | null>(null);
   const [draft, update] = useState<QuoteDraft | null>(null);
   const [saved, remember] = useState(() => {
     const last = loadDeliveryDraft();
@@ -62,11 +68,23 @@ export function BulkOrderPanel({
     line.productId === productId && line.format === format;
   // addItem merges a matching product and size even if it began as a quote.
   const inCart = items.filter((item) => item.mode === "pay" || sameLine(item));
-  const existing = inCart.find(sameLine)?.quantity ?? 0;
+  const matching = inCart.find(sameLine);
+  const existing = matching?.quantity ?? 0;
+  const alreadyInCart = matching?.mode === "pay" && existing > 0;
+  // A return visit quotes the existing load. Only checkout adds the requested extra units.
+  const quantityKey = JSON.stringify([
+    productId,
+    format,
+    existing,
+    matching?.mode,
+  ]);
+  const minimum = alreadyInCart ? 0 : 1;
+  const quantity = addition?.key === quantityKey ? addition.count : minimum;
+  const totalUnits = existing + quantity;
   const remaining = inventory
     ? Math.max(0, inventory.available - existing)
     : Infinity;
-  const canAdd = quantity <= remaining;
+  const canAdd = !inventory || totalUnits <= inventory.available;
   const next: CartItem = {
     ...price,
     productSlug: slug,
@@ -76,10 +94,11 @@ export function BulkOrderPanel({
     sizeImage: image,
   };
   // Preview the same merged merchandise and load as checkout, even on a return visit.
-  const cart = [
-    ...inCart.filter((item) => !sameLine(item)),
-    { ...next, quantity: quantity + existing },
-  ];
+  const otherLines = inCart.filter((item) => !sameLine(item));
+  const cart =
+    quantity === 0
+      ? inCart
+      : [...otherLines, { ...next, quantity: totalUnits }];
   const hasOtherItems = inCart.length > 0;
   const subtotal =
     cart.reduce((n, i) => n + i.quantity * i.unitPrice, 0) -
@@ -96,27 +115,30 @@ export function BulkOrderPanel({
   const cartKey = deliveryQuoteKey({ items: quoteItems });
   const quoted = canAdd && draft?.quote && draft.cartKey === cartKey;
   const pallet = volume === "Pallets";
+  const unit = pallet ? "pallet" : label === "Tote" ? "tote" : "load";
+  const unitCount = (count: number, more = false) =>
+    count + (more ? " more " : " ") + unit + (count === 1 ? "" : "s");
   const details = {
     product_id: productId,
     format,
-    quantity,
+    quantity: totalUnits,
     existing_cart: hasOtherItems,
   };
   function checkout() {
-    if (!quoted || !draft) return;
-    const { cartKey: _, ...delivery } = draft;
+    if (!quoted || !draft || draft.rechecking) return;
+    const { cartKey: _, rechecking: _rechecking, ...delivery } = draft;
     saveDeliveryDraft(delivery);
     try {
       sessionStorage.setItem("osw-preferred-fulfillment", "delivery");
     } catch {}
-    addItem(next);
+    if (quantity > 0) addItem(next);
     trackEvent(event + " Checkout", details);
     navigate("/checkout");
   }
   function changeQuantity(n: number) {
     update(null);
-    setQuantity(n);
-    trackEvent(event + " Quantity", { ...details, quantity: n });
+    setAddition({ key: quantityKey, count: n });
+    trackEvent(event + " Quantity", { ...details, quantity: existing + n });
   }
 
   return (
@@ -144,7 +166,7 @@ export function BulkOrderPanel({
             onClick={() => {
               if (i === index) return;
               select(i);
-              setQuantity(1);
+              setAddition(null);
               update(null);
               trackEvent(
                 event + (productId === 1000 ? " Load Selected" : " Format"),
@@ -183,35 +205,53 @@ export function BulkOrderPanel({
           </button>
         ))}
       </div>
-      {pallet && (
+      {(pallet || unit === "tote" || alreadyInCart) && (
         <div className="mb-3">
+          {alreadyInCart && (
+            <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-[#f8f5ec] px-3 text-sm">
+              <span>
+                <strong>{unitCount(existing)} in your cart</strong>
+                {quantity > 0
+                  ? " + " + quantity + " more"
+                  : " · Tap + for more"}
+              </span>
+              <button
+                type="button"
+                className="min-h-11 shrink-0 font-semibold underline underline-offset-4"
+                onClick={openDrawer}
+              >
+                View cart
+              </button>
+            </div>
+          )}
           <div className="flex items-center justify-between gap-1">
             <div>
               <strong>
-                {quantity === 1 ? "1 pallet" : quantity + " pallets"} ·{" "}
-                {quantity * price.unitsPerPallet} bags
+                {unitCount(totalUnits)}
+                {alreadyInCart ? " total" : ""}
+                {pallet && " · " + totalUnits * price.unitsPerPallet + " bags"}
               </strong>
               <p className="text-sm text-stone-600">
-                {money(quantity * price.unitPrice)} before delivery
+                {money(totalUnits * price.unitPrice)} before delivery
               </p>
             </div>
             <div className="flex items-center rounded-lg border border-stone-300">
               <button
                 type="button"
                 className="grid size-11 place-items-center disabled:opacity-40"
-                aria-label="Remove a pallet"
-                disabled={quantity <= 1}
+                aria-label={"Remove a " + unit}
+                disabled={quantity <= minimum}
                 onClick={() => changeQuantity(quantity - 1)}
               >
                 <Minus size={16} />
               </button>
               <output className="min-w-5 text-center font-semibold">
-                {quantity}
+                {totalUnits}
               </output>
               <button
                 type="button"
                 className="grid size-11 place-items-center disabled:opacity-40"
-                aria-label="Add a pallet"
+                aria-label={"Add a " + unit}
                 disabled={quantity >= remaining}
                 onClick={() => changeQuantity(quantity + 1)}
               >
@@ -219,37 +259,39 @@ export function BulkOrderPanel({
               </button>
             </div>
           </div>
-          {productId === 1001 && canAdd && (
+          {unit !== "load" && canAdd && (
             <p className="mt-2 text-sm font-semibold">
               {isSingleLiftGateLoad(quoteItems)
-                ? "One pallet alone qualifies for liftgate delivery."
-                : "This pallet order uses flatbed delivery."}
+                ? "One " + unit + " alone qualifies for liftgate delivery."
+                : "This order includes flatbed delivery."}
             </p>
           )}
-          {inventory && remaining === quantity && (
+          {pallet && inventory && remaining === quantity && (
             <p className="mt-1 text-xs text-stone-600">
               For more pallets, call to confirm availability.
             </p>
           )}
         </div>
       )}
-      {hasOtherItems && (
+      {otherLines.length > 0 && (
         <div className="mb-3 flex items-center justify-between gap-3 rounded-lg bg-[#f8f5ec] px-3 py-2 text-sm">
           <div>
             <p className="font-semibold">Also included from your cart</p>
             <p className="text-stone-700">
-              {inCart[0].quantity} × {inCart[0].productName} ·{" "}
-              {inCart[0].format}
-              {inCart.length > 1 && ` + ${inCart.length - 1} more`}
+              {otherLines[0].quantity} × {otherLines[0].productName} ·{" "}
+              {otherLines[0].format}
+              {otherLines.length > 1 && ` + ${otherLines.length - 1} more`}
             </p>
           </div>
-          <button
-            type="button"
-            className="min-h-11 shrink-0 font-semibold underline underline-offset-4"
-            onClick={openDrawer}
-          >
-            View cart
-          </button>
+          {!alreadyInCart && (
+            <button
+              type="button"
+              className="min-h-11 shrink-0 font-semibold underline underline-offset-4"
+              onClick={openDrawer}
+            >
+              View cart
+            </button>
+          )}
         </div>
       )}
       {canAdd ? (
@@ -263,6 +305,9 @@ export function BulkOrderPanel({
           initialRoughAccess={saved.roughAccess}
           items={quoteItems}
           productSubtotal={subtotal}
+          onRecheck={() =>
+            update((current) => current && { ...current, rechecking: true })
+          }
           onQuote={(quote, ctx) => {
             remember(ctx);
             update(
@@ -291,17 +336,13 @@ export function BulkOrderPanel({
         <button
           type="button"
           onClick={checkout}
-          className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#203c29] px-2 font-bold text-white"
+          disabled={draft?.rechecking}
+          className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#203c29] px-2 font-bold text-white disabled:opacity-60"
         >
-          Add{" "}
-          {pallet
-            ? quantity === 1
-              ? "1 pallet"
-              : quantity + " pallets"
-            : label === "Tote"
-              ? "1 tote"
-              : "load"}{" "}
-          and check out <ArrowRight size={17} aria-hidden />
+          {quantity === 0
+            ? "Check out with current cart"
+            : "Add " + unitCount(quantity, alreadyInCart) + " and check out"}
+          <ArrowRight size={17} aria-hidden />
         </button>
       )}
       <div className="mt-4 grid items-center gap-x-5 gap-y-1 border-t pt-4 min-[380px]:grid-cols-[1.45fr_1fr]">
