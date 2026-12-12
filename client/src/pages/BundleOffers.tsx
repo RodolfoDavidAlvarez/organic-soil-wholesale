@@ -320,17 +320,26 @@ function OfferPage({ offer }: { offer: PromoBundle }) {
           aria-labelledby="bundle-detail-heading"
         >
           <div className="bo-detail-intro">
-            <p className="bo-offer-meta">{offer.bagLabel} · {offer.volumeLabel} · Phoenix pickup</p>
+            <p className="bo-offer-meta">{offer.bagLabel} · {offer.volumeLabel}</p>
             <h1 id="bundle-detail-heading">
               {offer.title}
             </h1>
-            <p className="bo-lead">{detail.summary}</p>
+            <p className="bo-lead">{offer.slug === "big-garden-setup"
+              ? "Fill two 4 × 8 ft beds about 8 inches deep with 45 cu ft of planting mix. Includes compost, worm castings and mulch."
+              : offer.slug === "garden-refresh-plus"
+                ? "Top up one 4 × 8 ft bed with about 5½ inches of planting mix, plus worm castings and mulch."
+                : "Refresh one existing 4 × 8 ft bed with compost, worm castings and mulch. For an empty bed, choose a bundle with planting mix."}</p>
             <div className="bo-offer-price">
               <strong>{fmtDealPrice(offer.salePrice)}</strong>
               <small>+ tax</small>
               <s aria-label={`Individual bags ${comparisonPrice(bundleComparison[offer.slug])}`}>{comparisonPrice(bundleComparison[offer.slug])}</s>
             </div>
             <p className="bo-offer-savings">Save {comparisonPrice(bundleComparison[offer.slug] - offer.salePrice)} compared with buying the bags individually.</p>
+            <div className="bo-fulfillment-note">
+              <p><strong>Phoenix pickup included</strong> · Tue–Sat</p>
+              <p>8 am–1 pm or 2–4 pm</p>
+              <p>Need delivery? Get a ZIP code quote at checkout before paying.</p>
+            </div>
             <button
               type="button"
               className="bo-button bo-hero-add"

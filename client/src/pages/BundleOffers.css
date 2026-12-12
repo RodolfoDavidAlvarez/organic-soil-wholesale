@@ -1980,3 +1980,15 @@
   outline: 3px solid #294c33;
   outline-offset: -3px;
 }
+
+.bo-detail .bo-fulfillment-note {
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: #edf3e7;
+  color: #243e2d;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.bo-detail .bo-fulfillment-note p { margin: 0; }
+.bo-detail .bo-fulfillment-note p:last-child { margin-top: 5px; }
