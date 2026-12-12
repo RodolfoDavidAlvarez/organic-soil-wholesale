@@ -35,7 +35,54 @@ import { trackEcommerceEvent, trackEvent } from "@/lib/analytics";
 import { bundleComparison, comparisonPrice, bundleGroupImages } from "@/data/bundlePresentation";
 import { BundleVideo } from "@/components/BundleVideo";
 import { getBundleUsage } from "@shared/bundleUsage.js";
+import { loadDeliveryDraft, saveDeliveryDraft } from "@/lib/deliveryDraft";
 import "./BundleOffers.css";
+
+function BundleDelivery({ offer }: { offer: PromoBundle }) {
+  const [zip, setZip] = useState("");
+  const [result, setResult] = useState("");
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (zip.length !== 5) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      const draft = loadDeliveryDraft();
+      const roughAccess = draft?.zip === zip && draft.roughAccess;
+      try {
+        const response = await fetch("/api/quote/trucking", {
+          method: "POST", signal: controller.signal,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ zip, roughAccess, items: [{
+            productId: offer.productId, sizeOption: offer.format, quantity: 1, unit: offer.unit,
+          }] }),
+        });
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        if (!response.ok || !Number.isInteger(data.costCents) || data.truck !== "lift_gate") throw new Error();
+        const cost = data.costCents / 100;
+        const money = (n: number) => "$" + (Number.isInteger(n) ? n : n.toFixed(2));
+        setResult(money(cost) + " delivery · " + money(offer.salePrice + cost) + " total before tax");
+        saveDeliveryDraft({ zip, roughAccess, semiAccess: draft?.zip === zip ? draft.semiAccess : true, quote: null });
+        trackEvent("Bundle Delivery Estimated", { product_id: offer.productId, cost_dollars: cost });
+      } catch {
+        if (!controller.signal.aborted) setResult("No online estimate. Check your ZIP or call " + CUSTOMER_SUPPORT_PHONE_DISPLAY + ".");
+      }
+    }, 300);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [zip, retry, offer.productId, offer.salePrice, offer.format, offer.unit]);
+  return (
+    <form className="bo-zip" onSubmit={e => { e.preventDefault(); setResult(""); setRetry(n => n + 1); }}>
+      <label htmlFor="bundle-zip">Check delivery for one bundle</label>
+      <div className="bo-zip-row">
+        <input id="bundle-zip" inputMode="numeric" autoComplete="postal-code" placeholder="ZIP code" required pattern="[0-9]{5}" maxLength={5} value={zip}
+          onChange={e => { setZip(e.target.value.replace(/[^0-9]/g, "")); setResult(""); }} />
+        <button type="submit">Get price</button>
+      </div>
+      <output aria-live="polite">{result || (zip.length === 5 ? "Checking delivery…" : "")}</output>
+      <p>Liftgate rate for this bundle alone. Adding items may change the price.</p>
+    </form>
+  );
+}
 
 const legacyOfferAliases: Record<string, string> = {
   "raised-bed-refresh": "garden-refresh",
@@ -338,7 +385,7 @@ function OfferPage({ offer }: { offer: PromoBundle }) {
             <div className="bo-fulfillment-note">
               <p><strong>Phoenix pickup included</strong> · Tue–Sat</p>
               <p>8 am–1 pm or 2–4 pm</p>
-              <p>One bundle alone qualifies for liftgate delivery. Check your ZIP at checkout. Adding items changes the delivery rate.</p>
+              <BundleDelivery key={offer.productId} offer={offer} />
             </div>
             <button
               type="button"

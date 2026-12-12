@@ -1992,3 +1992,9 @@
 }
 .bo-detail .bo-fulfillment-note p { margin: 0; }
 .bo-detail .bo-fulfillment-note p:last-child { margin-top: 5px; }
+.bo-zip { margin-top: 10px; border-top: 1px solid #c7d6bf; padding-top: 10px; }
+.bo-zip label { display: block; font-weight: 700; }
+.bo-zip-row { display: flex; gap: 8px; margin: 6px 0; }
+.bo-zip-row input { width: 0; flex: 1; padding: 10px; border: 1px solid #849781; border-radius: 8px; background: white; font-size: 16px; }
+.bo-zip-row button { background: #264027; color: white; border-radius: 8px; padding: 0 14px; font-weight: 600; }
+.bo-zip output { display: block; font-size: 16px; font-weight: 700; }
