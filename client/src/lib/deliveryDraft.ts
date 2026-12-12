@@ -1,4 +1,4 @@
-import { DELIVERY_PRICING_VERSION } from "@shared/deliveryPricing.js";
+import { ARIZONA_DELIVERY_VERSION } from "@shared/deliveryArizona.js";
 import type { TruckingQuote } from "@/components/DeliveryQuoteWidget";
 
 const STORAGE_KEY = "osw-delivery-draft";
@@ -33,7 +33,7 @@ export function loadDeliveryDraft(): DeliveryDraft | null {
     if (!parsed || typeof parsed.zip !== "string") return null;
     // Keep the customer's ZIP and access preferences, but never reuse a
     // saved delivery price from an earlier pricing policy.
-    if (parsed.quote?.pricingVersion !== DELIVERY_PRICING_VERSION) parsed.quote = null;
+    if (parsed.quote?.pricingVersion !== ARIZONA_DELIVERY_VERSION) parsed.quote = null;
     return parsed;
   } catch {
     return null;

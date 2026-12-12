@@ -121,6 +121,8 @@ function rangeForPreset(preset: AvailabilityPreset): { from: string; to: string 
   return { from: toYmd(addBusinessDays(today, 1)), to: toYmd(addBusinessDays(today, 3)) };
 }
 
+const requiresBulkDelivery = (format: string) => isWalkingFloorDeliveryFormat(format) || /dump truck/i.test(format);
+
 const Checkout: React.FC = () => {
   const [, navigate] = useLocation();
   const { items, removeItem, updateQuantity, clearCart } = useQuoteCart();
@@ -135,13 +137,13 @@ const Checkout: React.FC = () => {
   );
   const monitorSessionId = useMemo(() => getCheckoutMonitorId(), []);
   const checkoutEntryTracked = useRef(false);
-  /** Only loose walking-floor truckloads force delivery — never flatbed pallets/totes. */
+  /** Loose dump and walking-floor truckloads force delivery — never flatbed pallets/totes. */
   const hasWalkingFloorDelivery = useMemo(
-    () => payItems.some((item) => isWalkingFloorDeliveryFormat(item.format)),
+    () => payItems.some((item) => requiresBulkDelivery(item.format)),
     [payItems],
   );
   const walkingFloorLines = useMemo(
-    () => payItems.filter((item) => isWalkingFloorDeliveryFormat(item.format)),
+    () => payItems.filter((item) => requiresBulkDelivery(item.format)),
     [payItems],
   );
   const flatbedSpots = useMemo(() => cartFlatbedSpots(payItems), [payItems]);
@@ -153,7 +155,7 @@ const Checkout: React.FC = () => {
       payItems.reduce((sum, item) => {
         const format = item.format.toLowerCase();
         if (!format.includes("bulk")) return sum;
-        if (isWalkingFloorDeliveryFormat(item.format)) return sum;
+        if (requiresBulkDelivery(item.format)) return sum;
         return sum + (format.includes("ton") ? item.quantity : item.quantity * TONS_PER_CU_YD);
       }, 0),
     [payItems]
@@ -171,7 +173,7 @@ const Checkout: React.FC = () => {
   // One boot read: honor PDP Pick up / Deliver seed; walking-floor alone forces delivery.
   const [checkoutBoot] = useState(() => {
     const walkingFloorInCart = items.some(
-      (item) => item.mode === "pay" && isWalkingFloorDeliveryFormat(item.format),
+      (item) => item.mode === "pay" && requiresBulkDelivery(item.format),
     );
     let pref: Fulfillment | null = null;
     if (typeof window !== "undefined") {
@@ -256,7 +258,7 @@ const Checkout: React.FC = () => {
     return () => window.clearInterval(timer);
   }, []);
   const pickupPreview = useMemo(() => {
-    if (hasWalkingFloorDelivery) return "Delivery required for walking-floor loads";
+    if (hasWalkingFloorDelivery) return "Delivery required for bulk truckloads";
     if (phoenixBulkOverLimit) return "Choose Congress or delivery for this load";
     if (pickupAllowAsap) {
       const next = computeAsapPickup(pickupClock);
@@ -1106,7 +1108,7 @@ const Checkout: React.FC = () => {
               <CardContent className="px-4 pb-4 pt-0 sm:px-5">
                 {hasWalkingFloorDelivery && (
                   <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm leading-snug text-amber-950">
-                    <p className="font-bold">Walking-floor truckload requires delivery</p>
+                    <p className="font-bold">Bulk truckloads require delivery</p>
                     <p className="mt-1 text-xs text-amber-900/90">
                       Your order includes{" "}
                       {walkingFloorLines.map((line) => line.productName).filter(Boolean).join(", ") || "a 24-ton bulk truckload"}
@@ -1123,7 +1125,7 @@ const Checkout: React.FC = () => {
                       }}
                       className="mt-2 text-xs font-bold text-[#264027] underline-offset-2 hover:underline"
                     >
-                      Remove walking-floor &amp; continue pickup
+                      Remove truckloads &amp; continue pickup
                     </button>
                   </div>
                 )}
@@ -1441,9 +1443,9 @@ const Checkout: React.FC = () => {
                 <CardContent className="space-y-4 px-4 pb-4 pt-0 sm:px-5">
                   {hasWalkingFloorDelivery && (
                     <div className="rounded-lg border border-[#264027]/15 bg-[#264027]/5 px-3 py-2 text-xs leading-snug text-stone-700">
-                      <span className="font-bold text-[#264027]">Walking-floor delivery</span>
+                      <span className="font-bold text-[#264027]">Bulk delivery</span>
                       {" · "}
-                      24-ton bulk dump included in this order.
+                      {walkingFloorLines.map(line => line.format).join(", ")}
                     </div>
                   )}
                   {/* Compact quote when already priced on the product page */}
@@ -1772,7 +1774,7 @@ const Checkout: React.FC = () => {
                   {groupedPayItems.map((item) => {
                     const bundle = getPromoBundleByProductId(item.productId);
                     const image = item.imageUrl || CART_IMAGE_FALLBACKS[item.productId];
-                    const walkingFloor = isWalkingFloorDeliveryFormat(item.format);
+                    const walkingFloor = requiresBulkDelivery(item.format);
                     const preview = getPayPickupProductDescription(item.productId, "");
                     const changeQuantity = (quantity: number) => {
                       updateQuantity(item.productId, item.format, quantity);
@@ -1820,7 +1822,7 @@ const Checkout: React.FC = () => {
                             <Link href={`/products/${item.productSlug}`} className="shrink-0 font-semibold text-[#264027] underline underline-offset-2">See more</Link>
                           </p>
                         ) : null}
-                        {walkingFloor ? <p className="mt-2 text-sm text-stone-600">Qty {item.quantity} · walking-floor load</p> : (
+                        {walkingFloor ? <p className="mt-2 text-sm text-stone-600">Qty {item.quantity} · {item.format}</p> : (
                           <div className="mt-3 flex items-center justify-between gap-2">
                             <div className="inline-flex items-center rounded-xl border border-stone-200">
                               <button type="button" aria-label={`Decrease quantity of ${item.productName}`} className="grid h-11 w-11 place-items-center disabled:opacity-40" disabled={item.quantity <= 1} onClick={() => changeQuantity(item.quantity - 1)}><Minus className="h-4 w-4" /></button>

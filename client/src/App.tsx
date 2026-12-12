@@ -33,6 +33,9 @@ const Products = lazy(() => import("@/pages/Products"));
 const ProductDetail = lazy(() => import("@/pages/ProductDetail"));
 const MulchDetail = lazy(() => import("@/pages/MulchDetail"));
 const About = lazy(() => import("@/pages/About"));
+const PremiumMulch = lazy(() => import("@/pages/PremiumMulch"));
+const BulkCastings = lazy(() => import("@/pages/BulkCastings"));
+const DairyCompost = lazy(() => import("@/pages/DairyCompost"));
 const Operations = lazy(() => import("@/pages/Operations"));
 const Contact = lazy(() => import("@/pages/Contact"));
 const CreditApplication = lazy(() => import("@/pages/CreditApplication"));
@@ -210,6 +213,9 @@ function Router() {
         <Route path="/products/:slug" component={ProductDetail} />
         <Route path="/products" component={Products} />
         <Route path="/about" component={About} />
+        <Route path="/premium-mulch" component={PremiumMulch} />
+        <Route path="/bulk-worm-castings" component={BulkCastings} />
+        <Route path="/bulk-dairy-compost" component={DairyCompost} />
         <Route path="/operations" component={Operations} />
         <Route path="/contact" component={Contact} />
         <Route path="/credit-application" component={CreditApplication} />
@@ -339,7 +345,7 @@ function App() {
   const isTriviaGame = location.startsWith("/trivia");
   const isCheckoutFlow = location.startsWith("/checkout") || location.startsWith("/order-confirmation") || location.startsWith("/quick-order");
   const isQuoteFlow = location.startsWith("/order");
-  const isProductFlow = location.startsWith("/products");
+  const isProductFlow = location.startsWith("/products") || ["/premium-mulch", "/bulk-worm-castings", "/bulk-dairy-compost"].includes(location);
   const isOfferFlow =
     location.startsWith("/offers") ||
     location.startsWith("/deals") ||

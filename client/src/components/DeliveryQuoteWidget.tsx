@@ -89,6 +89,7 @@ export function DeliveryQuoteWidget({
   const [quote, setQuote] = useState<TruckingQuote | null>(initialQuote);
   const requestVersion = useRef(0);
   const quotedQuantity = deliveryQuantity(items);
+  const dumpOnly = items.length > 0 && items.every(item => /dump truck/i.test(item.sizeOption));
   const deliveredTotal = quote && typeof productSubtotal === "number" ? productSubtotal + quote.costDollars : null;
   const itemsKey = deliveryQuoteKey({ items });
   const latestItemsKey = useRef(itemsKey);
@@ -262,8 +263,8 @@ export function DeliveryQuoteWidget({
           />
           <span className="leading-snug">
             {compact
-              ? "Site has room for a semi to unload"
-              : "I have enough space at my site for a semi-truck to deliver and unload."}
+              ? (dumpOnly ? "Site has room for a dump truck to unload" : "Site has room for a semi to unload")
+              : (dumpOnly ? "I have enough space for a dump truck to unload." : "I have enough space at my site for a semi-truck to deliver and unload.")}
             {!compact && (
               <span className="mt-0.5 block text-[11px] text-stone-500">
                 Uncheck if you're not sure — we'll call you to confirm before we dispatch.
