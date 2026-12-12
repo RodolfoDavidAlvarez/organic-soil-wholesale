@@ -53,14 +53,16 @@ export function BulkOrderPanel({
       semiAccess: last?.semiAccess ?? true,
     };
   });
-  const { items, addItem } = useQuoteCart();
+  const { items, addItem, openDrawer } = useQuoteCart();
   const { data: stock } = useInventoryStock([productId]);
   const [, navigate] = useLocation();
   const { format, price, label, volume, image } = options[index];
   const inventory = stockForLine(stock, price);
   const sameLine = (line: CartItem) =>
     line.productId === productId && line.format === format;
-  const existing = items.find(sameLine)?.quantity ?? 0;
+  // addItem merges a matching product and size even if it began as a quote.
+  const inCart = items.filter((item) => item.mode === "pay" || sameLine(item));
+  const existing = inCart.find(sameLine)?.quantity ?? 0;
   const remaining = inventory
     ? Math.max(0, inventory.available - existing)
     : Infinity;
@@ -75,10 +77,10 @@ export function BulkOrderPanel({
   };
   // Preview the same merged merchandise and load as checkout, even on a return visit.
   const cart = [
-    ...items.filter((item) => item.mode === "pay" && !sameLine(item)),
+    ...inCart.filter((item) => !sameLine(item)),
     { ...next, quantity: quantity + existing },
   ];
-  const hasOtherItems = existing > 0 || cart.length > 1;
+  const hasOtherItems = inCart.length > 0;
   const subtotal =
     cart.reduce((n, i) => n + i.quantity * i.unitPrice, 0) -
     fullLoadDiscountAmount(cart);
@@ -228,13 +230,28 @@ export function BulkOrderPanel({
         </div>
       )}
       {hasOtherItems && (
-        <p className="mb-3 rounded-lg bg-[#f8f5ec] p-2 text-sm">
-          Your estimate includes the items already in your cart.
-        </p>
+        <div className="mb-3 flex items-center justify-between gap-3 rounded-lg bg-[#f8f5ec] px-3 py-2 text-sm">
+          <div>
+            <p className="font-semibold">Also included from your cart</p>
+            <p className="text-stone-700">
+              {inCart[0].quantity} × {inCart[0].productName} ·{" "}
+              {inCart[0].format}
+              {inCart.length > 1 && ` + ${inCart.length - 1} more`}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="min-h-11 shrink-0 font-semibold underline underline-offset-4"
+            onClick={openDrawer}
+          >
+            View cart
+          </button>
+        </div>
       )}
       {canAdd ? (
         <DeliveryQuoteWidget
           compact
+          includesCart={hasOtherItems}
           key={cartKey}
           refreshOnMount
           initialZip={saved.zip}

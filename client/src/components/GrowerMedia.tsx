@@ -2,7 +2,12 @@ import { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Expand, Play, X } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 
-type Photo = { src: string; alt: string; fullSrc?: string };
+type Photo = {
+  src: string;
+  alt: string;
+  fullSrc?: string;
+  fallbackSrc?: string;
+};
 const galleryLayouts = {
   steps: ["grid grid-cols-2 gap-3 md:grid-cols-4", "aspect-[4/5]"],
   landscape: ["grid grid-cols-2 gap-3", "aspect-[4/3]"],
@@ -17,17 +22,32 @@ const galleryLayouts = {
   ],
 };
 export function PhotoGallery({
-  photos,
+  photos: originals,
   layout = "steps",
 }: {
   photos: Photo[];
   layout?: keyof typeof galleryLayouts;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [index, setIndex] = useState(0);
+  const [selected, setSelected] = useState<string>();
+  const [failed, setFailed] = useState<string[]>([]);
+  const fail = (src: string) =>
+    setFailed((prev) => (prev.includes(src) ? prev : [...prev, src]));
+  const photos = originals.flatMap((photo) => {
+    const src = failed.includes(photo.src) ? photo.fallbackSrc : photo.src;
+    if (!src || failed.includes(src)) return [];
+    const fullSrc =
+      photo.fullSrc && !failed.includes(photo.fullSrc) ? photo.fullSrc : src;
+    return [{ ...photo, src, fullSrc }];
+  });
   const start = useRef<number | null>(null);
+  if (!photos.length) return null;
+  const index = Math.max(
+    0,
+    photos.findIndex((photo) => photo.src === selected),
+  );
   const move = (by: number) =>
-    setIndex((i) => (i + by + photos.length) % photos.length);
+    setSelected(photos[(index + by + photos.length) % photos.length].src);
   const current = photos[index];
   const [grid, ratio] = galleryLayouts[layout];
   const hero = layout === "hero";
@@ -44,16 +64,17 @@ export function PhotoGallery({
             onClick={() => {
               if (review)
                 trackEvent("Grower Review Opened", { screenshot: src });
-              setIndex(i);
+              setSelected(src);
               dialog.current?.showModal();
             }}
-            className={`group relative block w-full cursor-zoom-in overflow-hidden rounded-xl bg-stone-100 focus-visible:ring-4 ${heroGroup && i === 0 ? "col-span-2" : ""}`}
+            className={`group relative block w-full cursor-zoom-in overflow-hidden rounded-xl bg-stone-100 focus-visible:ring-4 ${heroGroup && i === 0 && photos.length % 2 === 1 ? "col-span-2" : ""}`}
           >
             <img
               src={src}
               alt={alt}
-              loading={hero && i === 0 ? "eager" : "lazy"}
-              className={`${heroGroup && i > 0 ? "aspect-[1.85]" : ratio} w-full object-cover ${review ? "" : "motion-safe:transition-transform motion-safe:group-hover:scale-105"}`}
+              loading={hero ? "eager" : "lazy"}
+              onError={() => fail(src)}
+              className={`${heroGroup && photos.length === 2 ? "aspect-[4/3]" : heroGroup && i > 0 ? "aspect-[1.85]" : ratio} w-full object-cover ${review ? "" : "motion-safe:transition-transform motion-safe:group-hover:scale-105"}`}
             />
             <span
               className={`absolute right-2 top-2 rounded-full p-2 ${review ? "bg-stone-100 text-[#203c29]" : "bg-black/70 text-white"}`}
@@ -89,7 +110,9 @@ export function PhotoGallery({
           </button>
         </div>
         <img
-          src={current.fullSrc ?? current.src}
+          key={current.fullSrc}
+          src={current.fullSrc}
+          onError={() => fail(current.fullSrc)}
           alt={current.alt}
           loading="lazy"
           className="mx-auto max-h-[68dvh] max-w-[95vw] object-contain"

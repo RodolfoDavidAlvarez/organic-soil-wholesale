@@ -25,7 +25,8 @@ const project = [
 const mulchPhotos = [
   project[1],
   {
-    src: "/images/growers/citrus-mulch.webp",
+    src: "/images/growers/citrus-bed.jpg",
+    fallbackSrc: "/images/growers/citrus-mulch.webp",
     alt: "Nature’s Blanket spread across the bed around young citrus trees.",
   },
   {

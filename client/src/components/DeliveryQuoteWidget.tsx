@@ -38,6 +38,7 @@ interface DeliveryQuoteWidgetProps {
   items: Array<{ productId?: number; sizeOption: string; quantity: number; unit?: string; productName?: string }>;
   /** Merchandise subtotal after product discounts, before tax. */
   productSubtotal?: number;
+  includesCart?: boolean;
   /** Initial ZIP — pre-fill from saved customer profile if available */
   initialZip?: string;
   /** Recheck a carried ZIP once against the current checkout cart. */
@@ -70,6 +71,7 @@ const fmt$ = (n: number) =>
 export function DeliveryQuoteWidget({
   items,
   productSubtotal,
+  includesCart = false,
   initialZip = "",
   refreshOnMount = false,
   initialQuote = null,
@@ -318,7 +320,7 @@ export function DeliveryQuoteWidget({
               <Truck className="mt-0.5 h-5 w-5 shrink-0 text-[#264027]" />
               <div className="min-w-0">
                 <p className="text-sm font-bold text-stone-900">
-                  {deliveredTotal !== null ? "Your delivered total" : "Delivery estimate"}{" "}
+                  {deliveredTotal === null ? "Delivery estimate" : includesCart ? "Cart total with delivery" : "Your delivered total"}{" "}
                   <span className="text-[#264027]">{fmt$(deliveredTotal ?? quote.costDollars)}</span>
                   <span className="ml-1 text-xs font-normal text-stone-600">+ tax</span>
                 </p>
