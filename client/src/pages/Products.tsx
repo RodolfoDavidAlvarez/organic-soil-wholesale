@@ -449,7 +449,7 @@ const Products = () => {
             </div>
           </div>
 
-          <PayPickupGrid />
+          <PayPickupGrid quickBuy />
           <GardenBedLaunchCard />
 
           {/* Pickup logistics — shown after the products, where they're relevant */}

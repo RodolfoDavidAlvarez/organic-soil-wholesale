@@ -1,4 +1,8 @@
-import { type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
+import { QuickOrder } from "./QuickOrder";
+import { resolveV5CartPricing, type V5CartPricing } from "@shared/oswPricing.js";
+import { primaryBagSizeOption } from "@shared/stockUrgency.js";
+import { isPayOnlineProduct } from "@shared/phoenixYardPickup.js";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { OptimizedImage } from "@/components/OptimizedImage";
@@ -30,6 +34,7 @@ export interface PayPickupProduct {
 }
 
 interface PayPickupCardProps {
+  quickBuy?: boolean;
   product: PayPickupProduct;
   /** Override hero image — typically a bag studio shot from featured config */
   heroImageOverride?: string;
@@ -115,7 +120,7 @@ const getSizeCategories = (product: PayPickupProduct) => {
  *  seasonality model so we're not flagging a single product as a one-off. */
 const PRODUCT_SEASONAL_BADGES: Record<number, string> = {};
 
-export function PayPickupCard({ product, heroImageOverride, backdropImageOverride, className, priority = false, buyButtonVariant = "brand", stockMap }: PayPickupCardProps) {
+export function PayPickupCard({ quickBuy, product, heroImageOverride, backdropImageOverride, className, priority = false, buyButtonVariant = "brand", stockMap }: PayPickupCardProps) {
   const [, navigate] = useLocation();
   const goToDetail = () => {
     const slug = product.slug || String(product.id);
@@ -134,13 +139,25 @@ export function PayPickupCard({ product, heroImageOverride, backdropImageOverrid
     }
   };
 
-  // Hero stays on the BRANDED BAG photo — customers want to see the product, not the pallet
+  // Only quick-order formats supported by the checkout pricing table.
   const baseHero = heroImageOverride || product.imageUrl || product.texturePhotoUrl;
-  const heroImage = baseHero;
+
+  const variants = quickBuy && isPayOnlineProduct(product.id)
+    ? product.sizes.filter(size => size.key && ["per bag","per bottle","per gallon"].includes(size.unit ?? ""))
+        .map(size => resolveV5CartPricing({ productId: product.id, format: size.key }))
+        .filter((line): line is V5CartPricing => !!line && ["per bag", "per bottle", "per gallon"].includes(line.unit))
+    : [];
+  const [format, setFormat] = useState(() => primaryBagSizeOption(product.id));
+  const selected = variants.find(v => v.format === format) ?? variants[0];
+  const heroImage = selected?.format === "1CF Bag" && product.id === 1000
+    ? "/images/bundles/simons-gold-1cf-640.webp"
+    : selected?.format === "1CF Bag" && product.id === 1001
+      ? "/images/bundles/mikeys-worm-poop-1cf-640.webp"
+      : baseHero;
   const startingPrice = getStartingPrice(product);
   const sizeCategories = getSizeCategories(product);
   const cardContent = getPayPickupProductContent(product.id);
-  const description = getPayPickupProductDescription(
+  const description = selected && product.id === 1034 ? "Plant-based garden spray made with essential oils. Choose a bottle or gallon." : getPayPickupProductDescription(
     product.id,
     "Open the product page to view available sizes, pricing, pickup, and quote options.",
   );
@@ -170,8 +187,9 @@ export function PayPickupCard({ product, heroImageOverride, backdropImageOverrid
 
   return (
     <div
-      role="link"
-      tabIndex={0}
+      role={variants.length ? "group" : "link"}
+      aria-label={product.name}
+      tabIndex={variants.length ? undefined : 0}
       onClick={goToDetail}
       onKeyDown={handleCardKeyDown}
       className={cn(
@@ -194,21 +212,24 @@ export function PayPickupCard({ product, heroImageOverride, backdropImageOverrid
             {heroImage && (
               <OptimizedImage
                 src={heroImage}
-                alt={product.name}
+                alt={selected?.format === "1 Gallon" ? product.name + " (32 oz bottle pictured)" : product.name}
                 className="absolute inset-0 h-full w-full object-contain bg-white p-1 scale-[1.15] transition-transform duration-300 group-hover/photo:scale-[1.22] md:scale-[1.2] md:group-hover/photo:scale-[1.28]"
                 priority={priority}
                 width={520}
                 q={66}
               />
             )}
+            {selected?.format === "1 Gallon" && <span className="absolute inset-x-0 bottom-0 bg-white/95 py-1 text-xs text-stone-700">32 oz bottle pictured</span>}
           </button>
 
+          {!variants.length && <>
           <StockLeftBadge productId={product.id} stockMap={stockMap} />
           <div className="pointer-events-none absolute left-1.5 top-1.5 z-10 inline-flex items-center gap-1 rounded-full bg-[#264027] px-2 py-1 text-[9px] font-black uppercase tracking-[0.08em] text-white shadow-lg ring-2 ring-white/80 sm:left-2 sm:top-2 sm:px-3 sm:py-1.5 sm:text-[11px] md:text-xs">
             <CheckCircle2 className="h-3 w-3 sm:h-3.5 sm:w-3.5 md:h-4 md:w-4" strokeWidth={2.5} />
             <span className="sm:hidden">Pay</span>
             <span className="hidden sm:inline">Pickup Options</span>
           </div>
+          </>}
 
         </div>
 
@@ -226,6 +247,9 @@ export function PayPickupCard({ product, heroImageOverride, backdropImageOverrid
           {descriptionPreview}
         </div>
 
+        {variants.length > 0 ? (
+          <QuickOrder labelFor={sizeCategoryLabel} selected={selected} onFormat={setFormat} product={product} image={heroImage} variants={variants} stockMap={stockMap} onMore={product.id === 1034 ? goToDetail : goToBuy} />
+        ) : <>
         {cardContent && cardContent.includes.length > 0 && (
           <div className="mt-0.5 md:mt-3">
             <PayPickupProductFacts
@@ -274,6 +298,7 @@ export function PayPickupCard({ product, heroImageOverride, backdropImageOverrid
           <ShoppingBag className="mr-1.5 h-4 w-4" />
           Choose Size
         </Button>
+        </>}
       </div>
     </div>
   );

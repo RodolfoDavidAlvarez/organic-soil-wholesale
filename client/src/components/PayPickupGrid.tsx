@@ -87,17 +87,18 @@ function normalize(record: ApiProduct): PayPickupProduct | null {
 }
 
 interface PayPickupGridProps {
+  quickBuy?: boolean;
   className?: string;
 }
 
-export function PayPickupGrid({ className }: PayPickupGridProps) {
+export function PayPickupGrid({ className, quickBuy }: PayPickupGridProps) {
   const { data, isLoading, error } = useQuery<ApiProduct[]>({
     queryKey: ["publicProducts", MAIN_PRODUCT_IDS.join(",")],
     queryFn: fetchPublicProducts,
     staleTime: 60 * 1000,
   });
 
-  const { data: stockMap } = useInventoryStock(MAIN_PRODUCT_IDS);
+  const { data: stockMap } = useInventoryStock([...MAIN_PRODUCT_IDS]);
   const products = useMemo(() => {
     if (!data) return [];
     // Preserve the order from MAIN_PRODUCT_IDS
@@ -136,6 +137,7 @@ export function PayPickupGrid({ className }: PayPickupGridProps) {
           <PayPickupCard
             key={p.id}
             product={p}
+            quickBuy={quickBuy}
             heroImageOverride={HERO_OVERRIDES[p.id]}
             backdropImageOverride={BACKDROP_OVERRIDES[p.id]}
             priority={index === 0}
