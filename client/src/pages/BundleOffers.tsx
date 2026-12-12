@@ -338,7 +338,7 @@ function OfferPage({ offer }: { offer: PromoBundle }) {
             <div className="bo-fulfillment-note">
               <p><strong>Phoenix pickup included</strong> · Tue–Sat</p>
               <p>8 am–1 pm or 2–4 pm</p>
-              <p>Need delivery? Get a ZIP code quote at checkout before paying.</p>
+              <p>One bundle alone qualifies for liftgate delivery. Check your ZIP at checkout. Adding items changes the delivery rate.</p>
             </div>
             <button
               type="button"

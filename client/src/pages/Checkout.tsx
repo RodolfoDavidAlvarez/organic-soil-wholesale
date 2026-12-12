@@ -316,7 +316,7 @@ const Checkout: React.FC = () => {
   const [devModeLabel, setDevModeLabel] = useState<string | null>(null);
 
   const quoteItems = useMemo(
-    () => payItems.map((i) => ({ sizeOption: i.format, quantity: i.quantity, unit: i.unit, productName: i.productName })),
+    () => payItems.map((i) => ({ productId: i.productId, sizeOption: i.format, quantity: i.quantity, unit: i.unit, productName: i.productName })),
     [payItems],
   );
   const quoteCartKey = deliveryQuoteKey({ items: quoteItems });

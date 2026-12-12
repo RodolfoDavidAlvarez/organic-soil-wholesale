@@ -241,3 +241,29 @@ test('storefront and staff use the same V2 rate and checkout requires review of 
   assert.equal(accepted.res.statusCode, 200, JSON.stringify(accepted.res.body));
   assert.equal(accepted.session.line_items.at(-1).price_data.unit_amount, 75000);
 });
+
+test('one garden bundle uses the ZIP lift gate rate through Stripe checkout', async () => {
+  const zip = '85339';
+  for (const [id, name, bags, price] of [[4100, 'Garden Refresh', 10, 99], [4101, 'Garden Refresh Plus', 16, 149], [4102, 'Big Garden Setup', 40, 399]]) {
+    const items = [cartLine(id, name, `${bags}-bag Phoenix pickup bundle`, 1, price)];
+    const quote = await callApi('/api/quote/trucking', { items, zip });
+    assert.equal(quote.body.truck, 'lift_gate');
+    assert.equal(quote.body.costCents, 15000);
+    const accepted = await checkout(items, {
+      fulfillmentType: 'delivery',
+      deliveryAddress: { zip, street: '100 Test Street', city: 'Laveen', state: 'AZ' },
+      deliveryQuote: quote.body,
+    });
+    assert.equal(accepted.res.statusCode, 200, JSON.stringify(accepted.res.body));
+    assert.equal(accepted.session.line_items.at(-1).price_data.unit_amount, 15000);
+    assert.equal(accepted.order.total, (price + 150) * 100);
+  }
+});
+
+test('bundle pricing follows ZIP and preserves larger or mixed packaged loads', async () => {
+  const line = cartLine(4102, 'Big Garden Setup', '40-bag Phoenix pickup bundle', 1, 399);
+  const quote = (items) => callApi('/api/quote/trucking', { items, zip: '85009' });
+  assert.equal((await quote([line])).body.costCents, 12000);
+  assert.equal((await quote([{ ...line, quantity: 2 }])).body.truck, 'flatbed_moffett');
+  assert.equal((await quote([line, cartLine(4000, 'SuperBooster', '1CF Bag', 1, 34.95)])).body.truck, 'flatbed_moffett');
+});

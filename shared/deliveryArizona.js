@@ -1,3 +1,4 @@
+import { isPromoBundleProductId } from './promoBundles.js';
 import { ARIZONA_DELIVERY_V2 } from './deliveryArizonaV2.js';
 import { FLATBED_CAPACITY, cartFlatbedSpots, isFlatbedFormat } from './flatbedSpots.js';
 import { bulkDeliveryPlan, calculateDeliveryCharge } from './deliveryPricing.js';
@@ -38,6 +39,11 @@ export function arizonaDeliveryRate({ zip, state, truck, truckRate, oneWayHours,
 }
 
 export function customerDeliveryLoads(items) {
+  // One garden bundle fits a lift gate. Keep mixed and larger loads on the existing plan.
+  if (items.length === 1 && Number(items[0].quantity) === 1 &&
+      isPromoBundleProductId(items[0].productId ?? items[0].product_id)) {
+    return [{ truck: 'lift_gate', loadCount: 1 }];
+  }
   const isBulk = (item) => {
     const format = item.sizeOption || item.format || '';
     return !isFlatbedFormat(format) && /bulk|truckload|dump truck|cubic yard|cu yd|^2-cy$/i.test(format);
