@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Expand, Play, X } from "lucide-react";
+import "./GrowerMedia.css";
 import { trackEvent } from "@/lib/analytics";
 
 type Photo = {
@@ -7,6 +8,7 @@ type Photo = {
   alt: string;
   fullSrc?: string;
   fallbackSrc?: string;
+  fallbackAlt?: string;
 };
 const galleryLayouts = {
   steps: ["grid grid-cols-2 gap-3 md:grid-cols-4", "aspect-[4/5]"],
@@ -16,6 +18,7 @@ const galleryLayouts = {
     "aspect-[1.9] sm:aspect-auto sm:h-[clamp(14rem,31vw,22rem)]",
   ],
   hero: ["mt-5", "aspect-[2/1]"],
+  application: ["grower-example", "aspect-video"],
   review: [
     "overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm",
     "h-auto",
@@ -38,7 +41,14 @@ export function PhotoGallery({
     if (!src || failed.includes(src)) return [];
     const fullSrc =
       photo.fullSrc && !failed.includes(photo.fullSrc) ? photo.fullSrc : src;
-    return [{ ...photo, src, fullSrc }];
+    return [
+      {
+        ...photo,
+        src,
+        fullSrc,
+        alt: src === photo.src ? photo.alt : (photo.fallbackAlt ?? photo.alt),
+      },
+    ];
   });
   const start = useRef<number | null>(null);
   if (!photos.length) return null;
@@ -52,10 +62,18 @@ export function PhotoGallery({
   const [grid, ratio] = galleryLayouts[layout];
   const hero = layout === "hero";
   const heroGroup = hero && photos.length > 1;
+  const wideLead = hero && photos.length >= 3;
+  const heroGrid = photos.length === 4 ? "grid-cols-3" : "grid-cols-2";
   const review = layout === "review";
   return (
     <>
-      <div className={heroGroup ? "mt-5 grid grid-cols-2 gap-2.5" : grid}>
+      <div
+        className={
+          heroGroup
+            ? `grower-photos mt-5 grid ${heroGrid} gap-2 sm:gap-3`
+            : grid
+        }
+      >
         {photos.map(({ src, alt }, i) => (
           <button
             key={src}
@@ -67,17 +85,17 @@ export function PhotoGallery({
               setSelected(src);
               dialog.current?.showModal();
             }}
-            className={`group relative block w-full cursor-zoom-in overflow-hidden rounded-xl bg-stone-100 focus-visible:ring-4 ${heroGroup && i === 0 && photos.length % 2 === 1 ? "col-span-2" : ""}`}
+            className={`group relative block w-full cursor-zoom-in overflow-hidden rounded-xl bg-stone-100 focus-visible:ring-4 ${wideLead && i === 0 ? "col-span-full" : ""}`}
           >
             <img
               src={src}
               alt={alt}
-              loading={hero ? "eager" : "lazy"}
+              loading={hero || layout === "application" ? "eager" : "lazy"}
               onError={() => fail(src)}
-              className={`${heroGroup && photos.length === 2 ? "aspect-[4/3]" : heroGroup && i > 0 ? "aspect-[1.85]" : ratio} w-full object-cover ${review ? "" : "motion-safe:transition-transform motion-safe:group-hover:scale-105"}`}
+              className={`${wideLead && i === 0 ? "aspect-video" : heroGroup ? "aspect-[3/2]" : ratio} w-full object-cover ${review ? "" : "motion-safe:transition-transform motion-safe:group-hover:scale-105"}`}
             />
             <span
-              className={`absolute right-2 top-2 rounded-full p-2 ${review ? "bg-stone-100 text-[#203c29]" : "bg-black/70 text-white"}`}
+              className={`absolute right-2 top-2 rounded-full ${heroGroup && i > 0 ? "p-1.5" : "p-2"} ${review ? "bg-stone-100 text-[#203c29]" : "bg-black/70 text-white"}`}
             >
               <Expand size={heroGroup && i > 0 ? 13 : 17} />
             </span>
@@ -175,7 +193,7 @@ export function GrowerVideo({
     | "dairy-reel"
     | "mulch"
     | "citrus"
-    | "castings";
+    | "castings-compost";
   title: string;
   time: string;
 }) {
@@ -186,10 +204,10 @@ export function GrowerVideo({
   const [started, setStarted] = useState(false);
   const [failed, setFailed] = useState(false);
   const originals: Record<string, string> = {
-    "dairy-reel": "Dg0haNBAmf4",
-    castings: "DfFfqLTDtWt",
-    mulch: "DfP4tNDDk6I",
-    citrus: "DgGuZuch2Hy",
+    "dairy-reel": "https://www.instagram.com/reel/Dg0haNBAmf4/",
+    "castings-compost": "https://www.youtube.com/shorts/OsID5E8bjE0",
+    mulch: "https://www.instagram.com/reel/DfP4tNDDk6I/",
+    citrus: "https://www.instagram.com/reel/DgGuZuch2Hy/",
   };
   return (
     <figure className={wide ? "w-full" : "mx-auto w-full max-w-[310px]"}>
@@ -233,9 +251,9 @@ export function GrowerVideo({
         {failed && originals[clip] && (
           <a
             className="absolute inset-0 grid place-items-center bg-black/75 text-white underline"
-            href={`https://www.instagram.com/reel/${originals[clip]}/`}
+            href={originals[clip]}
           >
-            Watch on Instagram
+            Watch on {clip === "castings-compost" ? "YouTube" : "Instagram"}
           </a>
         )}
         {failed && !originals[clip] && (
@@ -285,7 +303,10 @@ export function CustomerReview({
           “{text}”
         </blockquote>
       )}
-      <figcaption className="mt-2 text-sm text-stone-600">{source}</figcaption>
+      <figcaption className="mt-2 text-sm text-stone-600">
+        {screenshot && <q className="grower-quote">{text}</q>}
+        {source}
+      </figcaption>
     </figure>
   );
 }

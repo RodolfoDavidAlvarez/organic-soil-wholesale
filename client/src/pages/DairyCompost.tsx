@@ -37,30 +37,56 @@ export default function DairyCompost() {
         canonical="https://www.organicsoilwholesale.com/bulk-dairy-compost"
         ogImage="https://www.organicsoilwholesale.com/images/growers/orchard-field.jpg"
       />
-      <section className="bg-[#f7f5ed] px-4 py-6 text-[#203c29] md:py-12">
-        <div className="mx-auto grid max-w-6xl items-center gap-6 lg:grid-cols-[1.12fr_1fr] lg:gap-12">
-          <div>
-            <p className="mb-3 text-xs font-bold uppercase tracking-[.16em] text-[#885126]">
+      <section className="bg-[#f8f5ec] px-4 py-6 text-[#203c29] md:px-6 lg:py-9">
+        <div className="grower-intro">
+          <div className="grower-intro-copy">
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-[#885126]">
               Simon’s Gold · Made in Arizona
             </p>
-            <h1 className="text-3xl font-bold leading-tight tracking-tight md:text-5xl">
+            <h1 className="mb-3 mt-3 text-balance text-3xl font-bold leading-[1.06] tracking-tight md:text-4xl xl:text-[2.8rem]">
               {title}
             </h1>
-            <p className="mt-4 max-w-xl leading-7 text-stone-700">
-              Add organic matter along orchard rows or across a field before
-              planting. Compare the delivered cost per ton for a 6-ton or 24-ton
-              load.
+            <p className="max-w-xl leading-7 text-stone-700">
+              Add organic matter to orchard rows or fields. Compare the
+              delivered cost per ton for 6-ton and 24-ton loads.
             </p>
             <QuickPriceLink />
-            <div className="mt-5">
-              <GrowerVideo
-                clip="orchard-field"
-                title="See compost spread along tree rows and across a field"
-                time="0:16"
-              />
-            </div>
+            <PhotoGallery
+              layout="application"
+              photos={[
+                {
+                  src: "/images/growers/compost-orchard.webp",
+                  alt: "Dairy compost spread over soil between orchard rows.",
+                  fallbackSrc: windrows,
+                  fallbackAlt: "Dairy compost windrows in Arizona.",
+                },
+              ]}
+            />
           </div>
           <BulkOrderPanel productId={1000} imageUrl={windrows} />
+          <div className="grower-field">
+            <GrowerVideo
+              clip="orchard-field"
+              title="Orchard and field spreading"
+              time="0:16"
+            />
+            <a
+              href="#process"
+              className="group block text-center text-sm font-semibold hover:underline"
+            >
+              <div className="relative mb-2 aspect-video overflow-hidden rounded-2xl">
+                <img
+                  src="/images/growers/compost-operation.jpg"
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+                <span className="absolute bottom-2 right-2 rounded-full bg-black/70 p-2 text-white">
+                  <ArrowRight className="rotate-90" size={16} aria-hidden />
+                </span>
+              </div>
+              How we make Simon’s Gold
+            </a>
+          </div>
         </div>
       </section>
       <section
@@ -103,7 +129,10 @@ export default function DairyCompost() {
           ]}
         />
       </section>
-      <section className="mx-auto grid max-w-6xl items-center gap-8 px-5 py-10 text-[#203c29] md:grid-cols-2 md:py-16">
+      <section
+        id="process"
+        className="mx-auto grid max-w-6xl scroll-mt-20 items-center gap-8 px-5 py-10 text-[#203c29] md:grid-cols-2 md:py-16"
+      >
         <div>
           <h2 className="text-3xl font-bold tracking-tight">
             What makes Simon’s Gold different

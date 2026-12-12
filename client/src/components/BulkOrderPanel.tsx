@@ -122,7 +122,9 @@ export function BulkOrderPanel({
   return (
     <div
       id="bulk-order"
-      className="scroll-mt-24 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm md:p-6"
+      data-quoted={quoted ? (hasOtherItems ? "cart" : "single") : undefined}
+      data-has-cart={hasOtherItems || undefined}
+      className="min-w-0 scroll-mt-24 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm md:p-5 xl:p-6"
     >
       <h2 className="text-xl font-bold">Get your delivered price</h2>
       <p className="mt-1 text-sm text-stone-600">
@@ -138,7 +140,7 @@ export function BulkOrderPanel({
             type="button"
             key={option.format}
             aria-pressed={i === index}
-            className="relative flex flex-col rounded-xl border border-stone-300 p-2.5 text-left text-sm transition-colors hover:border-[#264027] aria-pressed:border-[#264027] aria-pressed:bg-[#f0f6ec] aria-pressed:ring-1 aria-pressed:ring-[#264027] sm:p-3"
+            className="relative flex min-w-0 flex-col rounded-xl border border-stone-300 p-2.5 text-left text-sm transition-colors hover:border-[#264027] aria-pressed:border-[#264027] aria-pressed:bg-[#f0f6ec] aria-pressed:ring-1 aria-pressed:ring-[#264027] sm:grid sm:grid-cols-[3.5rem_minmax(0,1fr)] sm:content-center sm:gap-x-2 sm:p-3 xl:grid-cols-[4rem_minmax(0,1fr)]"
             onClick={() => {
               if (i === index) return;
               select(i);
@@ -153,15 +155,17 @@ export function BulkOrderPanel({
             <img
               src={option.image}
               alt=""
-              className="mb-2 h-16 w-full rounded-md object-contain mix-blend-multiply sm:h-20"
+              className="mb-1 h-14 w-full rounded-md object-contain mix-blend-multiply sm:row-span-4 sm:mb-0 sm:h-16 sm:self-center xl:h-20"
             />
             {i === index && (
               <span className="absolute right-1.5 top-1.5 rounded-full bg-[#203c29] p-1 text-white">
                 <Check size={14} aria-hidden />
               </span>
             )}
-            <strong className="text-[15px]">{option.label}</strong>
-            <span className="mb-1 text-xs leading-5 text-stone-600 sm:text-sm">
+            <strong className="text-sm leading-5 sm:pr-3 xl:text-[15px]">
+              {option.label}
+            </strong>
+            <span className="text-xs leading-5 text-stone-600">
               {option.detail}
             </span>
             <span className="mt-auto text-lg font-bold tabular-nums">
@@ -300,22 +304,23 @@ export function BulkOrderPanel({
           and check out <ArrowRight size={17} aria-hidden />
         </button>
       )}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t pt-3">
+      <div className="mt-4 grid items-center gap-x-5 gap-y-1 border-t pt-4 min-[380px]:grid-cols-[1.45fr_1fr]">
         <SampleLink
           productId={productId}
           volume={volume}
           source={slug + "-bulk"}
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#8ca98b] bg-[#f3f7ef] px-2 text-sm font-bold text-[#203c29] transition-colors hover:border-[#203c29] hover:bg-[#e4efdd] focus-visible:ring-2 focus-visible:ring-[#203c29]"
         />
         <a
           href={"/products/" + slug}
-          className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+          className="inline-flex min-h-11 items-center justify-center text-sm font-semibold underline underline-offset-4"
           onClick={() => trackEvent(event + " Bags", details)}
         >
           Shop single bags
         </a>
       </div>
       <a
-        className="mt-1 inline-flex min-h-11 flex-wrap items-center gap-1 text-sm"
+        className="mt-1 flex min-h-11 flex-wrap items-center justify-center gap-1 text-sm"
         href={CUSTOMER_SUPPORT_PHONE_TEL}
         data-official-support-phone="true"
         onClick={() => trackEvent(event + " Call", details)}

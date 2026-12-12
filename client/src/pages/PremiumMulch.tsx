@@ -23,6 +23,10 @@ const project = [
   },
 ];
 const mulchPhotos = [
+  {
+    src: "/images/growers/citrus-planting.webp",
+    alt: "A layer of brown mulch covers the soil around two young citrus trees.",
+  },
   project[1],
   {
     src: "/images/growers/citrus-bed.jpg",
@@ -47,92 +51,90 @@ export default function PremiumMulch() {
         title="Nature’s Blanket Premium Mulch for Arizona"
         description="Compare Arizona delivery for 25-bag pallets, 2.2 cubic yard totes, 6-ton dump trucks and 24-ton walking floors. Estimate coverage by area and depth."
         canonical="https://www.organicsoilwholesale.com/premium-mulch"
-        ogImage={"https://www.organicsoilwholesale.com" + mulchPhotos[0].src}
+        ogImage={"https://www.organicsoilwholesale.com" + project[1].src}
       />
-      <section className="bg-[#f8f5ec] px-4 py-7 text-[#203c29] md:py-12">
-        <div className="mx-auto grid max-w-6xl items-center gap-7 lg:grid-cols-2 lg:gap-12">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[.18em] text-[#8a5126]">
+      <section className="bg-[#f8f5ec] px-4 py-6 text-[#203c29] md:px-6 lg:py-9">
+        <div className="grower-intro">
+          <div className="grower-intro-copy">
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-[#8a5126]">
               Nature’s Blanket Premium · Arizona
             </p>
-            <h1 className="my-4 text-3xl font-bold tracking-tight md:text-5xl">
+            <h1 className="mb-3 mt-3 text-balance text-3xl font-bold leading-[1.06] tracking-tight md:text-4xl xl:text-[2.8rem]">
               Bulk mulch for Arizona gardens and orchards
             </h1>
             <p className="leading-7">
-              Keep moisture in the soil and give tree rows and planting beds a
-              clean finish. One cubic yard covers about 108 square feet at 3
-              inches deep, before settling.
+              Help soil retain moisture around trees and in planting beds. One
+              cubic yard covers about 108 square feet at 3 inches deep before
+              settling.
             </p>
             <QuickPriceLink />
             <PhotoGallery layout="hero" photos={mulchPhotos} />
           </div>
           <BulkOrderPanel productId={3000} imageUrl={image} />
-        </div>
-      </section>
-      <section className="mx-auto max-w-6xl px-4 pt-8 text-[#203c29]">
-        <details className="rounded-2xl border bg-white p-5">
-          <summary className="cursor-pointer text-lg font-bold">
-            How much mulch do I need?
-          </summary>
-          <div className="grid items-end gap-4 md:grid-cols-3">
-            <label className="mt-5 block font-semibold">
-              Area in square feet
-              <input
-                className="mt-2 block h-12 w-full rounded-lg border px-3"
-                type="number"
-                inputMode="numeric"
-                min="1"
-                max="1000000"
-                value={area}
-                onChange={(e) => setArea(e.target.value)}
-              />
-            </label>
-            <fieldset className="mt-4">
-              <legend className="font-semibold">Planned depth</legend>
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {[1, 2, 3].map((n) => (
-                  <button
-                    type="button"
-                    key={n}
-                    aria-pressed={depth === n}
-                    onClick={() => setDepth(n)}
-                    className="min-h-12 rounded-lg border aria-pressed:border-[#203c29] aria-pressed:bg-[#eef5e9]"
-                  >
-                    {n} {n === 1 ? "inch" : "inches"}
-                  </button>
-                ))}
+          <details className="rounded-xl border border-stone-200 bg-white px-4 py-3 sm:px-5">
+            <summary className="cursor-pointer text-lg font-bold">
+              How much mulch do I need?
+            </summary>
+            <div className="grid items-end gap-x-4 sm:grid-cols-[1fr_1.4fr]">
+              <label className="mt-5 block font-semibold">
+                Area in square feet
+                <input
+                  className="mt-2 block h-12 w-full rounded-lg border px-3"
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  max="1000000"
+                  value={area}
+                  onChange={(e) => setArea(e.target.value)}
+                />
+              </label>
+              <fieldset className="mt-4">
+                <legend className="font-semibold">Planned depth</legend>
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  {[1, 2, 3].map((n) => (
+                    <button
+                      type="button"
+                      key={n}
+                      aria-pressed={depth === n}
+                      onClick={() => setDepth(n)}
+                      className="min-h-12 rounded-lg border aria-pressed:border-[#203c29] aria-pressed:bg-[#eef5e9]"
+                    >
+                      {n} {n === 1 ? "inch" : "inches"}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <div
+                aria-live="polite"
+                className="mt-4 rounded-lg bg-[#f1f5ed] p-3 sm:col-span-2"
+              >
+                {valid ? (
+                  <>
+                    <strong className="text-xl tabular-nums">
+                      {cubicYards < 0.01
+                        ? "Less than 0.01"
+                        : cubicYards.toLocaleString("en-US", {
+                            maximumFractionDigits: 2,
+                          })}{" "}
+                      {cubicYards === 1 ? "cubic yard" : "cubic yards"}
+                    </strong>
+                    <p className="mt-1 text-sm">
+                      Estimated volume before settling.
+                    </p>
+                  </>
+                ) : (
+                  "Enter 1 to 1,000,000 square feet."
+                )}
               </div>
-            </fieldset>
-            <div
-              aria-live="polite"
-              className="my-4 rounded-lg bg-[#f1f5ed] p-4"
-            >
-              {valid ? (
-                <>
-                  <strong className="text-xl tabular-nums">
-                    {cubicYards < 0.01
-                      ? "Less than 0.01"
-                      : cubicYards.toLocaleString("en-US", {
-                          maximumFractionDigits: 2,
-                        })}{" "}
-                    {cubicYards === 1 ? "cubic yard" : "cubic yards"}
-                  </strong>
-                  <p className="mt-1 text-sm">
-                    Estimated volume before settling.
-                  </p>
-                </>
-              ) : (
-                "Enter 1 to 1,000,000 square feet."
-              )}
             </div>
-          </div>
-          <a
-            className="inline-flex min-h-11 items-center font-bold underline"
-            href="#bulk-order"
-          >
-            Choose your delivery size
-          </a>
-        </details>
+            <a
+              className="inline-flex min-h-11 items-center font-bold underline"
+              href="#bulk-order"
+            >
+              Choose your delivery size
+            </a>
+          </details>
+        </div>
       </section>
       <section className="mx-auto grid max-w-6xl items-center gap-6 px-5 pt-10 text-[#203c29] lg:grid-cols-[.8fr_1.2fr]">
         <div>

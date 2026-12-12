@@ -1,0 +1,141 @@
+/* Keep pricing immediately after the lead image on phones. Desktop uses
+   the space beside the order panel for the original footage and reviews. */
+.grower-intro {
+  display: grid;
+  max-width: 42rem;
+  margin-inline: auto;
+  gap: 1.25rem;
+}
+.grower-intro-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+/* Lead photos always retain their original proportions, independent of quote height. */
+.grower-example button img,
+.grower-photos > button:first-child img {
+  aspect-ratio: auto 16 / 9;
+  height: auto;
+  object-fit: contain;
+}
+.grower-example,
+.grower-photos {
+  width: 100%;
+  margin-top: 1.25rem;
+}
+.grower-field,
+.grower-evidence {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+}
+.grower-evidence > figure:last-child {
+  margin: 0 auto;
+}
+
+@media (min-width: 40rem) {
+  .grower-field {
+    grid-template-columns: 1fr 1fr;
+  }
+  .grower-evidence {
+    grid-template-columns: 1.23fr 1fr;
+  }
+  .grower-evidence > figure:last-child img {
+    max-height: 14rem;
+    object-fit: contain;
+  }
+}
+@media (min-width: 64rem) {
+  .grower-intro {
+    max-width: 72rem;
+    grid-template-columns: minmax(0, 1.07fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 1rem clamp(2rem, 3vw, 3rem);
+  }
+  .grower-intro > #bulk-order {
+    grid-area: 1 / 2 / 3 / 3;
+
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .grower-intro-copy {
+    padding-top: 0.25rem;
+  }
+  /* The larger quote makes room for full-width footage. */
+  .grower-intro:has(#bulk-order[data-quoted]) .grower-field {
+    grid-template-columns: 1fr;
+  }
+  .grower-intro:has(#bulk-order[data-quoted]) .grower-field > a > div {
+    display: none;
+  }
+  .grower-intro:has(#bulk-order[data-quoted]) .grower-field > a {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+
+.grower-quote {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  /* Give the two truck options a full-size photo when the cart is empty. */
+  .grower-intro:has(.grower-field)
+    > #bulk-order:not([data-has-cart])
+    [role="group"]
+    > button {
+    display: flex;
+    align-items: center;
+    padding-block: 1rem;
+  }
+  .grower-intro:has(.grower-field)
+    > #bulk-order:not([data-has-cart])
+    [role="group"]
+    > button
+    img {
+    height: 6.5rem;
+    margin-bottom: 0.5rem;
+  }
+  /* A cart quote is tall enough to stack additional media under the lead
+     without cropping the tree or the scoop out of the application shots. */
+  .grower-intro:has([data-quoted="cart"]) .grower-evidence {
+    grid-template-columns: 1fr;
+  }
+  .grower-intro:has([data-quoted="cart"]) .grower-evidence > figure:last-child {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    max-width: none;
+    align-items: center;
+    gap: 1rem;
+  }
+  .grower-intro:has([data-quoted="cart"]) .grower-quote {
+    display: block;
+    font-weight: 700;
+    color: #203c29;
+    font-size: 1.25rem;
+    line-height: 1.25;
+    margin-bottom: 0.75rem;
+  }
+  .grower-intro:has([data-quoted="cart"])
+    .grower-photos:has(> button:nth-child(4)) {
+    grid-template-columns: 1.25fr 1fr;
+    grid-template-rows: auto auto auto;
+  }
+  .grower-intro:has([data-quoted="cart"])
+    .grower-photos
+    > button:nth-child(2):nth-last-child(3) {
+    grid-row: span 2;
+  }
+  .grower-intro:has([data-quoted="cart"])
+    .grower-photos
+    > button:nth-child(2):nth-last-child(3)
+    img {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+  }
+}

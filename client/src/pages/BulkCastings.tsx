@@ -1,6 +1,7 @@
 import { BulkOrderPanel } from "@/components/BulkOrderPanel";
 import {
   QuickPriceLink,
+  PhotoGallery,
   GrowerVideo,
   CustomerReview,
 } from "@/components/GrowerMedia";
@@ -25,13 +26,13 @@ export default function BulkCastings() {
         canonical="https://www.organicsoilwholesale.com/bulk-worm-castings"
         ogImage={"https://www.organicsoilwholesale.com" + photo}
       />
-      <section className="bg-[#f8f5ec] px-4 py-8 text-[#203c29] lg:py-12">
-        <div className="mx-auto grid max-w-6xl items-center gap-7 lg:grid-cols-2 lg:gap-12">
-          <div>
+      <section className="bg-[#f8f5ec] px-4 py-6 text-[#203c29] md:px-6 lg:py-9">
+        <div className="grower-intro">
+          <div className="grower-intro-copy">
             <p className="text-xs font-bold uppercase tracking-[.16em] text-[#885126]">
               Mikey’s Worm Poop · Arizona
             </p>
-            <h1 className="my-4 text-3xl font-bold tracking-tight md:text-5xl">
+            <h1 className="mb-3 mt-3 text-balance text-3xl font-bold leading-[1.06] tracking-tight md:text-4xl xl:text-[2.8rem]">
               Bulk worm castings for growers and nurseries
             </h1>
             <p className="leading-7">
@@ -40,23 +41,29 @@ export default function BulkCastings() {
               for an entire growing operation.
             </p>
             <QuickPriceLink />
-            <div className="mt-5">
-              <GrowerVideo
-                clip="worm-beds"
-                title="Inside the worm beds"
-                time="0:12"
-              />
-            </div>
-            <div className="hidden lg:block">
-              <CastingsReview />
-            </div>
+            <PhotoGallery
+              layout="application"
+              photos={[
+                {
+                  src: "/images/growers/castings-root-zone.webp",
+                  alt: "A scoop of worm castings being applied to the soil over a citrus tree’s root zone.",
+                  fallbackSrc: photo,
+                  fallbackAlt: "Inside the worm castings facility.",
+                },
+              ]}
+            />
           </div>
           <BulkOrderPanel productId={1001} imageUrl={photo} />
+          <div className="grower-evidence">
+            <GrowerVideo
+              clip="worm-beds"
+              title="Inside the worm beds"
+              time="0:12"
+            />
+            <CastingsReview />
+          </div>
         </div>
       </section>
-      <div className="mx-auto max-w-2xl px-5 py-3 lg:hidden">
-        <CastingsReview />
-      </div>
       <section className="mx-auto grid max-w-4xl items-center gap-7 px-5 py-10 text-[#203c29] md:grid-cols-2">
         <div>
           <h2 className="text-3xl font-bold">
@@ -84,9 +91,9 @@ export default function BulkCastings() {
           </a>
         </div>
         <GrowerVideo
-          clip="castings"
+          clip="castings-compost"
           title="How red wigglers work in the beds"
-          time="0:59"
+          time="0:53"
         />
       </section>
     </>
