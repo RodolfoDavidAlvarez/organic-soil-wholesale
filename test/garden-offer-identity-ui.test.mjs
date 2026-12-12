@@ -54,7 +54,7 @@ test('order and staff identity changes reload even when the underlying token is 
  assert.equal(requests.filter(r=>r.action==='status').length,3);await page.close()
 })
 test('Choose payment option only scrolls and preserves the offer token without reload',async()=>{
- const {page,requests}=await fixture();await page.locator('a[href="#choose"]').click()
+ const {page,requests}=await fixture();await page.locator('.hero-action[href="#choose"]').click()
  assert.equal(new URL(page.url()).hash,'#offer=A');await quote(page)
  assert.equal(requests.filter(r=>r.action==='status').length,1);assert.equal(requests.find(r=>r.action==='quote').token,'Bearer A');await page.close()
 })
@@ -64,5 +64,38 @@ test('payment click in the same task as a hash change cannot submit the previous
  await Promise.all([page.waitForEvent('load'),page.evaluate(()=>{location.hash='offer=B';document.querySelector('#pay-button').click()})])
  await page.waitForFunction(()=>!document.querySelector('#review-button').disabled)
  assert.equal(requests.filter(r=>r.action==='checkout').length,0);assert.equal(await page.locator('#payment-consent').isChecked(),false)
+ await page.close()
+})
+
+
+test('public offer directs shoppers to request a link without exposing payment fields', {skip: !storefront}, async () => {
+ const page = await browser.newPage()
+ await page.route('**/*', route => {
+   const url = new URL(route.request().url())
+   if (url.origin !== origin) return route.abort()
+   return url.pathname === '/api/garden-bed' ? route.fulfill({ json: { payments_enabled: true } }) : route.continue()
+ })
+ await page.goto(origin + pagePath)
+ assert.equal(await page.locator('.hero-action').getAttribute('href'), 'tel:+16232633386')
+ assert.equal(await page.locator('#customer-form').isVisible(), false)
+ assert.doesNotMatch(await page.locator('body').innerText(), /November 2026|Free Arizona delivery/i)
+ await page.close()
+})
+
+test('a paid garden order can reach scheduling by phone when the calendar is empty', {skip: !storefront}, async () => {
+ const page = await browser.newPage()
+ await page.route('**/*', route => {
+   const url = new URL(route.request().url())
+   if (url.origin !== origin) return route.abort()
+   if (url.pathname !== '/api/garden-bed') return route.continue()
+   const action = url.searchParams.get('action')
+   const data = action === 'slots' ? { slots: [] } : action === 'status' ?
+     {order_number:'fixture', converted:true, paid_cents:94543, balance_cents:0, delivery_allowed:true,
+      address:{name:'Fixture',phone:'',line1:'Test',city:'Phoenix',postal_code:'85009'}} : {payments_enabled:true}
+   return route.fulfill({ json:data })
+ })
+ await page.goto(origin + pagePath + '#order=fixture')
+ await page.locator('#availability-note a[href="tel:+16232633386"]').waitFor({state:'visible',timeout:3000})
+ assert.equal(await page.locator('#delivery-form').isVisible(), false)
  await page.close()
 })

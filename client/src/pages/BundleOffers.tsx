@@ -162,7 +162,7 @@ function BundleVisual({
   if (compact && groupImage) {
     return (
       <div className="bo-group-image">
-        <img src={groupImage.src} alt={groupImage.alt} loading="lazy" />
+        <img src={groupImage.src} alt={groupImage.alt} loading={priority ? "eager" : "lazy"} />
 
       </div>
     );
@@ -229,33 +229,13 @@ function OffersIndex() {
       <div className="bo-shell">
         <header className="bo-index-heading">
           <h1>Garden bundles</h1>
-          <p>Choose a complete raised bed or just the materials for a bed you already have.</p>
+          <p>Order soil and mulch for your beds, or explore the complete raised bed kit below.</p>
         </header>
         <section className="bo-index-bundles" aria-label="Garden bundle options">
           <div className="bo-deal-grid">
-            <article className="bo-deal-card bo-bed-card">
-              <div className="bo-bed-card-image">
-                <img
-                  src="/garden-bed/bundle-960.webp"
-                  srcSet="/garden-bed/bundle-480.webp 480w, /garden-bed/bundle-960.webp 960w"
-                  sizes="(min-width: 900px) 45vw, 100vw"
-                  alt="Illustration of a raised garden bed with soil, mulch and amendments"
-                  width={1536}
-                  height={1024}
-                  fetchPriority="high"
-                />
-              </div>
-              <div className="bo-deal-card-copy">
-                <span className="bo-grid-name">Raised Garden Bed Bundle</span>
-                <h2>A heavy-duty 4 × 8 ft raised bed with soil, mulch and amendments.</h2>
-                <div className="bo-grid-pricing"><strong>$945.43</strong><span>+ tax</span><s aria-label="Individual value $1,408.43">$1,408.43</s><span>Save $463</span></div>
-                <p className="bo-bed-card-note">Free Arizona delivery in November 2026. A personal offer link is required to pay. Image is an illustration.</p>
-              </div>
-              <a href="/garden-bed-offer.html" className="bo-grid-action" aria-label="Explore the Raised Garden Bed Bundle" onClick={() => trackEvent("Garden Bed Offer Clicked", { source: "offers-index" })}>View bed offer <ArrowRight size={15} aria-hidden="true" /></a>
-            </article>
-            {PROMO_BUNDLES.map((deal) => (
+            {PROMO_BUNDLES.map((deal, index) => (
               <article className="bo-deal-card" key={deal.slug}>
-                <BundleVisual offer={deal} compact />
+                <BundleVisual offer={deal} compact priority={index === 0} />
                 <div className="bo-deal-card-copy">
                   <span className="bo-grid-name">{deal.title} · {deal.bagLabel}</span>
                   <h2>{getBundleDetails(deal.slug)?.summary}</h2>
@@ -271,6 +251,26 @@ function OffersIndex() {
                 </div>
               </article>
             ))}
+            <article className="bo-deal-card bo-bed-card">
+              <div className="bo-bed-card-image">
+                <img
+                  src="/garden-bed/bundle-960.webp"
+                  srcSet="/garden-bed/bundle-480.webp 480w, /garden-bed/bundle-960.webp 960w"
+                  sizes="(min-width: 900px) 45vw, 100vw"
+                  alt="Illustration of a raised garden bed with soil, mulch and amendments"
+                  width={1536}
+                  height={1024}
+                  loading="lazy"
+                />
+              </div>
+              <div className="bo-deal-card-copy">
+                <span className="bo-grid-name">Raised Garden Bed Bundle</span>
+                <h2>A heavy-duty 4 × 8 ft raised bed with soil, mulch and amendments.</h2>
+                <div className="bo-grid-pricing"><strong>$945.43</strong><span>+ tax</span><s aria-label="Individual value $1,408.43">$1,408.43</s><span>Save $463</span></div>
+                <p className="bo-bed-card-note">Giveaway community offer. Call for your personal payment link and Arizona delivery details. Illustration.</p>
+              </div>
+              <a href="/garden-bed-offer.html" className="bo-grid-action" aria-label="Explore the Raised Garden Bed Bundle" onClick={() => trackEvent("Garden Bed Offer Clicked", { source: "offers-index" })}>See bed &amp; payment options <ArrowRight size={15} aria-hidden="true" /></a>
+            </article>
           </div>
         </section>
         <section

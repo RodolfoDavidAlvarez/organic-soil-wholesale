@@ -94,6 +94,7 @@ document.querySelectorAll('[name=plan]').forEach(element => element.addEventList
 }))
 // Every pricing link scrolls without replacing a private offer fragment.
 document.querySelectorAll('a[href="#choose"]').forEach(link => link.addEventListener('click', event => {
+  if (link.getAttribute('href') !== '#choose') return
   event.preventDefault()
   $('#choose').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 }))
@@ -108,7 +109,9 @@ if (token) $('#access-note').hidden = true
 else {
   $('#review-button').disabled = true
   form.hidden = true
-  $('a[href="#choose"]').textContent = 'View pricing & get your offer link'
+  const heroAction = $('.hero-action')
+  heroAction.href = 'tel:+16232633386'
+  heroAction.textContent = 'Call for your offer link · (623) 263-3386'
 }
 if (staffMode) {
   const field = document.createElement('label'); field.id = 'test-schedule-field'; field.className = 'field notice'; field.hidden = true
@@ -123,7 +126,8 @@ function showQuote(data) {
   $('#pay-button').hidden = false
   $('#summary').replaceChildren(); $('#payment-schedule').replaceChildren()
   row($('#summary'), customerPilot ? 'Customer test · no product or delivery' : data.is_test ? 'Staff test · no product or delivery' : 'Package', money(data.subtotal_cents))
-  row($('#summary'), 'Tax', money(data.tax_cents)); row($('#summary'), 'Delivery', data.is_test ? 'Not applicable' : 'Free')
+  row($('#summary'), 'Tax', money(data.tax_cents))
+  row($('#summary'), 'Delivery', data.is_test ? 'Not applicable' : 'Confirm with your representative')
   row($('#summary'), 'Order total', money(data.total_cents), true)
   row($('#summary'), 'Payment method', bank ? 'Bank (ACH)' : 'Card')
   data.schedule.forEach((step, index) => row($('#payment-schedule'), index === 0 ? (bank ? 'First bank debit' : 'Due today') : `Payment ${index + 1} · ${dateLabel(step)}`, money(step.amount_cents), index === 0))
@@ -224,17 +228,37 @@ async function showDelivery(data) {
   const content = $('#delivery-content'), deliveryForm = $('#delivery-form'), address = data.address
   if (!address) return
   content.hidden = false
-  content.querySelector('p').textContent = data.is_test ? 'STAFF TEST — practice delivery preferences only. No product or truck will be scheduled.' : 'Deliveries begin in November 2026. Choose a preferred date and time. We’ll contact you to confirm the route and availability.'
+  deliveryForm.hidden = true
+  content.querySelector('p').textContent = data.is_test ? 'STAFF TEST — practice delivery preferences only. No product or truck will be scheduled.' : 'Choose a preferred date and time. We’ll contact you to confirm the route and availability.'
   $('#delivery-address').textContent = `Delivery address: ${[address.line1, address.line2, address.city, 'AZ', address.postal_code].filter(Boolean).join(', ')}. Contact the office if this needs to change.`
   deliveryForm.elements.contact_name.value = address.name; deliveryForm.elements.contact_phone.value = address.phone
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Phoenix', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).map(part => [part.type, part.value]))
   const today = `${parts.year}-${parts.month}-${parts.day}`
-  deliveryForm.elements.alternative_date.min = today > '2026-11-01' ? today : '2026-11-01'
+  deliveryForm.elements.preferred_date.min = today
+  deliveryForm.elements.alternative_date.min = today
   $('#availability-note')?.remove()
-  const note = document.createElement('p'); note.id = 'availability-note'; note.className = 'muted'; $('#delivery-address').after(note)
+  const note = document.createElement('p'); note.id = 'availability-note'; note.className = 'muted'; deliveryForm.before(note)
+  const showContact = message => {
+    content.querySelector('p').textContent = message
+    note.textContent = data.delivery_request?.status === 'confirmed'
+      ? `Confirmed for ${data.delivery_request.preferred_date} · ${data.delivery_request.window}. `
+      : data.delivery_request ? 'Your delivery request is on file. ' : ''
+    if (!data.is_test) {
+      const call = document.createElement('a')
+      call.className = 'button'
+      call.href = 'tel:+16232633386'
+      call.textContent = 'Call about delivery · (623) 263-3386'
+      note.append(call)
+    }
+  }
   try {
-    const availability = await api('slots'), available = availability.slots.filter(slot => slot.available > 0)
-    note.textContent = available.length ? 'Choose an available weekday. The office confirms your date and time.' : 'The office is arranging routes. Contact your representative for availability.'
+    const availability = await api('slots'), available = availability.slots.filter(slot => slot.available > 0 && slot.day >= today)
+    if (!available.length) {
+      showContact(data.is_test ? 'No practice dates available.' : 'No dates are available online. Call us to arrange or check your delivery.')
+      return
+    }
+    deliveryForm.hidden = false
+    note.textContent = 'Choose an available weekday. The office confirms your date and time.'
     const select = document.createElement('select'); select.name = 'preferred_date'; select.required = true
     const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = 'Choose a delivery date'; select.append(placeholder)
     for (const day of [...new Set(available.map(slot => slot.day))]) { const option = document.createElement('option'); option.value = day; option.textContent = `${dateLabel({ due_date: day })} · ${available.filter(slot => slot.day === day).map(slot => slot.window).join(' / ')}`; select.append(option) }
@@ -244,7 +268,7 @@ async function showDelivery(data) {
       for (const [key, value] of Object.entries(data.delivery_request)) if (deliveryForm.elements[key] && typeof value === 'string') deliveryForm.elements[key].value = value
       $('#delivery-result').textContent = data.delivery_request.status === 'confirmed' ? `Your delivery is confirmed for ${data.delivery_request.preferred_date} · ${data.delivery_request.window}.` : 'Your preferences are saved. Scheduling is pending confirmation.'
     }
-  } catch { note.textContent = 'We could not load delivery dates. Refresh payment status to try again.'; deliveryForm.querySelector('button').disabled = true }
+  } catch { deliveryForm.hidden = true; showContact('We could not load delivery dates. Refresh payment status to try again.') }
 }
 async function status() {
   try {
