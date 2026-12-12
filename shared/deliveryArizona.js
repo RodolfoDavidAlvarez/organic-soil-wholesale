@@ -38,10 +38,18 @@ export function arizonaDeliveryRate({ zip, state, truck, truckRate, oneWayHours,
   return { source: 'estimated', area: null, cents: Math.ceil(calculated.costCents / 2500) * 2500 };
 }
 
+// Only approved, standalone loads get the ZIP liftgate price. A tote or a
+// truckload of pallets must never qualify just because the line quantity is one.
+export function isSingleLiftGateLoad(items) {
+  if (items.length !== 1 || Number(items[0].quantity) !== 1) return false;
+  const item = items[0];
+  const id = Number(item.productId ?? item.product_id);
+  if (isPromoBundleProductId(id)) return true;
+  return id === 1001 && /^Pallet \((50 x 1CF|144 x 9lb)\)$/i.test(item.sizeOption || item.format || '');
+}
+
 export function customerDeliveryLoads(items) {
-  // One garden bundle fits a lift gate. Keep mixed and larger loads on the existing plan.
-  if (items.length === 1 && Number(items[0].quantity) === 1 &&
-      isPromoBundleProductId(items[0].productId ?? items[0].product_id)) {
+  if (isSingleLiftGateLoad(items)) {
     return [{ truck: 'lift_gate', loadCount: 1 }];
   }
   const isBulk = (item) => {

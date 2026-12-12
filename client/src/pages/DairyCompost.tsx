@@ -1,91 +1,41 @@
-import { GrowerVideo, PhotoGallery } from "@/components/GrowerMedia";
-import { useState } from "react";
-import { useLocation } from "wouter";
-import { ArrowRight, Phone } from "lucide-react";
-import SEO from "@/components/layout/SEO";
-import { DeliveryQuoteWidget } from "@/components/DeliveryQuoteWidget";
-import { useQuoteCart } from "@/contexts/QuoteCartContext";
+import { BulkOrderPanel } from "@/components/BulkOrderPanel";
+import { SampleLink } from "@/components/SampleLink";
 import {
-  loadDeliveryDraft,
-  saveDeliveryDraft,
-  type DeliveryDraft,
-} from "@/lib/deliveryDraft";
+  QuickPriceLink,
+  GrowerVideo,
+  PhotoGallery,
+} from "@/components/GrowerMedia";
+import SEO from "@/components/layout/SEO";
+import { ArrowRight, Phone } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 import {
   CUSTOMER_SUPPORT_PHONE_DISPLAY,
   CUSTOMER_SUPPORT_PHONE_TEL,
 } from "@/config/contact";
-import { resolveV5CartPricing } from "@shared/oswPricing.js";
-
-const loads = [
-  { tons: 24, label: "Walking floor", format: "Truckload (~24 tons)" },
-  { tons: 6, label: "Dump truck", format: "Dump Truck (6 tons)" },
-].map((load) => ({
-  ...load,
-  price: resolveV5CartPricing({ productId: 1000, format: load.format }),
-}));
-const money = (amount: number) =>
-  amount.toLocaleString("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-  });
 const title = "Bulk dairy compost for Arizona farms and orchards";
 const description =
   "Compare 6-ton and 24-ton loads of Simon’s Gold dairy compost. Enter your ZIP for delivery pricing and the estimated cost per ton.";
 const windrows = "/images/operations/compost-windrows-1200.webp";
 
 export default function DairyCompost() {
-  const [load, select] = useState(loads[0]);
-  const [draft, update] = useState<Omit<DeliveryDraft, "updatedAt"> | null>(
-    null,
-  );
-  const [saved, remember] = useState(
-    () =>
-      loadDeliveryDraft() ?? { zip: "", roughAccess: false, semiAccess: true },
-  );
-  const { addItem, items } = useQuoteCart();
-  const [, navigate] = useLocation();
-  const { tons, price } = load;
   const call = (
     <a
       className="inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4"
       href={CUSTOMER_SUPPORT_PHONE_TEL}
       data-official-support-phone="true"
-      onClick={() => trackEvent("Dairy Compost Call", { tons })}
+      onClick={() => trackEvent("Dairy Compost Call", { source: "analysis" })}
     >
       <Phone size={16} />
       {CUSTOMER_SUPPORT_PHONE_DISPLAY}
     </a>
   );
-  function checkout() {
-    if (!draft?.quote || !price) return;
-    saveDeliveryDraft(draft);
-    try {
-      sessionStorage.setItem("osw-preferred-fulfillment", "delivery");
-    } catch {
-      /* storage may be unavailable */
-    }
-    addItem({
-      ...price,
-      productSlug: "simons-gold",
-      quantity: 1,
-      mode: "pay",
-      imageUrl: windrows,
-    });
-    trackEvent("Dairy Compost Checkout", {
-      tons,
-      existing_cart: items.length > 0,
-    });
-    navigate("/checkout");
-  }
   return (
     <>
       <SEO
         title={title}
         description={description}
         canonical="https://www.organicsoilwholesale.com/bulk-dairy-compost"
-        ogImage={"https://www.organicsoilwholesale.com" + windrows}
+        ogImage="https://www.organicsoilwholesale.com/images/growers/orchard-field.jpg"
       />
       <section className="bg-[#f7f5ed] px-4 py-6 text-[#203c29] md:py-12">
         <div className="mx-auto grid max-w-6xl items-center gap-6 lg:grid-cols-[1.12fr_1fr] lg:gap-12">
@@ -97,127 +47,61 @@ export default function DairyCompost() {
               {title}
             </h1>
             <p className="mt-4 max-w-xl leading-7 text-stone-700">
-              Add organic matter to field soil and orchard rows with dairy
-              manure composted in long, regularly turned windrows. Compare two
-              truck sizes and see what one load costs delivered to your
-              property.
+              Add organic matter along orchard rows or across a field before
+              planting. Compare the delivered cost per ton for a 6-ton or 24-ton
+              load.
             </p>
-            <div className="hidden lg:block">
-              <PhotoGallery
-                hero
-                photos={[
-                  {
-                    src: windrows,
-                    alt: "Windrows at the Soil Seed & Water compost yard in Arizona.",
-                  },
-                ]}
+            <QuickPriceLink />
+            <div className="mt-5">
+              <GrowerVideo
+                clip="orchard-field"
+                title="See compost spread along tree rows and across a field"
+                time="0:16"
               />
             </div>
           </div>
-          <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm md:p-6">
-            <h2 className="text-xl font-bold">Get your delivered price</h2>
-            <p className="mt-1 text-sm text-stone-600">
-              Choose one load. Material prices exclude delivery and tax.
-            </p>
-            <div
-              role="group"
-              aria-label="Truck size"
-              className="my-4 grid grid-cols-2 gap-2"
-            >
-              {loads.map(
-                (l) =>
-                  l.price && (
-                    <button
-                      key={l.tons}
-                      type="button"
-                      aria-pressed={l === load}
-                      onClick={() => {
-                        if (l === load) return;
-                        select(l);
-                        update(null);
-                        trackEvent("Dairy Compost Load Selected", {
-                          tons: l.tons,
-                        });
-                      }}
-                      className="rounded-xl border border-stone-300 p-3 text-left aria-pressed:border-[#264027] aria-pressed:bg-[#eef5e9] aria-pressed:ring-1 aria-pressed:ring-[#264027]"
-                    >
-                      <strong className="block text-lg">{l.tons} tons</strong>
-                      <span className="block text-sm">{l.label}</span>
-                      <strong className="mt-2 block">
-                        {money(l.price.unitPrice / l.tons)}/ton
-                      </strong>
-                      <span className="text-sm">
-                        {money(l.price.unitPrice)} per load
-                      </span>
-                    </button>
-                  ),
-              )}
-            </div>
-            {price && (
-              <DeliveryQuoteWidget
-                key={tons}
-                compact
-                productSubtotal={price.unitPrice}
-                items={[
-                  {
-                    sizeOption: price.format,
-                    quantity: 1,
-                    unit: price.unit,
-                    productName: price.productName,
-                  },
-                ]}
-                refreshOnMount
-                initialZip={saved.zip}
-                initialRoughAccess={saved.roughAccess}
-                initialSemiAccess={saved.semiAccess}
-                onQuote={(quote, ctx) => {
-                  remember(ctx);
-                  update(
-                    quote
-                      ? {
-                          ...ctx,
-                          quote,
-                          city: quote.breakdown.destinationCity,
-                          state: quote.breakdown.destinationState,
-                        }
-                      : null,
-                  );
-                }}
-                onGetPriceSuccess={() =>
-                  trackEvent("Dairy Compost Quote", { tons })
-                }
-              />
-            )}
-            {price && draft?.quote && (
-              <div className="mt-3">
-                {tons === 6 && (
-                  <p className="font-bold">
-                    {money(
-                      (price.unitPrice + draft.quote.costCents / 100) / tons,
-                    )}{" "}
-                    per ton delivered before tax
-                  </p>
-                )}
-                {!!items.length && (
-                  <p className="my-2 text-sm">
-                    Your cart already has items. Checkout will recalculate
-                    delivery for the entire order.
-                  </p>
-                )}
-                <button
-                  onClick={checkout}
-                  type="button"
-                  className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#203c29] px-2 font-semibold text-white"
-                >
-                  Add load and check out <ArrowRight size={17} />
-                </button>
-              </div>
-            )}
-            <div className="mt-3 border-t pt-3 text-sm">
-              Multiple loads or limited access? {call}
-            </div>
-          </div>
+          <BulkOrderPanel productId={1000} imageUrl={windrows} />
         </div>
+      </section>
+      <section
+        id="orchard"
+        aria-labelledby="orchard-heading"
+        className="mx-auto max-w-6xl scroll-mt-24 px-5 pt-10 text-[#203c29] md:pt-16"
+      >
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-2xl">
+            <h2
+              id="orchard-heading"
+              className="text-3xl font-bold tracking-tight"
+            >
+              Better soil, row by row
+            </h2>
+            <p className="mt-3 leading-7 text-stone-700">
+              Simon’s Gold adds organic matter to the soil beneath your trees
+              and helps it hold moisture between irrigations. Want to feel the
+              texture before you order a truckload?
+            </p>
+          </div>
+          <SampleLink
+            productId={1000}
+            volume="Bulk / truckloads"
+            source="dairy-field"
+          />
+        </div>
+        <PhotoGallery
+          layout="fieldPair"
+          photos={[
+            {
+              src: "/images/growers/dairy-farm.webp",
+              alt: "Green farm fields surrounding rows of dairy compost, seen from above.",
+            },
+            {
+              src: "/images/bundles/simons-gold-texture-640.webp",
+              fullSrc: "/images/optimized/compost-texture-look.jpg",
+              alt: "A handful of Simon’s Gold dairy compost, up close.",
+            },
+          ]}
+        />
       </section>
       <section className="mx-auto grid max-w-6xl items-center gap-8 px-5 py-10 text-[#203c29] md:grid-cols-2 md:py-16">
         <div>
@@ -230,8 +114,13 @@ export default function DairyCompost() {
             the row as it turns. We also add cyanobacteria to the water used on
             the windrows.
           </p>
+          <GrowerVideo
+            clip="compost-operation"
+            title="Inside the dairy compost operation"
+            time="0:27"
+          />
           <a
-            className="inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4"
+            className="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4"
             href="https://www.instagram.com/p/DfNkwK8mXY0/"
             target="_blank"
             rel="noopener noreferrer"
@@ -313,6 +202,12 @@ export default function DairyCompost() {
             A thin layer still adds salts, and watering alone may not remove
             them.
           </p>
+          <a
+            href="#bulk-order"
+            className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-lg bg-[#203c29] px-5 font-bold text-white"
+          >
+            Compare delivered prices <ArrowRight size={17} aria-hidden />
+          </a>
           <div className="mt-4 flex flex-wrap items-center gap-x-6">
             {call}
             <a className="font-semibold underline" href="/products/simons-gold">

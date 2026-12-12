@@ -1,3 +1,4 @@
+import { SampleLink } from "@/components/SampleLink";
 import { Link, useLocation } from "wouter";
 import { trackEvent } from "@/lib/analytics";
 import { MapPin, Phone, Mail, Clock, Leaf } from "lucide-react";
@@ -69,6 +70,9 @@ const Footer = () => {
                       Products
                     </div>
                   </Link>
+                </li>
+                <li>
+                  <SampleLink source="website-footer" className="inline-flex min-h-11 items-center gap-2 text-white/90 hover:text-white" />
                 </li>
                 <li>
                   <Link href="/about">

@@ -4,6 +4,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Loader2, Truck, AlertCircle, CheckCircle2, Clock } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
+import { isSingleLiftGateLoad } from "@shared/deliveryArizona.js";
 import { deliveryQuantity } from "@shared/deliveryPricing.js";
 import { deliveryQuoteKey } from "@shared/deliveryQuoteBinding.js";
 
@@ -34,7 +35,7 @@ export interface TruckingQuote {
 
 interface DeliveryQuoteWidgetProps {
   /** Cart items used to pick the right truck. Pass [{sizeOption, quantity}] */
-  items: Array<{ sizeOption: string; quantity: number; unit?: string; productName?: string }>;
+  items: Array<{ productId?: number; sizeOption: string; quantity: number; unit?: string; productName?: string }>;
   /** Merchandise subtotal after product discounts, before tax. */
   productSubtotal?: number;
   /** Initial ZIP — pre-fill from saved customer profile if available */
@@ -90,6 +91,7 @@ export function DeliveryQuoteWidget({
   const requestVersion = useRef(0);
   const quotedQuantity = deliveryQuantity(items);
   const dumpOnly = items.length > 0 && items.every(item => /dump truck/i.test(item.sizeOption));
+  const accessTruck = isSingleLiftGateLoad(items) ? "liftgate truck" : dumpOnly ? "dump truck" : "semi";
   const deliveredTotal = quote && typeof productSubtotal === "number" ? productSubtotal + quote.costDollars : null;
   const itemsKey = deliveryQuoteKey({ items });
   const latestItemsKey = useRef(itemsKey);
@@ -263,8 +265,8 @@ export function DeliveryQuoteWidget({
           />
           <span className="leading-snug">
             {compact
-              ? (dumpOnly ? "Site has room for a dump truck to unload" : "Site has room for a semi to unload")
-              : (dumpOnly ? "I have enough space for a dump truck to unload." : "I have enough space at my site for a semi-truck to deliver and unload.")}
+              ? `Site has room for a ${accessTruck} to unload`
+              : `I have enough space at my site for a ${accessTruck} to deliver and unload.`}
             {!compact && (
               <span className="mt-0.5 block text-[11px] text-stone-500">
                 Uncheck if you're not sure — we'll call you to confirm before we dispatch.

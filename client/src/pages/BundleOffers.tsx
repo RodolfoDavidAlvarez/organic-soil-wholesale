@@ -97,7 +97,7 @@ const imageKeys: Record<string, string> = {
   mulch: "natures-blanket-premium",
 };
 const textureImage = (product: BundleProductDetail) =>
-  `/images/bundles/${imageKeys[product.productKey]}-texture-640.webp`;
+  product.productKey === "mikeys" ? product.textureImage : `/images/bundles/${imageKeys[product.productKey]}-texture-640.webp`;
 const bagImage = (product: BundleProductDetail, size = 320) =>
   `/images/bundles/${imageKeys[product.productKey]}-${product.productKey === "plantpal" ? "15cf-illustration" : product.productKey === "simons" || product.productKey === "mikeys" ? "1cf" : "bag"}-${size}.webp`;
 const productsFor = (offer: PromoBundle) =>

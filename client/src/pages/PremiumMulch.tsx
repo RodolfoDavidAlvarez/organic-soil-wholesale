@@ -1,63 +1,52 @@
-import { GrowerVideo, PhotoGallery } from "@/components/GrowerMedia";
-import { useState } from "react";
-import { useLocation } from "wouter";
+import { BulkOrderPanel } from "@/components/BulkOrderPanel";
+import {
+  QuickPriceLink,
+  GrowerVideo,
+  PhotoGallery,
+  CustomerReview,
+} from "@/components/GrowerMedia";
 import SEO from "@/components/layout/SEO";
-import { useQuoteCart } from "@/contexts/QuoteCartContext";
-import { useInventoryStock, stockForLine } from "@/hooks/useInventoryStock";
-import { resolveV5CartPricing } from "@shared/oswPricing.js";
-import { trackEvent } from "@/lib/analytics";
+import { useState } from "react";
 import {
   CUSTOMER_SUPPORT_PHONE_DISPLAY,
   CUSTOMER_SUPPORT_PHONE_TEL,
 } from "@/config/contact";
-
-const bag = resolveV5CartPricing({ productId: 3000, format: "2CF Bag" });
-const pallet = resolveV5CartPricing({
-  productId: 3000,
-  format: "Pallet (25 x 2CF)",
-});
-const image = "/images/optimized/natures-blanket-premium-lifestyle.jpg";
-const product = "/products/natures-blanket-premium";
-const usd = (n: number) =>
-  n.toLocaleString("en-US", { style: "currency", currency: "USD" });
-
+const image = "/images/community/mulch-applied-800.webp";
+const project = [
+  {
+    src: "/images/testimonials/database/pat-premium-nature-blanket-delivery-20c4ba70-07da-4986-99de-fc3745a0b72f.jpeg",
+    alt: "The delivery truck on site in Yarnell, Arizona.",
+  },
+  {
+    src: "/images/testimonials/database/pat-premium-nature-blanket-delivery-3bd4aaf4-1c85-4807-ba87-f5a06c2d3385.jpeg",
+    alt: "Nature’s Blanket Premium unloaded at the Yarnell project.",
+  },
+];
+const mulchPhotos = [
+  project[1],
+  {
+    src: "/images/growers/citrus-mulch.webp",
+    alt: "Nature’s Blanket spread across the bed around young citrus trees.",
+  },
+  {
+    src: image,
+    alt: "Dark mulch covering the planting bed at Soil Seed & Water in Phoenix.",
+  },
+];
 export default function PremiumMulch() {
   const [area, setArea] = useState("120");
   const [depth, setDepth] = useState(2);
-  const { items, addItem } = useQuoteCart();
-  const [, navigate] = useLocation();
-  const { data: stock } = useInventoryStock([3000]);
-  const quantity = Math.ceil((Number(area) * depth) / 24);
-  const available = bag && stockForLine(stock, bag);
-  const inCart = items
-    .filter((i) => i.productId === 3000 && i.format === bag?.format)
-    .reduce((n, i) => n + i.quantity, 0);
+  const squareFeet = Number(area);
   const valid =
-    Number.isSafeInteger(quantity) && quantity > 0 && Number(area) <= 1000000;
-  const bulk =
-    quantity >= 25 ||
-    Boolean(bag && pallet && quantity * bag.unitPrice >= pallet.unitPrice);
-  const orderable =
-    valid && !bulk && (!available || quantity + inCart <= available.available);
-  function buy() {
-    if (!bag || !orderable) return;
-    addItem({
-      ...bag,
-      productSlug: "natures-blanket-premium",
-      imageUrl: image,
-      quantity,
-      mode: "pay",
-    });
-    trackEvent("Mulch Calculator Checkout", { quantity, depth });
-    navigate("/checkout");
-  }
+    Number.isFinite(squareFeet) && squareFeet >= 1 && squareFeet <= 1000000;
+  const cubicYards = (squareFeet * depth) / (12 * 27);
   return (
     <>
       <SEO
         title="Nature’s Blanket Premium Mulch for Arizona"
-        description="Estimate bags and cost for Arizona beds, trees and landscape projects. Compare pickup, pallet and delivery options."
+        description="Compare Arizona delivery for 25-bag pallets, 2.2 cubic yard totes, 6-ton dump trucks and 24-ton walking floors. Estimate coverage by area and depth."
         canonical="https://www.organicsoilwholesale.com/premium-mulch"
-        ogImage={"https://www.organicsoilwholesale.com" + image}
+        ogImage={"https://www.organicsoilwholesale.com" + mulchPhotos[0].src}
       />
       <section className="bg-[#f8f5ec] px-4 py-7 text-[#203c29] md:py-12">
         <div className="mx-auto grid max-w-6xl items-center gap-7 lg:grid-cols-2 lg:gap-12">
@@ -65,26 +54,26 @@ export default function PremiumMulch() {
             <p className="text-xs font-bold uppercase tracking-[.18em] text-[#8a5126]">
               Nature’s Blanket Premium · Arizona
             </p>
-            <h1 className="my-4 text-4xl font-bold tracking-tight md:text-5xl">
-              Mulch for garden beds, trees and landscapes
+            <h1 className="my-4 text-3xl font-bold tracking-tight md:text-5xl">
+              Bulk mulch for Arizona gardens and orchards
             </h1>
             <p className="leading-7">
-              Cover exposed soil with wood fiber enriched with dairy compost and
-              worm castings. A surface layer helps slow moisture loss and
-              suppress weeds.
+              Keep moisture in the soil and give tree rows and planting beds a
+              clean finish. One cubic yard covers about 108 square feet at 3
+              inches deep, before settling.
             </p>
-            <PhotoGallery
-              hero
-              photos={[
-                {
-                  src: image,
-                  alt: "Nature’s Blanket Premium landscape mulch.",
-                },
-              ]}
-            />
+            <QuickPriceLink />
+            <PhotoGallery layout="hero" photos={mulchPhotos} />
           </div>
-          <div className="rounded-2xl border bg-white p-5 shadow-sm md:p-7">
-            <h2 className="text-2xl font-bold">How much mulch do I need?</h2>
+          <BulkOrderPanel productId={3000} imageUrl={image} />
+        </div>
+      </section>
+      <section className="mx-auto max-w-6xl px-4 pt-8 text-[#203c29]">
+        <details className="rounded-2xl border bg-white p-5">
+          <summary className="cursor-pointer text-lg font-bold">
+            How much mulch do I need?
+          </summary>
+          <div className="grid items-end gap-4 md:grid-cols-3">
             <label className="mt-5 block font-semibold">
               Area in square feet
               <input
@@ -117,54 +106,74 @@ export default function PremiumMulch() {
               aria-live="polite"
               className="my-4 rounded-lg bg-[#f1f5ed] p-4"
             >
-              {valid && bag ? (
+              {valid ? (
                 <>
-                  <p className="text-xl font-bold">
-                    {quantity.toLocaleString()}{" "}
-                    {quantity === 1 ? "bag" : "bags"} ·{" "}
-                    {usd(quantity * bag.unitPrice)}
-                  </p>
+                  <strong className="text-xl tabular-nums">
+                    {cubicYards < 0.01
+                      ? "Less than 0.01"
+                      : cubicYards.toLocaleString("en-US", {
+                          maximumFractionDigits: 2,
+                        })}{" "}
+                    {cubicYards === 1 ? "cubic yard" : "cubic yards"}
+                  </strong>
                   <p className="mt-1 text-sm">
-                    2 cu ft each at {usd(bag.unitPrice)}. Before tax and
-                    delivery.
+                    Estimated volume before settling.
                   </p>
-                  {bulk && (
-                    <p className="mt-2 text-sm">
-                      About {((Number(area) * depth) / 324).toFixed(1)} cubic
-                      yards.{" "}
-                      {pallet && (
-                        <>
-                          Compare a 25-bag pallet at {usd(pallet.unitPrice)} or
-                          choose bulk.
-                        </>
-                      )}
-                    </p>
-                  )}
-                  {!bulk && !orderable && (
-                    <p>Check available sizes for this quantity.</p>
-                  )}
                 </>
               ) : (
-                "Enter an area from 1 to 1,000,000 square feet."
+                "Enter 1 to 1,000,000 square feet."
               )}
             </div>
-            {orderable && bag && (
-              <button
-                className="min-h-12 w-full rounded-lg bg-[#203c29] font-bold text-white"
-                onClick={buy}
-              >
-                Add {quantity} {quantity === 1 ? "bag" : "bags"} and check out
-              </button>
-            )}
-            <a
-              href={product}
-              onClick={() => trackEvent("Mulch Formats Clicked", { depth })}
-              className="mt-2 flex min-h-11 items-center justify-center text-center font-semibold underline"
-            >
-              Compare bags, pallets and bulk delivery
-            </a>
           </div>
+          <a
+            className="inline-flex min-h-11 items-center font-bold underline"
+            href="#bulk-order"
+          >
+            Choose your delivery size
+          </a>
+        </details>
+      </section>
+      <section className="mx-auto grid max-w-6xl items-center gap-6 px-5 pt-10 text-[#203c29] lg:grid-cols-[.8fr_1.2fr]">
+        <div>
+          <p className="mb-2 text-xs font-bold uppercase tracking-[.16em] text-[#885126]">
+            Yarnell, Arizona
+          </p>
+          <h2 className="text-3xl font-bold">
+            What a bulk delivery looks like
+          </h2>
+          <p className="mt-3 leading-7">
+            This load went straight to the project site. Choose a level
+            unloading area with room for the truck to enter, unload and turn
+            around.
+          </p>
+          <a
+            href="#bulk-order"
+            className="mt-3 inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+          >
+            Check delivery to your ZIP ↑
+          </a>
         </div>
+        <PhotoGallery layout="hero" photos={[project[0]]} />
+      </section>
+      <section className="mx-auto grid max-w-6xl items-center gap-6 px-5 pt-6 text-[#203c29] lg:grid-cols-[.8fr_1.2fr]">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[.16em] text-[#885126]">
+            From a local nursery
+          </p>
+          <CustomerReview
+            text="Just look at the richness of this aged mulch"
+            source="Flower of the Gods Nursery · Facebook"
+          />
+        </div>
+        <PhotoGallery
+          layout="hero"
+          photos={[
+            {
+              src: "/images/optimized/dark-mulck-truckload-delivery.jpg",
+              alt: "Aged mulch delivered to Flower of the Gods Nursery.",
+            },
+          ]}
+        />
       </section>
       <section className="mx-auto grid max-w-6xl items-center gap-8 px-5 py-12 text-[#203c29] lg:grid-cols-2">
         <div className="grid grid-cols-2 gap-3">
@@ -176,6 +185,17 @@ export default function PremiumMulch() {
           />
         </div>
         <div>
+          <div className="mb-5">
+            <PhotoGallery
+              layout="hero"
+              photos={[
+                {
+                  src: "/images/bundles/natures-blanket-premium-texture-640.webp",
+                  alt: "A handful of Nature’s Blanket Premium mulch.",
+                },
+              ]}
+            />
+          </div>
           <h2 className="text-3xl font-bold">What’s in the blend?</h2>
           <p className="mt-4 leading-7">
             The wood fiber covers the surface. Dairy compost and worm castings
@@ -195,6 +215,36 @@ export default function PremiumMulch() {
           >
             Plan a large delivery · {CUSTOMER_SUPPORT_PHONE_DISPLAY}
           </a>
+        </div>
+      </section>
+      <section className="mx-auto grid max-w-4xl items-center gap-5 px-5 pb-12 text-[#203c29] md:grid-cols-2">
+        <CustomerReview
+          text="Soil seed and water had everything I needed from soil to mulch, dairy compost, worm castings and amendments for all types of plants."
+          source="Sabrina Moses · Google review"
+          screenshot="/images/growers/review-mulch.png"
+        />
+        <div>
+          <h2 className="text-2xl font-bold">Shopping for more than mulch?</h2>
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <a
+              href="#bulk-order"
+              className="inline-flex min-h-12 items-center rounded-lg bg-[#203c29] px-5 font-bold text-white"
+            >
+              Price my mulch delivery
+            </a>
+            <a
+              href="/bulk-dairy-compost"
+              className="inline-flex min-h-11 items-center font-semibold underline"
+            >
+              Dairy compost
+            </a>
+            <a
+              href="/bulk-worm-castings"
+              className="inline-flex min-h-11 items-center font-semibold underline"
+            >
+              Worm castings
+            </a>
+          </div>
         </div>
       </section>
     </>

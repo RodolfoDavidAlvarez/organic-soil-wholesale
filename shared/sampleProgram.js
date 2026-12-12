@@ -34,7 +34,13 @@ export async function handleSampleRequest(req, res) {
     // Serialize requests across server instances, without a new database table.
     await db.query('SELECT pg_advisory_xact_lock(hashtext($1))',['sample-ip:'+abuseKey]);
     await db.query('SELECT pg_advisory_xact_lock(hashtext($1))',['sample-email:'+data.email]);
-    const prior = await db.query("SELECT id FROM sp_leads WHERE source=$1 AND lower(email)=$2 AND (source_data->>'request_id'=$3 OR created_at > now()-interval '24 hours') LIMIT 1",[source,data.email,data.request_id]);
+    // Growers can request multiple products on the same day. Deduplicate retries
+    // by request ID and repeated applications by product within the daily window.
+    const prior = await db.query(`
+      SELECT id FROM sp_leads WHERE source=$1 AND lower(email)=$2
+        AND (source_data->>'request_id'=$3 OR
+          (source_data->>'product'=$4 AND created_at > now()-interval '24 hours'))
+      LIMIT 1`, [source, data.email, data.request_id, data.product]);
     if (prior.rows.length) {await db.query('COMMIT');return res.json({success:true});}
     const rate = await db.query("SELECT count(*)::int n FROM sp_leads WHERE source IN ('osw_sample_program','osw_sample_feedback') AND source_data->>'abuse_key'=$1 AND created_at>now()-interval '1 hour'",[abuseKey]);
     if (rate.rows[0].n >= 8) {await db.query('ROLLBACK');return res.status(429).json({error:'Please try again later, or call (623) 263-3386.'});}

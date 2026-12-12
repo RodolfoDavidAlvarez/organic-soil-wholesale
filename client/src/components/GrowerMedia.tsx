@@ -2,13 +2,26 @@ import { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Expand, Play, X } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 
-type Photo = { src: string; alt: string };
+type Photo = { src: string; alt: string; fullSrc?: string };
+const galleryLayouts = {
+  steps: ["grid grid-cols-2 gap-3 md:grid-cols-4", "aspect-[4/5]"],
+  landscape: ["grid grid-cols-2 gap-3", "aspect-[4/3]"],
+  fieldPair: [
+    "grid gap-3 sm:grid-cols-[1.8fr_1fr] sm:gap-4",
+    "aspect-[1.9] sm:aspect-auto sm:h-[clamp(14rem,31vw,22rem)]",
+  ],
+  hero: ["mt-5", "aspect-[2/1]"],
+  review: [
+    "overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm",
+    "h-auto",
+  ],
+};
 export function PhotoGallery({
   photos,
-  hero = false,
+  layout = "steps",
 }: {
   photos: Photo[];
-  hero?: boolean;
+  layout?: keyof typeof galleryLayouts;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
@@ -16,31 +29,36 @@ export function PhotoGallery({
   const move = (by: number) =>
     setIndex((i) => (i + by + photos.length) % photos.length);
   const current = photos[index];
+  const [grid, ratio] = galleryLayouts[layout];
+  const hero = layout === "hero";
+  const heroGroup = hero && photos.length > 1;
+  const review = layout === "review";
   return (
     <>
-      <div className={hero ? "mt-5" : "grid grid-cols-2 gap-3 md:grid-cols-4"}>
+      <div className={heroGroup ? "mt-5 grid grid-cols-2 gap-2.5" : grid}>
         {photos.map(({ src, alt }, i) => (
           <button
             key={src}
             type="button"
             aria-label={"Expand photo: " + alt}
             onClick={() => {
+              if (review)
+                trackEvent("Grower Review Opened", { screenshot: src });
               setIndex(i);
               dialog.current?.showModal();
             }}
-            className="group relative block w-full cursor-zoom-in overflow-hidden rounded-xl bg-stone-100 focus-visible:ring-4"
+            className={`group relative block w-full cursor-zoom-in overflow-hidden rounded-xl bg-stone-100 focus-visible:ring-4 ${heroGroup && i === 0 ? "col-span-2" : ""}`}
           >
             <img
               src={src}
               alt={alt}
-              loading={hero ? "eager" : "lazy"}
-              className={
-                (hero ? "aspect-[2/1]" : "aspect-[4/5]") +
-                " w-full object-cover motion-safe:transition-transform motion-safe:group-hover:scale-105"
-              }
+              loading={hero && i === 0 ? "eager" : "lazy"}
+              className={`${heroGroup && i > 0 ? "aspect-[1.85]" : ratio} w-full object-cover ${review ? "" : "motion-safe:transition-transform motion-safe:group-hover:scale-105"}`}
             />
-            <span className="absolute right-2 top-2 rounded-full bg-black/70 p-2 text-white">
-              <Expand size={17} />
+            <span
+              className={`absolute right-2 top-2 rounded-full p-2 ${review ? "bg-stone-100 text-[#203c29]" : "bg-black/70 text-white"}`}
+            >
+              <Expand size={heroGroup && i > 0 ? 13 : 17} />
             </span>
           </button>
         ))}
@@ -71,7 +89,7 @@ export function PhotoGallery({
           </button>
         </div>
         <img
-          src={current.src}
+          src={current.fullSrc ?? current.src}
           alt={current.alt}
           loading="lazy"
           className="mx-auto max-h-[68dvh] max-w-[95vw] object-contain"
@@ -128,6 +146,9 @@ export function GrowerVideo({
     | "ready"
     | "amount"
     | "cure"
+    | "orchard-field"
+    | "compost-operation"
+    | "worm-beds"
     | "dairy-reel"
     | "mulch"
     | "citrus"
@@ -135,6 +156,9 @@ export function GrowerVideo({
   title: string;
   time: string;
 }) {
+  const wide = ["orchard-field", "compost-operation", "worm-beds"].includes(
+    clip,
+  );
   const video = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -145,8 +169,10 @@ export function GrowerVideo({
     citrus: "DgGuZuch2Hy",
   };
   return (
-    <figure className="mx-auto w-full max-w-[310px]">
-      <div className="relative aspect-[9/16] overflow-hidden rounded-2xl bg-black">
+    <figure className={wide ? "w-full" : "mx-auto w-full max-w-[310px]"}>
+      <div
+        className={`relative overflow-hidden rounded-2xl bg-black ${wide ? "aspect-video" : "aspect-[9/16]"}`}
+      >
         <video
           controls={started}
           playsInline
@@ -206,5 +232,49 @@ export function GrowerVideo({
         {title}
       </figcaption>
     </figure>
+  );
+}
+
+export function CustomerReview({
+  text,
+  source,
+  screenshot,
+}: {
+  text: string;
+  source: string;
+  screenshot?: string;
+}) {
+  return (
+    <figure
+      className={
+        screenshot
+          ? "mt-4 w-full max-w-[390px]"
+          : "mt-5 border-l-[3px] border-[#bf915c] pl-4 text-[#203c29]"
+      }
+    >
+      {screenshot ? (
+        <PhotoGallery
+          layout="review"
+          photos={[{ src: screenshot, alt: `${source}, 5 stars. “${text}”` }]}
+        />
+      ) : (
+        <blockquote className="text-lg font-medium leading-snug">
+          “{text}”
+        </blockquote>
+      )}
+      <figcaption className="mt-2 text-sm text-stone-600">{source}</figcaption>
+    </figure>
+  );
+}
+
+export function QuickPriceLink() {
+  return (
+    <a
+      href="#bulk-order"
+      className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#203c29] px-4 text-sm font-bold text-white lg:hidden"
+    >
+      Check my delivered price{" "}
+      <ArrowRight className="rotate-90" size={16} aria-hidden />
+    </a>
   );
 }

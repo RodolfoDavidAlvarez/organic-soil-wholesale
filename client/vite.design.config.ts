@@ -13,6 +13,11 @@ export default mergeConfig(base, defineConfig({
         .replace('<meta name="robots" content="index, follow" />', '<meta name="robots" content="noindex,nofollow" />');
     },
     configureServer(server) {
+      // Match the production static sample page rewrite, including selection parameters.
+      server.middlewares.use((req, _res, next) => {
+        req.url = req.url?.replace(/^\/(free-sample|sample-feedback)(?=\?|$)/, "/$1.html");
+        next();
+      });
       // Preview truck selection against the read-only rate endpoint. Never forward cart data.
       server.middlewares.use(async (req, res, next) => {
         if (req.method !== "POST" || req.url !== "/api/quote/trucking") return next();
@@ -25,14 +30,36 @@ export default mergeConfig(base, defineConfig({
           }
           const { items, zip, roughAccess } = JSON.parse(body);
           const loads = customerDeliveryLoads(items);
-          if (!/^\d{5}$/.test(zip) || !deliveryTableRow(zip) || loads.length !== 1 || loads[0].loadCount !== 1) throw new Error();
-          const query = new URLSearchParams({ zip, truck: loads[0].truck, rough: roughAccess ? "1" : "0" });
-          const rate = await fetch("https://www.organicsoilwholesale.com/api/quote/trucking?" + query, { signal: AbortSignal.timeout(8000) });
-          res.statusCode = rate.status;
-          res.end(JSON.stringify(await rate.json()));
+          if (!/^\d{5}$/.test(zip) || !deliveryTableRow(zip) || !loads.length) {
+            res.statusCode = 400;
+            return res.end(JSON.stringify({ error: "Enter a listed Arizona ZIP for this preview." }));
+          }
+          const rates = await Promise.all(loads.map(async ({ truck }) => {
+            const query = new URLSearchParams({ zip, truck, rough: roughAccess ? "1" : "0" });
+            const rate = await fetch("https://www.organicsoilwholesale.com/api/quote/trucking?" + query, { signal: AbortSignal.timeout(8000) });
+            return { status: rate.status, quote: await rate.json() };
+          }));
+          const issue = rates.find(({ status }) => status !== 200);
+          if (issue) {
+            res.statusCode = issue.status;
+            return res.end(JSON.stringify(issue.quote));
+          }
+          const priced = loads.map(({ truck, loadCount }, i) => {
+            const { quote } = rates[i];
+            if (quote.truck !== truck || !Number.isSafeInteger(quote.costCents) || !Number.isSafeInteger(loadCount) || loadCount < 1) throw new Error();
+            return { truck, label: quote.truckLabel, loadCount, costCents: quote.costCents * loadCount };
+          });
+          const first = rates[0].quote;
+          const costCents = priced.reduce((sum, line) => sum + line.costCents, 0);
+          res.end(JSON.stringify({
+            ...first, costCents, costDollars: costCents / 100,
+            truckLabel: priced.map(line => line.label).join(" + "),
+            split: priced.length > 1 ? "mixed" : null, loads: priced,
+            breakdown: { ...first.breakdown, loadCount: priced.reduce((sum, line) => sum + line.loadCount, 0) },
+          }));
         } catch {
           res.statusCode = 400;
-          res.end(JSON.stringify({ error: "Local preview supports one load and a listed Arizona ZIP." }));
+          res.end(JSON.stringify({ error: "Couldn’t check this load. Please try again or call for delivery pricing." }));
         }
       });
       server.middlewares.use((req, res, next) => {

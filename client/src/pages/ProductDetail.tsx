@@ -1,3 +1,6 @@
+import { GrowerVideo } from "@/components/GrowerMedia";
+import { normalizeV5ProductRecord } from "@shared/oswPricing.js";
+import { SampleLink } from "@/components/SampleLink";
 import {
   useMemo,
   useState,
@@ -232,11 +235,8 @@ const GALLERY_DUPLICATE_GROUPS: Record<number, Record<string, string>> = {
     "/uploads/products/1000/gallery-1/1763501397590-hb1oj0.webp": "simons-gold-hands-compost",
   },
   1001: {
-    "/mikeys-worm-poop-bestfor.jpg": "mikeys-worm-hands",
-    "/images/optimized/mikeys-worm-poop-bestfor.jpg": "mikeys-worm-hands",
-    "/images/optimized/worm-castting-product-texture.jpg": "mikeys-worm-hands",
-    "/uploads/products/1001/gallery-1/1763526684797-jzp3n6.webp": "mikeys-worm-hands",
-    "/uploads/products/1001/gallery-1/1763526761040-2t7vpc.webp": "mikeys-worm-hands",
+    "/mikeys-worm-poop-bestfor.jpg": "mikeys-uses",
+    "/images/optimized/mikeys-worm-poop-bestfor.jpg": "mikeys-uses",
   },
 };
 
@@ -255,7 +255,17 @@ const BLOCKED_GALLERY_IMAGES: Record<number, Set<string>> = {
     "/images/bundles/plantpal-bag-640.webp",
     "/images/bundles/plantpal-bag-320.webp",
   ]),
-  3000: new Set(["/uploads/products/3000/gallery-1/1764113182186-ohei8u.webp"]),
+  1001: new Set([
+    "worm-castting-product-texture.jpg",
+    "worm-castings.jpg",
+    "1763526684797-jzp3n6.webp",
+    "mikeys-worm-poop-texture-640.webp",
+  ]),
+  3000: new Set([
+    "/uploads/products/3000/gallery-1/1764113182186-ohei8u.webp",
+    "natures-blanket-premium-bestfor.jpg",
+    "natures-blanket-premium-bestfor.webp",
+  ]),
 };
 
 const normalizedGalleryUrl = (url: string) => {
@@ -1169,7 +1179,12 @@ const fetchProduct = async (identifier: string): Promise<Product> => {
   const response = await fetch(`/api/public/products/${identifier}`);
   if (response.status === 404) throw new ProductNotFoundError("Product not found");
   if (!response.ok) throw new Error("Product details could not be loaded");
-  return normalizeProduct(await response.json());
+  const record = await response.json();
+  // The design server reads the production catalog. Preview this branch’s
+  // material options the same way the public catalog API does after deploy.
+  return normalizeProduct(import.meta.env.DEV && [1001, 3000].includes(Number(record.id))
+    ? normalizeV5ProductRecord(record)
+    : record);
 };
 
 // ---------------------------------------------------------------------------
@@ -1225,7 +1240,8 @@ const ProductDetail = () => {
     : "";
 
   // --- Gallery ---
-  type GalleryItem = { type: "image"; url: string } | { type: "video"; url: string; videoId: string };
+  type GalleryItem = { type: "image"; url: string }
+    | { type: "video"; url: string; poster: string; videoId?: string };
 
   const galleryItems = useMemo((): GalleryItem[] => {
     if (!product) return [];
@@ -1245,12 +1261,14 @@ const ProductDetail = () => {
       product.imageUrl,
       product.texturePhotoUrl,
       ...product.additionalImages,
-      ...product.priceTiers.map((tier) => tier.image),
+      // Keep real pack photos. Load illustrations belong only in the size picker.
+      ...product.priceTiers.filter(isBagTier).map((tier) => tier.image),
     ]
       .filter((u): u is string => Boolean(u?.trim()))
       .filter((url) => !isBlockedGalleryImage(product.id, url));
 
     const pushImage = (url: string) => {
+      if (/\/(?:size-formats|sizes|size-categories|pickup-formats)\/[^/]*(?:truck|walking-floor|flatbed)/i.test(normalizedGalleryUrl(url))) return;
       const trimmed = url.trim();
       const key = galleryDedupeKey(product.id, trimmed);
       if (seen.has(key) || seen.has(trimmed)) return;
@@ -1269,13 +1287,16 @@ const ProductDetail = () => {
     (NEW_GRAPHICS_2_GALLERY[product.id] ?? []).forEach(pushImage);
     productPhotos.slice(1).forEach(pushImage);
 
+    if (product.id === 1000) {
+      items.push({ type: "video", url: "/images/growers/compost-operation.mp4", poster: "/images/growers/compost-operation.jpg" });
+    }
     product.videoUrls.forEach((videoUrl) => {
       const videoId = extractYouTubeVideoId(videoUrl);
       if (!videoId) return;
       const key = `video:${videoId}`;
       if (!seen.has(key)) {
         seen.add(key);
-        items.push({ type: "video", url: videoUrl, videoId });
+        items.push({ type: "video", url: videoUrl, videoId, poster: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` });
       }
     });
 
@@ -1864,6 +1885,7 @@ const ProductDetail = () => {
     if (!product || !selectedChoice || !isLooseTruckloadSelected) return [];
     return [
       {
+        productId: product.id,
         sizeOption: selectedChoice.cartLabel,
         quantity,
         unit: selectedChoice.unit,
@@ -2024,7 +2046,7 @@ const ProductDetail = () => {
                         ) : activeGalleryItem?.type === "video" ? (
                           <>
                             <img
-                              src={`https://img.youtube.com/vi/${activeGalleryItem.videoId}/hqdefault.jpg`}
+                              src={activeGalleryItem.poster}
                               alt={`${product.displayTitle} video`}
                               className="h-full w-full object-contain p-3 sm:p-5 lg:p-6"
                             />
@@ -2081,7 +2103,7 @@ const ProductDetail = () => {
                                   <OptimizedImage src={item.url} alt="" className="h-full w-full object-contain bg-white p-1" width={120} q={55} />
                                 ) : (
                                   <>
-                                    <img src={`https://img.youtube.com/vi/${item.videoId}/hqdefault.jpg`} alt="" className="h-full w-full object-contain bg-white p-1" />
+                                    <img src={item.poster} alt="" className="h-full w-full object-contain bg-white p-1" />
                                     <div className="absolute inset-0 flex items-center justify-center bg-black/25">
                                       <Play className="h-4 w-4 fill-white text-white" />
                                     </div>
@@ -2797,6 +2819,9 @@ const ProductDetail = () => {
                               />
                             </div>
                           )}
+                          {selectedChoice && /pallet|tote|super sack|truckload|dump truck|bulk pickup/i.test(selectedChoice.cartLabel) && (
+                            <SampleLink productId={Number(product.id)} source="product-bulk" volume={/truckload|dump truck|bulk pickup/i.test(selectedChoice.cartLabel) ? "Bulk / truckloads" : /pallet/i.test(selectedChoice.cartLabel) ? "Pallets" : "Totes"} />
+                          )}
                           {canPayOnline && isLooseTruckloadSelected && selectedChoice && (
                             <CallMeHelpButton onClick={() => addSelectionToCart("callback")} />
                           )}
@@ -2985,7 +3010,12 @@ const ProductDetail = () => {
               {/* ============================================================ */}
               {/* VIDEO                                                         */}
               {/* ============================================================ */}
-              {product.videoUrls.length > 0 && (() => {
+              {product.id === 1000 ? (
+                <Card className="rounded-2xl border bg-white p-4 shadow-sm">
+                  <GrowerVideo clip="compost-operation" title="Inside the dairy compost operation" time="0:27" />
+                  <Link href="/bulk-dairy-compost" className="mt-2 inline-flex min-h-11 items-center font-semibold underline">See field spreading and compare delivery prices</Link>
+                </Card>
+              ) : product.videoUrls.length > 0 && (() => {
                 const videoId = extractYouTubeVideoId(product.videoUrls[0]);
                 if (!videoId) return null;
                 return (
@@ -3099,7 +3129,11 @@ const ProductDetail = () => {
                     >
                       {activeGalleryItem?.type === "video" ? (
                         <div className="flex h-full w-full items-center justify-center">
-                          <YouTubePlayer videoId={activeGalleryItem.videoId} title={product?.displayTitle ?? "Video"} className="w-full" autoPlay muted={false} />
+                          {activeGalleryItem.videoId ? (
+                            <YouTubePlayer videoId={activeGalleryItem.videoId} title={product?.displayTitle ?? "Video"} className="w-full" autoPlay muted={false} />
+                          ) : (
+                            <video src={activeGalleryItem.url} poster={activeGalleryItem.poster} className="max-h-full w-full" autoPlay muted playsInline controls aria-label="Inside the dairy compost operation" />
+                          )}
                         </div>
                       ) : activeGalleryItem?.type === "image" ? (
                         <button
@@ -3191,7 +3225,7 @@ const ProductDetail = () => {
                                 isActive ? "border-white ring-2 ring-white/60 scale-105" : "border-white/20 opacity-70 hover:opacity-100"
                               )}
                               aria-label={`Video ${index + 1}`} aria-current={isActive}>
-                              <img src={`https://img.youtube.com/vi/${item.videoId}/hqdefault.jpg`} alt="" className="h-full w-full object-contain bg-white p-1" />
+                              <img src={item.poster} alt="" className="h-full w-full object-contain bg-white p-1" />
                               <div className="absolute bottom-1 right-1 rounded-full bg-red-600 p-1">
                                 <Play className="h-2.5 w-2.5 text-white fill-white" />
                               </div>

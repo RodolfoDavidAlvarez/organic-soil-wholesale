@@ -267,3 +267,37 @@ test('bundle pricing follows ZIP and preserves larger or mixed packaged loads', 
   assert.equal((await quote([{ ...line, quantity: 2 }])).body.truck, 'flatbed_moffett');
   assert.equal((await quote([line, cartLine(4000, 'SuperBooster', '1CF Bag', 1, 34.95)])).body.truck, 'flatbed_moffett');
 });
+
+test('grower ZIP quotes use the same material and freight at checkout', async () => {
+  const zip = '85009';
+  const deliveryAddress = { zip, street: '100 Test Street', city: 'Phoenix', state: 'AZ' };
+  let singlePallet;
+  for (const [id, format, quantity, unitPrice, truck, freight] of [
+    [1001, 'Pallet (50 x 1CF)', 1, 1918, 'lift_gate', 120],
+    [1001, 'Pallet (50 x 1CF)', 2, 1918, 'flatbed_moffett', 750],
+    [1001, 'Tote', 1, 399, 'flatbed_moffett', 750],
+    [1001, 'Dump Truck (6 tons)', 1, 1464, 'dump_truck', 375],
+    [1001, 'Truckload (~24 tons)', 1, 4800, 'walking_floor', 750],
+    [3000, 'Pallet (25 x 2CF)', 1, 219.80, 'flatbed_moffett', 750],
+    [3000, 'Tote', 1, 137.50, 'flatbed_moffett', 750],
+    [3000, 'Dump Truck (6 tons)', 1, 438, 'dump_truck', 375],
+    [3000, 'Truckload (~60 cu yd)', 1, 1440, 'walking_floor', 750],
+  ]) {
+    const name = id === 1001 ? "Mikey's Worm Poop" : "Nature's Blanket Premium";
+    const items = [cartLine(id, name, format, quantity, unitPrice)];
+    const quote = await callApi('/api/quote/trucking', { items, zip });
+    assert.equal(quote.body.truck, truck, JSON.stringify(quote.body));
+    assert.equal(quote.body.costCents, freight * 100);
+    if (truck === 'lift_gate') singlePallet = quote.body;
+    if (quantity === 2) {
+      const stale = await checkout(items, { fulfillmentType: 'delivery', deliveryAddress, deliveryQuote: singlePallet });
+      assert.equal(stale.res.statusCode, 409);
+      assert.equal(stale.session, undefined);
+      assert.equal(stale.order, undefined);
+    }
+    const accepted = await checkout(items, { fulfillmentType:'delivery', deliveryAddress, deliveryQuote: quote.body });
+    assert.equal(accepted.res.statusCode, 200, JSON.stringify(accepted.res.body));
+    assert.equal(accepted.session.line_items.at(-1).price_data.unit_amount, freight * 100);
+    assert.equal(accepted.order.total, Math.round((unitPrice * quantity + freight) * 100));
+  }
+});

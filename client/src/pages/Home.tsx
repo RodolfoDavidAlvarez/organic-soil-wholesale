@@ -219,18 +219,21 @@ const Home = () => {
       <section aria-labelledby="soil-shopping-heading" className="bg-[#f7f5ef] text-[#264027]">
         <div className="mx-auto grid max-w-7xl items-center gap-7 px-5 py-7 sm:px-8 md:grid-cols-[.95fr_1.05fr] md:gap-8 lg:gap-12 lg:py-12">
           <div>
-            <p className="inline-flex rounded-full bg-[#f0dfc7] px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#79512b]">Your local soil source · Phoenix, Arizona</p>
+            <p className="flex items-center gap-2 text-sm font-medium text-[#526449]">
+              <MapPin className="h-4 w-4 text-[#a44f35]" aria-hidden="true" />
+              Phoenix pickup <span aria-hidden="true" className="text-[#b39569]">·</span> Arizona delivery
+            </p>
             <h1 id="soil-shopping-heading" className="mt-4 font-heading text-[38px] font-semibold leading-[1.08] tracking-[-0.05em] sm:text-5xl lg:text-[56px]">Organic soil.<br />Happy gardens.<br /><span className="text-[#a44f35]">Better value.</span></h1>
-            <p className="mt-4 max-w-lg text-[15px] leading-6 text-[#626b5d] sm:text-base sm:leading-7">Shop nutrient-rich dairy compost, worm castings, growing mixes and enhanced mulch. Order bags for Phoenix pickup, or call us for delivery.</p>
+            <p className="mt-4 max-w-lg text-[15px] leading-6 text-[#626b5d] sm:text-base sm:leading-7">Pick up a few bags for your garden or price a full truckload for your farm. Choose from dairy compost, worm castings, potting mixes and mulch.</p>
             <div className="mt-5 flex flex-wrap gap-3">
               <Link href="/products" className="inline-flex min-h-12 items-center gap-3 rounded-md bg-[#264027] px-5 text-sm font-semibold text-white hover:bg-[#3c5233]" onClick={() => trackEvent("Hero CTA Clicked", { cta: "shop_products" })}>Shop soil &amp; bundles <ArrowRight className="h-4 w-4" /></Link>
               <a href={CUSTOMER_SUPPORT_PHONE_TEL} aria-label={`Call ${CUSTOMER_SUPPORT_PHONE_DISPLAY} for delivery`} data-official-support-phone="true" data-hero-phone-cta="true" data-phone-number={CUSTOMER_SUPPORT_PHONE_TEL.slice(4)} className="inline-flex min-h-12 items-center gap-2 rounded-md border border-[#ddc18f] bg-[#f3e4c9] px-5 text-sm font-semibold hover:bg-[#ecd7b1]"><Phone className="h-4 w-4" />Call for delivery</a>
             </div>
             <p className="mt-4 text-xs leading-6 text-[#626b5d]">Bags from <strong>$10.99</strong> <span className="mx-2">·</span> Garden bundles from <strong>$99</strong></p>
-            <a href="#home-delivery" className="mt-3 flex min-h-11 items-center gap-3 border-l-2 border-[#bd8150] pl-3 text-sm">
-              <span><strong className="block text-[#895335]">More soil. Better value.</strong><span className="text-xs text-[#626b5d]">Ask about pallet and bulk pricing.</span></span><ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <a href="#home-delivery" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#264027] underline decoration-[#bd8150] underline-offset-4">
+              Check pallet and truckload prices <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </a>
-            <a href={PHOENIX_YARD_DIRECTIONS_URL} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center gap-2 text-[11px] text-[#626b5d]"><MapPin className="h-4 w-4" />Phoenix pickup · 1634 N 19th Ave <ArrowUpRight className="h-3.5 w-3.5" /></a>
+            <a href={PHOENIX_YARD_DIRECTIONS_URL} target="_blank" rel="noopener noreferrer" className="flex min-h-11 w-fit items-center gap-2 text-xs text-[#626b5d]">Pickup directions · 1634 N 19th Ave <ArrowUpRight className="h-3.5 w-3.5" /></a>
           </div>
           <div className="grid min-w-0 grid-cols-[1.08fr_1fr] items-start gap-3 sm:gap-4">
             <figure>
@@ -409,7 +412,22 @@ const Home = () => {
             />
             <figcaption className="bg-[#192e20] px-4 py-3 text-xs">Super sacks, delivered to your project.</figcaption>
           </figure>
-          <div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#d5c394]">Pallets · Super sacks · Bulk</p><h2 id="home-delivery-heading" className="mt-4 font-heading text-4xl font-semibold leading-tight tracking-[-0.04em] lg:text-5xl">More soil.<br />Better value.</h2><p className="mt-5 max-w-xl text-sm leading-7 text-[#d1dac8]">Have a bigger project in mind? Ask about pallet and bulk pricing. We’ll help you choose the material, amount and delivery that fit the job.</p><div className="mt-6 border-t border-[#53664b] pt-6"><h3 className="text-xl font-semibold">Need delivery? Just call.</h3><p className="mt-2 text-sm leading-7 text-[#d1dac8]">Tell us what you need and where it’s going. Our team will confirm availability, freight and timing.</p></div><div className="mt-6 flex flex-wrap items-center gap-4"><a href={CUSTOMER_SUPPORT_PHONE_TEL} aria-label={`Call ${CUSTOMER_SUPPORT_PHONE_DISPLAY}`} data-official-support-phone="true" data-phone-number={CUSTOMER_SUPPORT_PHONE_TEL.slice(4)} className="inline-flex min-h-12 items-center gap-2 rounded-md bg-[#eee3c9] px-5 text-sm font-semibold text-[#264027]"><Phone className="h-4 w-4" /><span data-official-support-phone-text="true">{CUSTOMER_SUPPORT_PHONE_DISPLAY}</span></a><Link href="/order" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold">Request a bulk quote <ArrowUpRight className="h-4 w-4" /></Link></div></div>
+          <div>
+            <p className="text-xs font-semibold tracking-wide text-[#d5c394]">Pallets, totes and truckloads</p>
+            <h2 id="home-delivery-heading" className="mt-3 text-4xl font-semibold leading-tight tracking-tight lg:text-5xl">What will delivery cost?</h2>
+            <p className="mt-4 text-base leading-7 text-[#e1e8dc]">Pick a product and enter your ZIP to see the material and delivery together, before tax.</p>
+            <div className="mt-5 divide-y divide-white/20 border-y border-white/20">
+              {[
+                ["/bulk-dairy-compost", "Dairy compost"],
+                ["/bulk-worm-castings", "Worm castings"],
+                ["/premium-mulch", "Nature’s Blanket Premium mulch"],
+              ].map(([href, name]) => (
+                <Link key={href} href={href} className="group flex min-h-14 items-center justify-between gap-3 py-2 font-semibold hover:text-[#f1d2a4]" onClick={() => trackEvent("Bulk Product Clicked", { product: name, source: "home" })}>
+                  {name} <ArrowRight className="h-5 w-5 shrink-0 motion-safe:transition-transform group-hover:translate-x-1" aria-hidden />
+                </Link>
+              ))}
+            </div>
+            <div className="mt-6 flex flex-wrap items-center gap-4"><a href={CUSTOMER_SUPPORT_PHONE_TEL} aria-label={`Call ${CUSTOMER_SUPPORT_PHONE_DISPLAY}`} data-official-support-phone="true" data-phone-number={CUSTOMER_SUPPORT_PHONE_TEL.slice(4)} className="inline-flex min-h-12 items-center gap-2 rounded-md bg-[#eee3c9] px-5 text-sm font-semibold text-[#264027]"><Phone className="h-4 w-4" /><span data-official-support-phone-text="true">{CUSTOMER_SUPPORT_PHONE_DISPLAY}</span></a><Link href="/order" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold">Request a bulk quote <ArrowUpRight className="h-4 w-4" /></Link></div></div>
         </div>
       </section>
 

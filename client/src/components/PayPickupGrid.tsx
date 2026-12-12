@@ -26,7 +26,7 @@ const BACKDROP_OVERRIDES: Record<number, string> = {
   1001: "/images/optimized/mikeys-worm-poop-bestfor.jpg",
   1000: "/images/optimized/simons-gold-bestfor.jpg",
   134: "/images/optimized/natures-blanket-bestfor.jpg",
-  3000: "/images/optimized/natures-blanket-premium-bestfor.jpg",
+  3000: "/images/community/mulch-applied-800.webp",
 };
 
 type ApiProduct = {

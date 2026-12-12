@@ -64,9 +64,9 @@ export function deliveryQuantity(items) {
   const item = items[0];
   const size = String(item.sizeOption || item.format || '').toLowerCase();
   const unit = String(item.unit || '').toLowerCase();
-  if (size.includes('pallet') || !/bulk|truckload|cubic yard|cu yd|^2-cy$/.test(size)) return null;
+  if (size.includes('pallet') || !/bulk|truckload|dump truck|cubic yard|cu yd|^2-cy$/.test(size)) return null;
   const quantity = Math.max(1, Number(item.quantity) || 1);
-  const packaged = size.includes('truckload');
+  const packaged = /truckload|dump truck/.test(size);
   const stated = packaged ? size.match(/([\d.]+)\s*(tons?|cu\s*yd|cubic\s*yards?)/) : null;
   if (packaged && !stated) return null;
   const tons = /ton/.test(packaged ? stated[2] : unit + ' ' + size);

@@ -56,7 +56,7 @@ export const MAIN_PRODUCTS: FeaturedProductSlot[] = [
     thumbnailImage: "/images/optimized/mikeys-worm-poop-bestfor.jpg",
     bagImage: "/images/bundles/mikeys-worm-poop-1cf-640.webp",
     altImages: [
-      { src: "/images/optimized/worm-castting-product-texture.jpg", label: "Texture" },
+      { src: "/images/operations/worm-facility-640.webp", label: "Our worm farm" },
       { src: "/images/optimized/mikeys-worm-poop-lifestyle.jpg", label: "In use" },
     ],
     blurb:
@@ -168,7 +168,7 @@ export const MULCH_PRODUCTS: FeaturedProductSlot[] = [
     productName: "Premium Dark Mulch",
     tagline: "Dark, dense, dressy.",
     heroImage: "/images/optimized/natures-blanket-premium-lifestyle.jpg",
-    thumbnailImage: "/images/optimized/natures-blanket-premium-bestfor.jpg",
+    thumbnailImage: "/images/community/mulch-applied-800.webp",
     bagImage: "/images/optimized/natures-blanket-bag-studio.jpg",
     textureImage: "/images/optimized/mulch-texture-hand.jpg",
     blurb:
