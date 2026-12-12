@@ -38,11 +38,12 @@ import { getBundleUsage } from "@shared/bundleUsage.js";
 import { loadDeliveryDraft, saveDeliveryDraft } from "@/lib/deliveryDraft";
 import "./BundleOffers.css";
 
-function BundleDelivery({ offer }: { offer: PromoBundle }) {
+function BundleDelivery({ offer, onTotal }: { offer: PromoBundle; onTotal: (total: string | null) => void }) {
   const [zip, setZip] = useState("");
   const [result, setResult] = useState("");
   const [retry, setRetry] = useState(0);
   useEffect(() => {
+    onTotal(null);
     if (zip.length !== 5) return;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
@@ -61,6 +62,7 @@ function BundleDelivery({ offer }: { offer: PromoBundle }) {
         if (!response.ok || !Number.isInteger(data.costCents) || data.truck !== "lift_gate") throw new Error();
         const cost = data.costCents / 100;
         const money = (n: number) => "$" + (Number.isInteger(n) ? n : n.toFixed(2));
+        onTotal(money(offer.salePrice + cost));
         setResult(money(cost) + " delivery · " + money(offer.salePrice + cost) + " total before tax");
         saveDeliveryDraft({ zip, roughAccess, semiAccess: draft?.zip === zip ? draft.semiAccess : true, quote: null });
         trackEvent("Bundle Delivery Estimated", { product_id: offer.productId, cost_dollars: cost });
@@ -69,9 +71,9 @@ function BundleDelivery({ offer }: { offer: PromoBundle }) {
       }
     }, 300);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [zip, retry, offer.productId, offer.salePrice, offer.format, offer.unit]);
+  }, [zip, retry, offer.productId, offer.salePrice, offer.format, offer.unit, onTotal]);
   return (
-    <form className="bo-zip" onSubmit={e => { e.preventDefault(); setResult(""); setRetry(n => n + 1); }}>
+    <form className="bo-zip" onSubmit={e => { e.preventDefault(); if (result.startsWith("No online")) { setResult(""); setRetry(n => n + 1); } }}>
       <label htmlFor="bundle-zip">Check delivery for one bundle</label>
       <div className="bo-zip-row">
         <input id="bundle-zip" inputMode="numeric" autoComplete="postal-code" placeholder="ZIP code" required pattern="[0-9]{5}" maxLength={5} value={zip}
@@ -304,6 +306,7 @@ function OffersIndex() {
 function OfferPage({ offer }: { offer: PromoBundle }) {
   const detail = getBundleDetails(offer.slug);
   const products = productsFor(offer);
+  const [deliveredTotal, setDeliveredTotal] = useState<string | null>(null);
   const addDeal = useAddDeal();
   const [justAdded, setJustAdded] = useState(false);
   const addedTimer = useRef<number>();
@@ -385,7 +388,7 @@ function OfferPage({ offer }: { offer: PromoBundle }) {
             <div className="bo-fulfillment-note">
               <p><strong>Phoenix pickup included</strong> · Tue–Sat</p>
               <p>8 am–1 pm or 2–4 pm</p>
-              <BundleDelivery key={offer.productId} offer={offer} />
+              <BundleDelivery offer={offer} onTotal={setDeliveredTotal} />
             </div>
             <button
               type="button"
@@ -530,8 +533,8 @@ function OfferPage({ offer }: { offer: PromoBundle }) {
       </div>
       <div className="bo-mobile-order">
         <div>
-          <strong>{fmtDealPrice(offer.salePrice)}</strong>
-          <span>{offer.title} · + tax</span>
+          <strong>{deliveredTotal ?? fmtDealPrice(offer.salePrice)}</strong>
+          <span>{deliveredTotal ? "With delivery · before tax" : offer.title + " · + tax"}</span>
         </div>
         <button type="button" className="bo-button" onClick={add}>
           <ShoppingBag size={18} aria-hidden="true" />
