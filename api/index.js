@@ -62,6 +62,7 @@ import { chargeOrderDiscounts, volumeStripeCouponParams } from '../shared/bagged
 import { applyBlackFridayPrices, blackFridayOrderNote, blackFridayQuote } from '../shared/blackFridayPromo.js';
 import { combinedCheckoutCouponParams, giftCardTenderNote, readGiftCardCodes } from '../shared/giftCardProgram.js';
 import { handleGiftCardHttp } from '../shared/giftCardHttp.js';
+import { previewStripeDecision } from '../shared/stripePreview.js';
 import {
   bindGiftCardSession,
   captureCheckoutGiftCards,
@@ -96,6 +97,27 @@ async function getSupabase() {
     supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
   }
   return supabase;
+}
+
+async function openStripe() {
+  const decision = previewStripeDecision();
+  if (!decision.ok) {
+    const error = new Error(decision.error);
+    error.status = 403;
+    error.code = 'preview_checkout_disabled';
+    throw error;
+  }
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) {
+    const error = new Error('Stripe is not configured');
+    error.status = 503;
+    throw error;
+  }
+  const Stripe = (await import('stripe')).default;
+  return new Stripe(key, {
+    httpClient: Stripe.createFetchHttpClient(),
+    maxNetworkRetries: 2,
+  });
 }
 
 async function getAnthropic() {
@@ -873,16 +895,8 @@ async function fulfillOswCheckoutOrder(orderId, session = null) {
 
   const schoolNote = readSchoolCheckoutNote(existing.notes);
   let stripeClient = null;
-  if (schoolNote && !schoolNote.redeemed && !schoolNote.released) {
-    if (!process.env.STRIPE_SECRET_KEY) {
-      const error = new Error('Stripe is not configured for the school payment.');
-      error.status = 503;
-      throw error;
-    }
-    const Stripe = (await import('stripe')).default;
-    stripeClient = new Stripe(process.env.STRIPE_SECRET_KEY, {
-      httpClient: Stripe.createFetchHttpClient(),
-    });
+    if (schoolNote && !schoolNote.redeemed && !schoolNote.released) {
+    stripeClient = await openStripe();
   }
   const settlement = await settleSchoolCheckout(db, existing, { session, stripe: stripeClient });
   if (settlement.stop) {
@@ -1453,7 +1467,12 @@ export default async function handler(req, res) {
     // Public site flags (developer mode banner on checkout, etc.)
     if (path === '/api/site-config' && req.method === 'GET') {
       const dev = await getDeveloperMode();
-      return res.json(dev.getDevSiteConfig());
+      const stripe = previewStripeDecision();
+      return res.json({
+        ...dev.getDevSiteConfig(),
+        checkoutEnabled: stripe.ok,
+        checkoutNotice: stripe.notice,
+      });
     }
 
     // Offer and email preview are date math. Serve them before the Supabase
@@ -6310,8 +6329,7 @@ ${pages}
       const depositAmount = Math.max(100, Math.round(order.total * depositPct / 100));
 
       try {
-        const Stripe = (await import('stripe')).default;
-        const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+        const stripe = await openStripe();
 
         // Create a price for the deposit
         const price = await stripe.prices.create({
@@ -6367,9 +6385,10 @@ ${pages}
 
     // POST /api/webhooks/stripe — handle Stripe webhook for deposit payments
     if (path === '/api/webhooks/stripe' && req.method === 'POST') {
+      const stripeGate = previewStripeDecision();
+      if (!stripeGate.ok) return res.status(403).json({ error: stripeGate.error, code: 'preview_checkout_disabled' });
       try {
-        const Stripe = (await import('stripe')).default;
-        const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+        const stripe = await openStripe();
         const sb = await getSupabase();
 
         // Verify webhook signature if secret is configured
@@ -6883,11 +6902,10 @@ ${pages}
     // header to be present (basic anti-spam guard). To enforce strict verification,
     // move this handler to its own function with `export const config = { api: { bodyParser: false } }`.
     if (path === '/api/checkout/webhook' && req.method === 'POST') {
+      const stripeGate = previewStripeDecision();
+      if (!stripeGate.ok) return res.status(403).json({ error: stripeGate.error, code: 'preview_checkout_disabled' });
       try {
-        const Stripe = (await import('stripe')).default;
-        const stripeClient = new Stripe(process.env.STRIPE_SECRET_KEY, {
-          httpClient: Stripe.createFetchHttpClient(),
-        });
+        const stripeClient = await openStripe();
 
         let event = req.body;
         const sig = req.headers['stripe-signature'];
@@ -6950,10 +6968,7 @@ ${pages}
           orderId,
           sessionId,
           retrieveSession: async (id) => {
-            const Stripe = (await import('stripe')).default;
-            const stripeClient = new Stripe(process.env.STRIPE_SECRET_KEY, {
-              httpClient: Stripe.createFetchHttpClient(),
-            });
+            const stripeClient = await openStripe();
             return stripeClient.checkout.sessions.retrieve(id);
           },
           fulfillOrder: fulfillOswCheckoutOrder,
@@ -7497,18 +7512,20 @@ ${pages}
         // Stripe path. Use fetch-based HTTP client — the default Node http
         // transport occasionally fails with "connection retried" inside Vercel
         // serverless functions; fetch is the supported workaround.
-        const Stripe = (await import('stripe')).default;
-        const stripeKey = process.env.STRIPE_SECRET_KEY;
-        if (!stripeKey) {
+        let stripeClientReady;
+        try {
+          stripeClientReady = await openStripe();
+        } catch (stripeError) {
           if (giftCardHeldOrderId && !giftCardCaptured) {
             await releaseCheckoutGiftCards(db, { orderId: giftCardHeldOrderId }).catch(() => {});
           }
-          return res.status(500).json({ error: 'Stripe is not configured on the server' });
+          const status = stripeError.status || 503;
+          return res.status(status).json({
+            error: stripeError.message || 'Stripe is not configured on the server',
+            code: stripeError.code || undefined,
+          });
         }
-        stripeClient = new Stripe(stripeKey, {
-          httpClient: Stripe.createFetchHttpClient(),
-          maxNetworkRetries: 2,
-        });
+        stripeClient = stripeClientReady;
 
         const origin =
           (req.headers.origin) ||
@@ -7700,6 +7717,9 @@ ${pages}
           } catch (monitorError) {
             console.error('[checkout monitor] could not record create-session failure:', monitorError?.message || monitorError);
           }
+        }
+        if (err?.code === 'preview_checkout_disabled') {
+          return res.status(403).json({ error: err.message, code: err.code });
         }
         return res.status(500).json({ error: err.message || 'Failed to create checkout session' });
       }

@@ -18,6 +18,8 @@
  * It cannot change what production charges.
  */
 
+import { GIFT_CARD_OG_PATH, giftCardCreativeUrl } from './giftCardCreatives.js';
+
 export const GIFT_CARD_MIN_CENTS = 2500;
 export const GIFT_CARD_CAP_CENTS = 250000;
 export const GIFT_CARD_QUICK_PICKS_CENTS = Object.freeze([10000, 25000, 50000, 100000, 250000]);
@@ -221,8 +223,44 @@ export function resolveBoothSale({ now = new Date(), previewKey = null, env = de
 
 export function moneyLabel(cents) {
   const amount = Math.round(Number(cents) || 0) / 100;
-  if (Number.isInteger(amount)) return `$${amount}`;
-  return formatUsd(cents);
+  const whole = Number.isInteger(amount);
+  return amount.toLocaleString('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2,
+  });
+}
+
+/** The badge, the price line, and the summary use one result so they cannot disagree. */
+export function giftCardPricePresentation({
+  faceCents = 0,
+  promoActive = false,
+  salesOpen = false,
+  amountReady = false,
+} = {}) {
+  const face = Math.round(Number(faceCents) || 0);
+  const ready = Boolean(amountReady) && Number.isInteger(face) && face % 100 === 0 && face > 0;
+  const open = Boolean(salesOpen);
+  const promo = open && Boolean(promoActive);
+  const payCents = ready ? (promo ? (face * 4) / 5 : face) : 0;
+  const saveCents = ready && promo ? face - payCents : 0;
+  const launchPayCents = ready ? (face * 4) / 5 : 0;
+  const launchSaveCents = ready ? face - launchPayCents : 0;
+  let line = 'Enter a whole-dollar amount from $25 to $2,500.';
+  if (!open) line = 'Opens Dec 15, 20% off at launch.';
+  else if (ready) line = `You pay ${moneyLabel(payCents)} for a ${moneyLabel(face)} card.`;
+  return {
+    showBadge: promo,
+    savingsLabel: promo ? '20% off' : null,
+    line,
+    payCents,
+    saveCents,
+    launchPayCents,
+    launchSaveCents,
+    displayPayCents: !open ? launchPayCents : payCents,
+    displaySaveCents: !open ? launchSaveCents : saveCents,
+  };
 }
 
 export function formatUsd(cents) {
@@ -237,10 +275,10 @@ export function giftCardCopy(phase) {
     return {
       eyebrow: 'Opens December 15',
       headline: 'A gift that grows.',
-      offerTitle: 'Load any amount from $25 to $2,500',
-      savingsLabel: '20% off',
-      endsLabel: 'Offer ends January 15',
-      lede: `Choose a whole-dollar amount. During the offer you pay 80% — load $1,000, pay ${samplePay}. Cards go on sale December 15.`,
+      offerTitle: 'Gift card',
+      savingsLabel: null,
+      endsLabel: null,
+      lede: 'A gift card for the ones you love. Opens December 15, with 20% off at launch. Choose any whole-dollar amount from $25 to $2,500.',
       button: 'Available December 15',
       banner: null,
     };
@@ -252,7 +290,7 @@ export function giftCardCopy(phase) {
       offerTitle: 'Pay 80% of any amount you load',
       savingsLabel: '20% off',
       endsLabel: 'Offer ends January 15',
-      lede: `A Soil Seed & Water gift card for the ones who love to grow. Load $1,000, pay ${samplePay}. That's 20% off. Choose any whole-dollar amount from $25 to $2,500.`,
+      lede: `A gift card for the ones you love. Load $1,000, pay ${samplePay}. Any whole-dollar amount from $25 to $2,500.`,
       button: 'Buy gift card',
       banner: {
         title: 'Holiday gift cards',
@@ -328,7 +366,7 @@ export function buildGiftCardOfferPayload(view) {
     eyebrow: displayCopy.eyebrow,
     headline: displayCopy.headline,
     offerTitle: priceCopy.offerTitle,
-    savingsLabel: priceCopy.savingsLabel,
+    savingsLabel: view.pricing.promoActive && view.pricing.salesOpen ? '20% off' : null,
     endsLabel: priceCopy.endsLabel,
     lede: view.pricingFollowsPreview || !view.previewActive ? displayCopy.lede : priceCopy.lede,
     buttonLabel: view.pricing.salesOpen ? priceCopy.button : 'Available December 15',
@@ -343,7 +381,7 @@ export function buildGiftCardOfferPayload(view) {
     phoneDisplay: GIFT_CARD_PUBLIC_PHONE_DISPLAY,
     phoneTel: GIFT_CARD_PUBLIC_PHONE_TEL,
     yard: GIFT_CARD_YARD,
-    ogImage: `${GIFT_CARD_SITE}/images/gift-card/og-${ogSlug(view.display.theme)}.png`,
+    ogImage: `${GIFT_CARD_SITE}${GIFT_CARD_OG_PATH}`,
   };
 }
 
@@ -353,14 +391,6 @@ function labelForTheme(theme) {
   if (theme === 'new_year') return 'New Year';
   if (theme === 'show') return 'Show weekend';
   return 'after-sale';
-}
-
-function ogSlug(theme) {
-  if (theme === 'new_year') return 'new-year';
-  if (theme === 'show') return 'show';
-  if (theme === 'evergreen') return 'evergreen';
-  if (theme === 'prelaunch') return 'prelaunch';
-  return 'christmas';
 }
 
 export function normalizeEmail(value) {
@@ -685,8 +715,10 @@ export function buildGiftCardRecipientEmail({
   faceValueCents = 10000,
   qrDataUrl = '',
   preview = false,
+  assetOrigin = GIFT_CARD_SITE,
 }) {
   const palette = THEME_EMAIL[theme] || THEME_EMAIL.evergreen;
+  const cardArt = `<img src="${escapeHtml(giftCardCreativeUrl(theme, assetOrigin))}" width="560" alt="Soil Seed and Water gift card. A gift that grows." style="display:block;width:100%;max-width:560px;height:auto;border:0;" />`;
   const codeBlocks = (codes || []).map((code) => (
     `<p style="margin:14px 0 0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:28px;letter-spacing:2px;font-weight:700;color:${palette.ink};">${escapeHtml(formatGiftCardCode(code) || code)}</p>`
   )).join('');
@@ -706,7 +738,8 @@ export function buildGiftCardRecipientEmail({
     preview,
     title: 'A gift that grows.',
     body: `
-      <p style="margin:0 0 8px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:${palette.band};font-weight:700;">${escapeHtml(palette.kicker)}</p>
+      ${cardArt}
+      <p style="margin:16px 0 8px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:${palette.band};font-weight:700;">${escapeHtml(palette.kicker)}</p>
       <h1 style="margin:0;font-size:32px;line-height:1.15;color:${palette.ink};">A gift that grows.</h1>
       <p style="margin:14px 0 0;font-size:16px;line-height:1.55;color:${palette.ink};">${escapeHtml(senderName || 'Someone')} sent you a ${escapeHtml(formatUsd(faceValueCents))} Soil Seed &amp; Water gift card.</p>
       ${note}
@@ -732,8 +765,10 @@ export function buildGiftCardReceiptEmail({
   reference,
   preview = false,
   overLimit = false,
+  assetOrigin = GIFT_CARD_SITE,
 }) {
   const palette = THEME_EMAIL[theme] || THEME_EMAIL.evergreen;
+  const cardArt = `<img src="${escapeHtml(giftCardCreativeUrl(theme, assetOrigin))}" width="560" alt="Soil Seed and Water gift card. A gift that grows." style="display:block;width:100%;max-width:560px;height:auto;border:0;" />`;
   const who = recipientType === 'friend' ? escapeHtml(recipientEmail) : 'you';
   const codeBlock = recipientType === 'self' && codes?.length
     ? `<p style="margin:12px 0 0;font-size:14px;line-height:1.5;">Your code: ${codes.map((code) => escapeHtml(formatGiftCardCode(code) || code)).join(', ')}</p>`
@@ -746,7 +781,8 @@ export function buildGiftCardReceiptEmail({
     preview,
     title: 'Gift card receipt',
     body: `
-      <h1 style="margin:0;font-size:28px;line-height:1.2;color:${palette.ink};">Your gift card receipt</h1>
+      ${cardArt}
+      <h1 style="margin:16px 0 0;font-size:28px;line-height:1.2;color:${palette.ink};">Your gift card receipt</h1>
       <p style="margin:12px 0 0;font-size:16px;line-height:1.55;color:${palette.ink};">${escapeHtml(buyerName || 'Hello')}, we received ${escapeHtml(formatUsd(totalPaidCents))} for ${quantity} digital gift card${quantity === 1 ? '' : 's'}.</p>
       <p style="margin:12px 0 0;font-size:16px;line-height:1.55;color:${palette.ink};">Sent to ${who}. Reference ${escapeHtml(reference || '')}.</p>
       ${codeBlock}

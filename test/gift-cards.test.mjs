@@ -21,8 +21,11 @@ import {
   resolveBoothSale,
   resolveGiftCardPhase,
   resolveGiftCardView,
+  giftCardPricePresentation,
   validateGiftCardPurchase,
 } from '../shared/giftCardProgram.js';
+import { giftCardArtId } from '../shared/giftCardCreatives.js';
+import { PREVIEW_CHECKOUT_DISABLED, previewStripeDecision } from '../shared/stripePreview.js';
 
 const at = (iso) => new Date(iso);
 const promo = resolveGiftCardPhase(at('2026-12-20T12:00:00-07:00'));
@@ -243,6 +246,64 @@ test('public copy never offers the staff downsell', () => {
     reference: 'ref',
   });
   assert.equal(receipt.html.includes('123-456-789'), false);
+  assert.match(email.html, /card-christmas-1280\.webp/);
+  assert.equal(email.html.includes('plantpal'), false);
+});
+
+test('price line and badge agree for every phase', () => {
+  const pre = buildGiftCardOfferPayload(resolveGiftCardView({
+    now: at('2026-12-14T12:00:00-07:00'),
+    env: { VERCEL_ENV: 'production' },
+  }));
+  assert.equal(pre.savingsLabel, null);
+  assert.equal(pre.salesOpen, false);
+  assert.equal(JSON.stringify(pre).includes('U LOVE'), false);
+  const closed = giftCardPricePresentation({ faceCents: 10000, promoActive: false, salesOpen: false, amountReady: true });
+  assert.equal(closed.showBadge, false);
+  assert.equal(closed.line, 'Opens Dec 15, 20% off at launch.');
+  assert.equal(closed.displayPayCents, 8000);
+  assert.equal(closed.displaySaveCents, 2000);
+  const promo = giftCardPricePresentation({ faceCents: 10000, promoActive: true, salesOpen: true, amountReady: true });
+  assert.equal(promo.showBadge, true);
+  assert.equal(promo.savingsLabel, '20% off');
+  assert.equal(promo.line, 'You pay $80 for a $100 card.');
+  assert.equal(promo.displaySaveCents, 2000);
+  const full = giftCardPricePresentation({ faceCents: 10000, promoActive: false, salesOpen: true, amountReady: true });
+  assert.equal(full.showBadge, false);
+  assert.equal(full.line, 'You pay $100 for a $100 card.');
+  assert.equal(full.displaySaveCents, 0);
+  const xmas = buildGiftCardOfferPayload(resolveGiftCardView({
+    now: at('2026-12-20T12:00:00-07:00'),
+    env: { VERCEL_ENV: 'production' },
+  }));
+  assert.equal(xmas.savingsLabel, '20% off');
+  assert.equal(xmas.promoActive, true);
+});
+
+test('card art and preview Stripe stay on the safe files and keys', () => {
+  assert.equal(giftCardArtId('christmas'), 'christmas');
+  assert.equal(giftCardArtId('new_year'), 'neutral');
+  assert.equal(giftCardArtId('show'), 'neutral');
+  assert.equal(giftCardArtId('evergreen'), 'neutral');
+  assert.equal(giftCardArtId('prelaunch'), 'neutral');
+  const year = buildGiftCardRecipientEmail({ theme: 'new_year', codes: ['123456789'], faceValueCents: 2500 });
+  assert.match(year.html, /card-neutral-1280\.webp/);
+  assert.equal(year.html.includes('plantpal'), false);
+  const offer = buildGiftCardOfferPayload(resolveGiftCardView({
+    now: at('2026-12-20T12:00:00-07:00'),
+    env: { VERCEL_ENV: 'production' },
+  }));
+  assert.match(offer.ogImage, /\/images\/gift-card\/og-share\.webp$/);
+  assert.equal(previewStripeDecision({ VERCEL_ENV: 'preview', STRIPE_SECRET_KEY: 'sk_live_example' }).ok, false);
+  assert.equal(previewStripeDecision({ VERCEL_ENV: 'preview', STRIPE_SECRET_KEY: 'sk_live_example' }).error, PREVIEW_CHECKOUT_DISABLED);
+  assert.equal(previewStripeDecision({ VERCEL_ENV: 'preview', STRIPE_SECRET_KEY: 'sk_test_example' }).mode, 'test');
+  assert.equal(previewStripeDecision({ VERCEL_ENV: 'preview' }).ok, false);
+  assert.equal(previewStripeDecision({ VERCEL_ENV: 'production', STRIPE_SECRET_KEY: 'sk_live_example' }).ok, true);
+  const api = readFileSync(new URL('../api/index.js', import.meta.url), 'utf8');
+  assert.equal(api.includes('new Stripe(process.env.STRIPE_SECRET_KEY'), false);
+  const creatives = readFileSync(new URL('../shared/giftCardCreatives.js', import.meta.url), 'utf8');
+  assert.equal(creatives.includes('plantpal'), false);
+  assert.equal(creatives.includes('$100'), false);
 });
 
 test('buyer cap counts loaded face value across cards', () => {

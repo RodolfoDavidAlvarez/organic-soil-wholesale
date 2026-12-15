@@ -3,6 +3,7 @@ import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
 import { Resend } from 'resend';
 import { guardResend, resolveSswFrom } from '../shared/sswEmailFrom.js';
+import { previewStripeDecision } from '../shared/stripePreview.js';
 
 export const config = { api: { bodyParser: false } };
 
@@ -55,6 +56,9 @@ export default async function handler(req, res) {
   const startedAt = Date.now();
   const requestId = req.headers['x-vercel-id'] || crypto.randomUUID();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+
+  const stripeGate = previewStripeDecision();
+  if (!stripeGate.ok) return res.status(403).json({ error: stripeGate.error, code: 'preview_checkout_disabled' });
 
   const stripeKey = process.env.STRIPE_SECRET_KEY;
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;

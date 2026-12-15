@@ -376,6 +376,10 @@ const Checkout: React.FC = () => {
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data?.developerMode && data?.label) setDevModeLabel(data.label);
+        if (data) {
+          setCheckoutNotice(data.checkoutNotice || null);
+          setCheckoutEnabled(data.checkoutEnabled !== false);
+        }
       })
       .catch(() => {});
   }, []);
@@ -400,6 +404,8 @@ const Checkout: React.FC = () => {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
+  const [checkoutEnabled, setCheckoutEnabled] = useState(true);
 
   useEffect(() => {
     if (hasWalkingFloorDelivery && fulfillment !== "delivery") {
@@ -924,7 +930,7 @@ const Checkout: React.FC = () => {
 
   // Delivery selected but no quote yet → gate the pay button.
   const deliveryQuoteMissing = fulfillment === "delivery" && !deliveryQuote;
-  const payDisabled = submitting || deliveryQuoteMissing;
+  const payDisabled = submitting || deliveryQuoteMissing || !checkoutEnabled;
 
   if (payItems.length === 0) {
     return (
@@ -2078,6 +2084,11 @@ const Checkout: React.FC = () => {
             </Card>
             )}
 
+            {checkoutNotice && (
+              <div role="status" className="rounded-lg border border-[#e0c36a] bg-[#fff4cc] p-3 text-sm font-medium text-[#5c4810]">
+                {checkoutNotice}
+              </div>
+            )}
             {error && (
               <div role="alert" className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm font-medium text-red-700">
                 {error}

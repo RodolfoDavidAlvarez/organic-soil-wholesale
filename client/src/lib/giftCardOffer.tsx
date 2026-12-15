@@ -26,6 +26,8 @@ export type GiftCardOffer = {
   previewKey: string | null;
   pricingFollowsPreview: boolean;
   pricingNote: string | null;
+  checkoutEnabled?: boolean;
+  checkoutNotice?: string | null;
   reps: { slug: string; name: string }[];
   phoneDisplay: string;
   phoneTel: string;

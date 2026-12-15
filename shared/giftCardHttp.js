@@ -4,10 +4,12 @@
  */
 
 import { createHash } from 'node:crypto';
+import { previewStripeDecision } from './stripePreview.js';
 import jwt from 'jsonwebtoken';
 import {
   GIFT_CARD_REPS,
   buildGiftCardOfferPayload,
+  publicSiteOrigin,
   buildGiftCardReceiptEmail,
   buildGiftCardRecipientEmail,
   normalizeRepSlug,
@@ -147,6 +149,13 @@ async function readStaff(req, db) {
   return readPortalStaff(req, db);
 }
 
+function requestAssetOrigin(req) {
+  const forwardedHost = String(req.headers?.['x-forwarded-host'] || '').split(',')[0].trim();
+  const host = forwardedHost || req.headers?.host;
+  const proto = String(req.headers?.['x-forwarded-proto'] || 'https').split(',')[0].trim();
+  return publicSiteOrigin(host ? `${proto}://${host}` : '');
+}
+
 function previewKey(req, url) {
   return readPreviewKeyFromRequest(url, req.headers.cookie) || readPreviewKeyFromRequest(url, null);
 }
@@ -165,7 +174,12 @@ export async function handleGiftCardHttp({ req, res, path, url, db }) {
         env: process.env,
         isAdmin,
       });
-      return json(res, 200, buildGiftCardOfferPayload(view));
+      const stripe = previewStripeDecision();
+      return json(res, 200, {
+        ...buildGiftCardOfferPayload(view),
+        checkoutEnabled: stripe.ok,
+        checkoutNotice: stripe.notice,
+      });
     }
 
     if (path === '/api/gift-cards/email-preview' && req.method === 'GET') {
@@ -186,6 +200,7 @@ export async function handleGiftCardHttp({ req, res, path, url, db }) {
         codes: ['111111111'],
         faceValueCents: 100000,
         preview: true,
+        assetOrigin: requestAssetOrigin(req),
       });
       const receipt = buildGiftCardReceiptEmail({
         theme,
@@ -196,6 +211,7 @@ export async function handleGiftCardHttp({ req, res, path, url, db }) {
         recipientType: 'friend',
         reference: 'preview',
         preview: true,
+        assetOrigin: requestAssetOrigin(req),
       });
       return json(res, 200, {
         theme,
@@ -258,7 +274,14 @@ export async function handleGiftCardHttp({ req, res, path, url, db }) {
       if (!sale.ok) return json(res, sale.status || 403, { error: sale.error });
       const view = resolveGiftCardView({ previewKey: 'show', env: process.env, isAdmin: true });
       const payload = buildGiftCardOfferPayload({ ...view, pricing: sale.phase, display: sale.phase });
-      return json(res, 200, { ...payload, promoActive: sale.phase.promoActive, staff: { email: staff.email, repSlug: staff.repSlug } });
+      const stripe = previewStripeDecision();
+      return json(res, 200, {
+        ...payload,
+        promoActive: sale.phase.promoActive,
+        checkoutEnabled: stripe.ok,
+        checkoutNotice: stripe.notice,
+        staff: { email: staff.email, repSlug: staff.repSlug },
+      });
     }
 
     if ((path === '/api/gift-cards/staff/lookup' && req.method === 'POST') || (path === '/api/gift-cards/lookup' && req.method === 'GET')) {

@@ -5,7 +5,14 @@ import GiftCardArt from "@/components/gift-card/GiftCardArt";
 import type { GiftCardOffer } from "@/lib/giftCardOffer";
 
 function dollars(cents: number) {
-  return (Math.round(cents) / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+  const amount = Math.round(cents) / 100;
+  const whole = Number.isInteger(amount);
+  return amount.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2,
+  });
 }
 
 export default function GiftCardBooth() {
@@ -56,7 +63,7 @@ export default function GiftCardBooth() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!amountReady) return;
+    if (!amountReady || offer?.checkoutEnabled === false) return;
     setSubmitting(true);
     setError("");
     try {
@@ -108,7 +115,8 @@ export default function GiftCardBooth() {
         <>
           <p className="mt-3 text-[#3d4a41]">{offer.lede}</p>
           {staffEmail && <p className="mt-2 text-sm">This sale is attributed to {staffEmail}.</p>}
-          <div className="mt-5"><GiftCardArt theme="show" faceLabel={amountReady ? dollars(faceCents) : "Your amount"} /></div>
+          <div className="mt-5"><GiftCardArt theme="show" /></div>
+          {offer.checkoutNotice && <p className="mt-4 rounded-2xl bg-[#f6f1e7] p-4 text-sm" role="status">{offer.checkoutNotice}</p>}
           <form className="mt-6 space-y-3" onSubmit={submit}>
             <div className="flex flex-wrap gap-2">
               {(offer.quickPicksCents || []).map((cents) => (
@@ -135,7 +143,7 @@ export default function GiftCardBooth() {
               </>
             )}
             {error && <p role="alert" className="text-sm text-[#6f2430]">{error}</p>}
-            <button type="submit" disabled={!amountReady || submitting || !offer.salesOpen} className="flex h-12 w-full items-center justify-center rounded-full bg-[#183a23] font-bold text-white disabled:opacity-50">
+            <button type="submit" disabled={!amountReady || submitting || !offer.salesOpen || offer.checkoutEnabled === false} className="flex h-12 w-full items-center justify-center rounded-full bg-[#183a23] font-bold text-white disabled:opacity-50">
               {submitting ? "Opening checkout…" : offer.salesOpen ? `Charge ${amountReady ? dollars(payCents) : ""}` : "Booth price is closed"}
             </button>
           </form>

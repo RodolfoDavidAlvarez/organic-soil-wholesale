@@ -57,7 +57,7 @@ export default function GiftCardPreviewToggle() {
 
   return (
     <>
-      <div className="fixed right-3 z-40 flex w-[min(100%-1.5rem,18rem)] flex-col items-end gap-2" style={{ top: "calc(var(--app-header-height, 6.5rem) + 0.75rem)" }}>
+      <div className="fixed right-3 z-40 flex w-[min(100%-1.5rem,18rem)] flex-col items-end gap-2" style={{ top: "var(--app-header-height, 6.5rem)" }}>
         <button
           type="button"
           className="inline-flex h-11 items-center rounded-full bg-[#183a23] px-4 text-sm font-semibold text-white shadow-lg"

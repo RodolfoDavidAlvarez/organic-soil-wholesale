@@ -5,6 +5,7 @@
  */
 
 import { createHash } from 'node:crypto';
+import { previewStripeDecision } from './stripePreview.js';
 import {
   GIFT_CARD_CAP_CENTS,
   allocateGiftCardTender,
@@ -162,13 +163,12 @@ export function orderNeedsGiftCardCapture(order, session) {
 }
 
 function assertStripeKeyAllowed() {
-  const key = process.env.STRIPE_SECRET_KEY || '';
-  const vercel = String(process.env.VERCEL_ENV || '').toLowerCase();
-  if (vercel && vercel !== 'production' && key.startsWith('sk_live_')) {
-    const error = new Error('This preview uses a live Stripe key. Switch it to a test key before selling a gift card.');
-    error.status = 503;
-    throw error;
-  }
+  const decision = previewStripeDecision();
+  if (decision.ok) return;
+  const error = new Error(decision.error);
+  error.status = 403;
+  error.code = 'preview_checkout_disabled';
+  throw error;
 }
 
 export function shouldSendGiftCardEmail(env = process.env) {
@@ -218,6 +218,8 @@ function paymentIntentId(session) {
 }
 
 export async function createGiftCardCheckout({ db, body, origin, previewKey, env, isAdmin, staff = null }) {
+  const stripeGate = previewStripeDecision();
+  if (!stripeGate.ok) return { ok: false, status: 403, error: stripeGate.error };
   const booth = body?.staffBooth === true;
   if (booth && !staff) return { ok: false, status: 401, error: 'Staff sign-in is required for the booth price.' };
   let phase;
@@ -259,7 +261,7 @@ export async function createGiftCardCheckout({ db, body, origin, previewKey, env
     paid = await paidFaceCents(db, purchase.buyerEmail, null, stripeCustomer);
   } catch (error) {
     if (error.unavailable) return { ok: false, status: 503, error: UNAVAILABLE };
-    if (error.status === 503) return { ok: false, status: 503, error: error.message };
+    if (error.status === 403 || error.status === 503) return { ok: false, status: error.status, error: error.message };
     throw error;
   }
   const cap = purchaseCapDecision({ paidFaceCents: paid, faceValueCents: purchase.faceValueCents });
