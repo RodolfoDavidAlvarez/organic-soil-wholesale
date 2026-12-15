@@ -381,6 +381,9 @@ test('offer payload and checkout wiring stay on the public store', () => {
   assert.match(checkout, /metadata\?\.type === 'gift_card'/);
   assert.match(checkout, /gift_card_purchase_id/);
   assert.equal(checkout.includes("metadata: {\n          type: 'gift_card'"), false);
+  const publicRead = checkout.indexOf('giftCardPublicRead');
+  const databaseClient = checkout.indexOf('const db = await getSupabase();', publicRead);
+  assert.ok(publicRead > 0 && databaseClient > publicRead);
 
   const garden = readFileSync(new URL('../api/garden-offer.js', import.meta.url), 'utf8');
   assert.equal(garden.includes('giftCard'), false);

@@ -1456,6 +1456,17 @@ export default async function handler(req, res) {
       return res.json(dev.getDevSiteConfig());
     }
 
+    // Offer and email preview are date math. Serve them before the Supabase
+    // client so a preview deployment can theme without production database env.
+    const giftCardPublicRead =
+      (path === '/api/gift-cards/offer' || path === '/api/gift-cards/email-preview') &&
+      req.method === 'GET' &&
+      !req.headers.authorization;
+    if (giftCardPublicRead) {
+      const handled = await handleGiftCardHttp({ req, res, path, url, db: null });
+      if (handled) return;
+    }
+
     const db = await getSupabase();
 
     if (path.startsWith('/api/gift-cards') || path.startsWith('/api/admin/gift-cards')) {
