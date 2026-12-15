@@ -60,6 +60,18 @@ import {
 } from '../shared/checkoutDiscount.js';
 import { chargeOrderDiscounts, volumeStripeCouponParams } from '../shared/baggedVolumeDiscount.js';
 import { applyBlackFridayPrices, blackFridayOrderNote, blackFridayQuote } from '../shared/blackFridayPromo.js';
+import { combinedCheckoutCouponParams, giftCardTenderNote, readGiftCardCodes } from '../shared/giftCardProgram.js';
+import { handleGiftCardHttp } from '../shared/giftCardHttp.js';
+import { previewStripeDecision } from '../shared/stripePreview.js';
+import {
+  bindGiftCardSession,
+  captureCheckoutGiftCards,
+  fulfillGiftCardPurchase,
+  holdQuotedGiftCards,
+  orderNeedsGiftCardCapture,
+  quoteCheckoutGiftCards,
+  releaseCheckoutGiftCards,
+} from '../shared/giftCardService.js';
 import { schoolPaymentIntentId, settleSchoolCheckout } from '../shared/schoolRedeem.js';
 import { CheckoutConfirmationError, confirmPaidCheckout } from '../shared/checkoutConfirmation.js';
 import { resolvePickupProductName } from '../shared/pickupProductName.js';
@@ -85,6 +97,27 @@ async function getSupabase() {
     supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
   }
   return supabase;
+}
+
+async function openStripe() {
+  const decision = previewStripeDecision();
+  if (!decision.ok) {
+    const error = new Error(decision.error);
+    error.status = 403;
+    error.code = 'preview_checkout_disabled';
+    throw error;
+  }
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) {
+    const error = new Error('Stripe is not configured');
+    error.status = 503;
+    throw error;
+  }
+  const Stripe = (await import('stripe')).default;
+  return new Stripe(key, {
+    httpClient: Stripe.createFetchHttpClient(),
+    maxNetworkRetries: 2,
+  });
 }
 
 async function getAnthropic() {
@@ -862,16 +895,8 @@ async function fulfillOswCheckoutOrder(orderId, session = null) {
 
   const schoolNote = readSchoolCheckoutNote(existing.notes);
   let stripeClient = null;
-  if (schoolNote && !schoolNote.redeemed && !schoolNote.released) {
-    if (!process.env.STRIPE_SECRET_KEY) {
-      const error = new Error('Stripe is not configured for the school payment.');
-      error.status = 503;
-      throw error;
-    }
-    const Stripe = (await import('stripe')).default;
-    stripeClient = new Stripe(process.env.STRIPE_SECRET_KEY, {
-      httpClient: Stripe.createFetchHttpClient(),
-    });
+    if (schoolNote && !schoolNote.redeemed && !schoolNote.released) {
+    stripeClient = await openStripe();
   }
   const settlement = await settleSchoolCheckout(db, existing, { session, stripe: stripeClient });
   if (settlement.stop) {
@@ -886,6 +911,14 @@ async function fulfillOswCheckoutOrder(orderId, session = null) {
     const error = new Error('School payment was not captured.');
     error.status = 503;
     throw error;
+  }
+  if (orderNeedsGiftCardCapture(existing, session)) {
+    const captured = await captureCheckoutGiftCards(db, { sessionId: session?.id || null, orderId });
+    if (!captured.ok) {
+      const error = new Error(captured.error || 'Gift card capture failed');
+      error.status = 503;
+      throw error;
+    }
   }
 
   const { data: paymentRow } = await db.from('orders').select('payment_status').eq('id', orderId).single();
@@ -1434,10 +1467,31 @@ export default async function handler(req, res) {
     // Public site flags (developer mode banner on checkout, etc.)
     if (path === '/api/site-config' && req.method === 'GET') {
       const dev = await getDeveloperMode();
-      return res.json(dev.getDevSiteConfig());
+      const stripe = previewStripeDecision();
+      return res.json({
+        ...dev.getDevSiteConfig(),
+        checkoutEnabled: stripe.ok,
+        checkoutNotice: stripe.notice,
+      });
+    }
+
+    // Offer and email preview are date math. Serve them before the Supabase
+    // client so a preview deployment can theme without production database env.
+    const giftCardPublicRead =
+      (path === '/api/gift-cards/offer' || path === '/api/gift-cards/email-preview') &&
+      req.method === 'GET' &&
+      !req.headers.authorization;
+    if (giftCardPublicRead) {
+      const handled = await handleGiftCardHttp({ req, res, path, url, db: null });
+      if (handled) return;
     }
 
     const db = await getSupabase();
+
+    if (path.startsWith('/api/gift-cards') || path.startsWith('/api/admin/gift-cards')) {
+      const handled = await handleGiftCardHttp({ req, res, path, url, db });
+      if (handled) return;
+    }
 
     if (path === '/api/job-applications/upload-url' && req.method === 'POST') {
       try {
@@ -1558,6 +1612,13 @@ export default async function handler(req, res) {
       if (!event?.id || !event?.type) return res.status(400).json({ error: 'Invalid event' });
 
       if (event.type === 'checkout.session.completed') {
+        if (session?.metadata?.type === 'gift_card') {
+          const fulfilled = await fulfillGiftCardPurchase(db, session);
+          if (!fulfilled.ok && !fulfilled.pending) {
+            return res.status(500).json({ error: 'Gift card fulfillment failed' });
+          }
+          return res.json({ processed: true, eventId: event.id });
+        }
         const orderId = parseInt(String(session?.metadata?.order_id || ''), 10);
         if (orderId && session?.metadata?.type === 'deposit') {
           await fulfillStripeDeposit(db, orderId, session);
@@ -1575,6 +1636,18 @@ export default async function handler(req, res) {
           }
         }
       } else if (event.type === 'checkout.session.expired') {
+        if (session?.metadata?.gift_card_hold === '1') {
+          await releaseCheckoutGiftCards(db, {
+            sessionId: session.id,
+            orderId: Number(session.metadata.order_id) || null,
+          });
+        }
+        if (session?.metadata?.type === 'gift_card' && session.metadata.gift_card_purchase_id) {
+          await db.from('gift_card_purchases')
+            .update({ status: 'failed' })
+            .eq('id', session.metadata.gift_card_purchase_id)
+            .eq('status', 'pending');
+        }
         const monitorId = session?.metadata?.checkout_monitor_id;
         if (isCheckoutMonitorSessionId(monitorId)) {
           const monitor = await safeRecordCheckoutEvent(db, {
@@ -6256,8 +6329,7 @@ ${pages}
       const depositAmount = Math.max(100, Math.round(order.total * depositPct / 100));
 
       try {
-        const Stripe = (await import('stripe')).default;
-        const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+        const stripe = await openStripe();
 
         // Create a price for the deposit
         const price = await stripe.prices.create({
@@ -6313,9 +6385,10 @@ ${pages}
 
     // POST /api/webhooks/stripe — handle Stripe webhook for deposit payments
     if (path === '/api/webhooks/stripe' && req.method === 'POST') {
+      const stripeGate = previewStripeDecision();
+      if (!stripeGate.ok) return res.status(403).json({ error: stripeGate.error, code: 'preview_checkout_disabled' });
       try {
-        const Stripe = (await import('stripe')).default;
-        const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+        const stripe = await openStripe();
         const sb = await getSupabase();
 
         // Verify webhook signature if secret is configured
@@ -6829,11 +6902,10 @@ ${pages}
     // header to be present (basic anti-spam guard). To enforce strict verification,
     // move this handler to its own function with `export const config = { api: { bodyParser: false } }`.
     if (path === '/api/checkout/webhook' && req.method === 'POST') {
+      const stripeGate = previewStripeDecision();
+      if (!stripeGate.ok) return res.status(403).json({ error: stripeGate.error, code: 'preview_checkout_disabled' });
       try {
-        const Stripe = (await import('stripe')).default;
-        const stripeClient = new Stripe(process.env.STRIPE_SECRET_KEY, {
-          httpClient: Stripe.createFetchHttpClient(),
-        });
+        const stripeClient = await openStripe();
 
         let event = req.body;
         const sig = req.headers['stripe-signature'];
@@ -6896,10 +6968,7 @@ ${pages}
           orderId,
           sessionId,
           retrieveSession: async (id) => {
-            const Stripe = (await import('stripe')).default;
-            const stripeClient = new Stripe(process.env.STRIPE_SECRET_KEY, {
-              httpClient: Stripe.createFetchHttpClient(),
-            });
+            const stripeClient = await openStripe();
             return stripeClient.checkout.sessions.retrieve(id);
           },
           fulfillOrder: fulfillOswCheckoutOrder,
@@ -6971,8 +7040,11 @@ ${pages}
       const monitorSessionId = req.body?.monitorSessionId;
       let schoolCoupon = null;
       let volumeCoupon = null;
+      let giftCardCoupon = null;
       let schoolSession = null;
       let stripeClient = null;
+      let giftCardHeldOrderId = null;
+      let giftCardCaptured = false;
       try {
         const {
           items: rawItems, customerInfo, locationId, discountCode,
@@ -7209,6 +7281,25 @@ ${pages}
         const totalDollars = Math.max(0, rawSubtotal - discountBase * (discountPercent / 100) - schoolDiscountCents / 100 - volumeDiscountCents / 100);
         const totalCents = Math.round(totalDollars * 100);
         const isFreeOrder = totalCents === 0 && discountPercent > 0;
+        const giftCardCodes = readGiftCardCodes(req.body);
+        let giftCardQuote = null;
+        if (giftCardCodes.length && totalCents > 0 && discountPercent < 100) {
+          giftCardQuote = await quoteCheckoutGiftCards({
+            db,
+            body: req.body,
+            items,
+            totalCents,
+            discountPercent,
+          });
+          if (!giftCardQuote?.ok) {
+            return res.status(giftCardQuote?.status || 400).json({ error: giftCardQuote?.error || 'Check the gift card and try again.' });
+          }
+          if (charged.choice.winner === 'group' && giftCardQuote.amountDueCents === 0) {
+            return res.status(400).json({
+              error: 'This order is fully covered by the gift card. Remove the school code and check out again.',
+            });
+          }
+        }
 
         // Create order
         const orderData = {
@@ -7311,7 +7402,39 @@ ${pages}
         const { error: itemsError } = await db.from('order_items').insert(orderItems);
         if (itemsError) console.error('order_items insert error:', itemsError);
 
-        if (isFreeOrder) {
+        let giftCardCoversAll = false;
+        if (giftCardQuote?.ok) {
+          const held = await holdQuotedGiftCards(db, { orderId: order.id, applied: giftCardQuote.applied });
+          if (!held.ok) {
+            await db.from('orders').update({ status: 'cancelled', payment_status: 'failed' }).eq('id', order.id);
+            return res.status(held.status || 409).json({ error: held.error });
+          }
+          giftCardHeldOrderId = order.id;
+          await db.from('orders').update({
+            subtotal: totalCents,
+            total: giftCardQuote.amountDueCents,
+            total_amount: giftCardQuote.amountDueCents / 100,
+            notes: [customerNotes, giftCardTenderNote(giftCardQuote.applied)].filter(Boolean).join('\n'),
+          }).eq('id', order.id);
+          if (giftCardQuote.amountDueCents === 0) {
+            const captured = await captureCheckoutGiftCards(db, { orderId: order.id });
+            if (!captured.ok) {
+              await releaseCheckoutGiftCards(db, { orderId: order.id });
+              giftCardHeldOrderId = null;
+              await db.from('orders').update({ status: 'cancelled', payment_status: 'failed' }).eq('id', order.id);
+              return res.status(503).json({ error: 'We could not apply that gift card. Please try again.' });
+            }
+            giftCardCaptured = true;
+            giftCardCoversAll = true;
+            await db.from('orders').update({
+              status: 'paid',
+              payment_status: 'paid',
+              paid_at: new Date().toISOString(),
+            }).eq('id', order.id);
+          }
+        }
+
+        if (isFreeOrder || giftCardCoversAll) {
           // Fan out to MOS so yard reps see the test order in the iOS portal.
           try {
             const freeOrderPickupLabel = !isDelivery && pickupTime
@@ -7389,15 +7512,20 @@ ${pages}
         // Stripe path. Use fetch-based HTTP client — the default Node http
         // transport occasionally fails with "connection retried" inside Vercel
         // serverless functions; fetch is the supported workaround.
-        const Stripe = (await import('stripe')).default;
-        const stripeKey = process.env.STRIPE_SECRET_KEY;
-        if (!stripeKey) {
-          return res.status(500).json({ error: 'Stripe is not configured on the server' });
+        let stripeClientReady;
+        try {
+          stripeClientReady = await openStripe();
+        } catch (stripeError) {
+          if (giftCardHeldOrderId && !giftCardCaptured) {
+            await releaseCheckoutGiftCards(db, { orderId: giftCardHeldOrderId }).catch(() => {});
+          }
+          const status = stripeError.status || 503;
+          return res.status(status).json({
+            error: stripeError.message || 'Stripe is not configured on the server',
+            code: stripeError.code || undefined,
+          });
         }
-        stripeClient = new Stripe(stripeKey, {
-          httpClient: Stripe.createFetchHttpClient(),
-          maxNetworkRetries: 2,
-        });
+        stripeClient = stripeClientReady;
 
         const origin =
           (req.headers.origin) ||
@@ -7444,18 +7572,34 @@ ${pages}
         if (schoolQuote?.ok && charged.choice.winner === 'group') {
           const heldQuote = await reserveSchoolCheckoutQuote(schoolQuote, items, order.id);
           if (!heldQuote.ok) {
+            if (giftCardHeldOrderId && !giftCardCaptured) {
+              await releaseCheckoutGiftCards(db, { orderId: giftCardHeldOrderId }).catch(() => {});
+              giftCardHeldOrderId = null;
+            }
             return res.status(schoolQuoteFailureStatus(heldQuote.status)).json({ error: heldQuote.error });
           }
         }
 
-        schoolCoupon = charged.choice.winner === 'group' && schoolDiscountCents > 0
-          ? await stripeClient.coupons.create(schoolStripeCouponParams(schoolDiscountCents))
-          : null;
-        volumeCoupon = charged.choice.winner === 'volume' && volumeDiscountCents > 0
-          ? await stripeClient.coupons.create(volumeStripeCouponParams(volumeDiscountCents))
-          : null;
-        const checkoutCoupon = schoolCoupon || volumeCoupon;
-        const schoolHold = schoolCoupon
+        const giftCardAppliedCents = giftCardQuote?.ok ? giftCardQuote.appliedCents : 0;
+        if (giftCardAppliedCents > 0) {
+          const baseCents = charged.choice.winner === 'group'
+            ? schoolDiscountCents
+            : charged.choice.winner === 'volume'
+              ? volumeDiscountCents
+              : 0;
+          giftCardCoupon = await stripeClient.coupons.create(
+            combinedCheckoutCouponParams(baseCents + giftCardAppliedCents, giftCardAppliedCents),
+          );
+        } else {
+          schoolCoupon = charged.choice.winner === 'group' && schoolDiscountCents > 0
+            ? await stripeClient.coupons.create(schoolStripeCouponParams(schoolDiscountCents))
+            : null;
+          volumeCoupon = charged.choice.winner === 'volume' && volumeDiscountCents > 0
+            ? await stripeClient.coupons.create(volumeStripeCouponParams(volumeDiscountCents))
+            : null;
+        }
+        const checkoutCoupon = giftCardCoupon || schoolCoupon || volumeCoupon;
+        const schoolHold = (schoolCoupon || (giftCardCoupon && charged.choice.winner === 'group'))
           ? schoolCheckoutCharge({
             order_id: String(order.id),
             brand_id: orderBrandId,
@@ -7477,6 +7621,10 @@ ${pages}
           })
           : null;
 
+        const giftCardMeta = giftCardAppliedCents > 0 ? {
+          gift_card_hold: '1',
+          gift_card_applied_cents: String(giftCardAppliedCents),
+        } : null;
         const session = await stripeClient.checkout.sessions.create({
           payment_method_types: ['card'],
           line_items: lineItems,
@@ -7484,29 +7632,39 @@ ${pages}
           ...(checkoutCoupon ? { discounts: [{ coupon: checkoutCoupon.id }] } : {}),
           success_url: `${origin}/order-confirmation?session_id={CHECKOUT_SESSION_ID}&order_id=${order.id}`,
           cancel_url: `${origin}/checkout?canceled=true${isCheckoutMonitorSessionId(monitorSessionId) ? `&monitor_id=${encodeURIComponent(monitorSessionId)}` : ''}`,
-          metadata: schoolHold ? schoolHold.metadata : {
-            order_id: String(order.id),
-            brand_id: orderBrandId,
-            checkout_monitor_id: isCheckoutMonitorSessionId(monitorSessionId) ? monitorSessionId : '',
-            pickup_time: pickupTime || '',
-            fulfillment_type: isDelivery ? 'delivery' : 'pickup',
-            preferred_delivery_date: isDelivery ? preferredDeliveryDate : '',
-            preferred_delivery_date_end: isDelivery ? preferredDeliveryDateEnd : '',
-            preferred_delivery_window: isDelivery ? preferredDeliveryWindow : '',
-            customer_type: customerInfo?.customerCategory || '',
-            company: customerInfo?.company || '',
+          metadata: {
+            ...(schoolHold ? schoolHold.metadata : {
+              order_id: String(order.id),
+              brand_id: orderBrandId,
+              checkout_monitor_id: isCheckoutMonitorSessionId(monitorSessionId) ? monitorSessionId : '',
+              pickup_time: pickupTime || '',
+              fulfillment_type: isDelivery ? 'delivery' : 'pickup',
+              preferred_delivery_date: isDelivery ? preferredDeliveryDate : '',
+              preferred_delivery_date_end: isDelivery ? preferredDeliveryDateEnd : '',
+              preferred_delivery_window: isDelivery ? preferredDeliveryWindow : '',
+              customer_type: customerInfo?.customerCategory || '',
+              company: customerInfo?.company || '',
+            }),
+            ...(giftCardMeta || {}),
           },
-          payment_intent_data: schoolHold ? schoolHold.payment_intent_data : {
+          payment_intent_data: schoolHold ? {
+            ...schoolHold.payment_intent_data,
+            metadata: { ...schoolHold.payment_intent_data.metadata, ...(giftCardMeta || {}) },
+          } : {
             metadata: {
               order_id: String(order.id),
               brand_id: orderBrandId,
               checkout_monitor_id: isCheckoutMonitorSessionId(monitorSessionId) ? monitorSessionId : '',
               fulfillment_type: isDelivery ? 'delivery' : 'pickup',
+              ...(giftCardMeta || {}),
             },
           },
           customer_email: customerInfo?.email || undefined,
         });
         schoolSession = session;
+        if (giftCardHeldOrderId) {
+          await bindGiftCardSession(db, order.id, session.id);
+        }
 
         await db
           .from('orders')
@@ -7533,9 +7691,13 @@ ${pages}
         });
       } catch (err) {
         console.error('Checkout error:', err);
+        if (giftCardHeldOrderId && !schoolSession && !giftCardCaptured) {
+          await releaseCheckoutGiftCards(db, { orderId: giftCardHeldOrderId }).catch(() => {});
+        }
         if (!schoolSession && stripeClient) {
           if (schoolCoupon?.id) await stripeClient.coupons.del(schoolCoupon.id).catch(() => {});
           if (volumeCoupon?.id) await stripeClient.coupons.del(volumeCoupon.id).catch(() => {});
+          if (giftCardCoupon?.id) await stripeClient.coupons.del(giftCardCoupon.id).catch(() => {});
         }
         if (isCheckoutMonitorSessionId(monitorSessionId)) {
           try {
@@ -7555,6 +7717,9 @@ ${pages}
           } catch (monitorError) {
             console.error('[checkout monitor] could not record create-session failure:', monitorError?.message || monitorError);
           }
+        }
+        if (err?.code === 'preview_checkout_disabled') {
+          return res.status(403).json({ error: err.message, code: err.code });
         }
         return res.status(500).json({ error: err.message || 'Failed to create checkout session' });
       }

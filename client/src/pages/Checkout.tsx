@@ -376,6 +376,10 @@ const Checkout: React.FC = () => {
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data?.developerMode && data?.label) setDevModeLabel(data.label);
+        if (data) {
+          setCheckoutNotice(data.checkoutNotice || null);
+          setCheckoutEnabled(data.checkoutEnabled !== false);
+        }
       })
       .catch(() => {});
   }, []);
@@ -393,9 +397,15 @@ const Checkout: React.FC = () => {
   const [schoolEmail, setSchoolEmail] = useState("");
   const [discountChecking, setDiscountChecking] = useState(false);
   const [discountError, setDiscountError] = useState<string | null>(null);
+  const [giftCardInput, setGiftCardInput] = useState("");
+  const [giftCardApplied, setGiftCardApplied] = useState<{ code: string; appliedCents: number; quotedCents: number } | null>(null);
+  const [giftCardChecking, setGiftCardChecking] = useState(false);
+  const [giftCardError, setGiftCardError] = useState<string | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
+  const [checkoutEnabled, setCheckoutEnabled] = useState(true);
 
   useEffect(() => {
     if (hasWalkingFloorDelivery && fulfillment !== "delivery") {
@@ -538,6 +548,17 @@ const Checkout: React.FC = () => {
   const subtotal = productSubtotal + deliveryFee;
   const discountAmount = appliedDiscount?.kind === "test" ? subtotal : 0;
   const total = Math.max(0, subtotal - discountAmount);
+  const giftCardCredit = giftCardApplied && giftCardApplied.quotedCents === Math.round(total * 100)
+    ? giftCardApplied.appliedCents / 100
+    : 0;
+  const amountDue = Math.max(0, Math.round((total - giftCardCredit) * 100) / 100);
+
+  useEffect(() => {
+    setGiftCardApplied((current) => {
+      if (!current || current.quotedCents === Math.round(total * 100)) return current;
+      return null;
+    });
+  }, [total]);
 
   useEffect(() => {
     if (checkoutEntryTracked.current || payItems.length === 0) return;
@@ -818,6 +839,9 @@ const Checkout: React.FC = () => {
             : null,
           isQuickOrder: true,
           discountCode: appliedDiscount?.code || null,
+          ...(giftCardApplied && giftCardApplied.quotedCents === Math.round(total * 100)
+            ? { giftCardCodes: [giftCardApplied.code] }
+            : {}),
           monitorSessionId,
         }),
       });
@@ -852,7 +876,8 @@ const Checkout: React.FC = () => {
           confirmationCode: data.confirmationCode,
           items: payItems.length,
           orderItems: ecommerceItems,
-          value: total,
+          value: amountDue,
+          giftCardAppliedCents: giftCardCredit > 0 ? Math.round(giftCardCredit * 100) : undefined,
           productSubtotal,
           deliveryFee,
           paymentConfirmed: data.free === true,
@@ -905,7 +930,7 @@ const Checkout: React.FC = () => {
 
   // Delivery selected but no quote yet → gate the pay button.
   const deliveryQuoteMissing = fulfillment === "delivery" && !deliveryQuote;
-  const payDisabled = submitting || deliveryQuoteMissing;
+  const payDisabled = submitting || deliveryQuoteMissing || !checkoutEnabled;
 
   if (payItems.length === 0) {
     return (
@@ -929,11 +954,40 @@ const Checkout: React.FC = () => {
     );
   }
 
+  const applyGiftCard = async () => {
+    setGiftCardChecking(true);
+    setGiftCardError(null);
+    try {
+      const amountCents = Math.round(total * 100);
+      const response = await fetch("/api/gift-cards/preview-redemption", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ giftCardCode: giftCardInput, amountCents }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.applied?.length) {
+        throw new Error(data?.error || "Check the gift card code and try again.");
+      }
+      setGiftCardApplied({
+        code: data.applied[0].code,
+        appliedCents: data.appliedCents,
+        quotedCents: amountCents,
+      });
+    } catch (err) {
+      setGiftCardApplied(null);
+      setGiftCardError(err instanceof Error ? err.message : "Check the gift card code and try again.");
+    } finally {
+      setGiftCardChecking(false);
+    }
+  };
+
   const ctaLabel = deliveryQuoteMissing
     ? "Get delivery price first"
-    : total === 0
+    : amountDue === 0 && giftCardCredit > 0
+      ? "Place order"
+      : amountDue === 0
       ? "Place free order"
-      : `Pay ${fmt(total)}`;
+      : `Pay ${fmt(amountDue)}`;
 
   const stepMeta: Array<{ key: CheckoutStep; label: string; complete: boolean }> = [
     {
@@ -1939,9 +1993,15 @@ const Checkout: React.FC = () => {
                       <span>−{fmt(discountAmount)}</span>
                     </div>
                   )}
+                  {giftCardCredit > 0 && (
+                    <div className="flex items-center justify-between text-sm font-medium text-emerald-700">
+                      <span>Gift card</span>
+                      <span>−{fmt(giftCardCredit)}</span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between border-t border-stone-200 pt-3 text-xl font-bold text-stone-950">
-                    <span>Total</span>
-                    <span>{fmt(total)}</span>
+                    <span>{giftCardCredit > 0 ? "Amount due" : "Total"}</span>
+                    <span>{fmt(giftCardCredit > 0 ? amountDue : total)}</span>
                   </div>
                   {volumeHint && <p className="text-xs leading-snug text-stone-500">{volumeHint}</p>}
                 </div>
@@ -2001,10 +2061,34 @@ const Checkout: React.FC = () => {
                     <p className="mt-2 text-xs leading-relaxed text-stone-500">Discounts do not combine{blackFriday?.active ? ", including the Black Friday sale" : ""}. The larger savings is used.</p>
                   </div>
                 )}
+                <div className="mt-4">
+                  <Label htmlFor="gift-card" className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+                    Gift card
+                  </Label>
+                  {giftCardApplied && giftCardCredit > 0 ? (
+                    <div className="mt-1 flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">
+                      <span>{giftCardApplied.code} applied</span>
+                      <button type="button" className="inline-flex h-11 items-center px-2" onClick={() => setGiftCardApplied(null)}>Remove</button>
+                    </div>
+                  ) : (
+                    <div className="mt-1 flex gap-2">
+                      <Input id="gift-card" value={giftCardInput} onChange={(event) => setGiftCardInput(event.target.value)} placeholder="123-456-789" className="h-12 flex-1 text-base" autoCapitalize="characters" />
+                      <Button type="button" variant="outline" onClick={applyGiftCard} disabled={giftCardChecking || !giftCardInput.trim()} className="h-12 px-4">
+                        {giftCardChecking ? "Checking…" : "Apply"}
+                      </Button>
+                    </div>
+                  )}
+                  {giftCardError && <p role="alert" className="mt-1 text-xs text-red-600">{giftCardError}</p>}
+                </div>
               </CardContent>
             </Card>
             )}
 
+            {checkoutNotice && (
+              <div role="status" className="rounded-lg border border-[#e0c36a] bg-[#fff4cc] p-3 text-sm font-medium text-[#5c4810]">
+                {checkoutNotice}
+              </div>
+            )}
             {error && (
               <div role="alert" className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm font-medium text-red-700">
                 {error}

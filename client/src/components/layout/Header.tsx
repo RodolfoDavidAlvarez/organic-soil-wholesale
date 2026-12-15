@@ -10,6 +10,7 @@ import { GROK_ASSISTANT_ENABLED } from "@/config/featureFlags";
 import { CUSTOMER_SUPPORT_PHONE_DISPLAY, CUSTOMER_SUPPORT_PHONE_TEL } from "@/config/contact";
 import { isCallTrackingExcludedPath } from "@/lib/callTracking";
 import BlackFridayBanner from "@/components/layout/BlackFridayBanner";
+import GiftCardBanner from "@/components/gift-card/GiftCardBanner";
 
 const MENU_PRODUCTS = [
   {
@@ -93,6 +94,7 @@ const Header = () => {
     if (path === "/offers") return location === "/offers" || location.startsWith("/offers/") || location.startsWith("/deals");
     if (path === "/careers") return location === "/careers" || location.startsWith("/careers/");
     if (path === "/schools") return location === "/schools" || location.startsWith("/schools/");
+    if (path === "/giftcard") return location === "/giftcard" || location.startsWith("/giftcard/") || location === "/gift-card" || location === "/gift-cards";
     return location === path;
   };
 
@@ -104,6 +106,7 @@ const Header = () => {
   const navLinks = [
     { name: "Products", path: "/products" },
     { name: "Deals", path: "/offers" },
+    { name: "Gift Cards", path: "/giftcard" },
     { name: "Schools", path: "/schools", mobileOnly: true },
     { name: "About Us", path: "/about" },
     { name: "Operations", path: "/operations" },
@@ -149,6 +152,7 @@ const Header = () => {
       }`}
     >
       <BlackFridayBanner onLayoutChange={updateHeaderHeight} />
+      <GiftCardBanner onLayoutChange={updateHeaderHeight} />
       <div className="h-[3px] bg-[#b38a58]" />
       <div className="mx-auto max-w-7xl px-4 lg:px-6">
         <div className="flex h-[4.25rem] items-center gap-3 lg:gap-5">
