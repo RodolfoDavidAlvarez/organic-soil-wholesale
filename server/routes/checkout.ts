@@ -32,6 +32,16 @@ import { normalizeV5CheckoutItems } from '../../shared/oswPricing.js';
 import { priceCatalogCheckoutItems, supabaseCatalogProductLoader } from '../../shared/catalogCheckoutPricing.js';
 import { chargeOrderDiscounts, volumeStripeCouponParams } from '../../shared/baggedVolumeDiscount.js';
 import { applyBlackFridayPrices, blackFridayOrderNote, blackFridayQuote } from '../../shared/blackFridayPromo.js';
+import { combinedCheckoutCouponParams, giftCardTenderNote, readGiftCardCodes } from '../../shared/giftCardProgram.js';
+import {
+  bindGiftCardSession,
+  captureCheckoutGiftCards,
+  fulfillGiftCardPurchase,
+  holdQuotedGiftCards,
+  orderNeedsGiftCardCapture,
+  quoteCheckoutGiftCards,
+  releaseCheckoutGiftCards,
+} from '../../shared/giftCardService.js';
 import { nonBundleProductSubtotal, resolvePromoBundle } from '../../shared/promoBundles.js';
 import {
   cartAllowsPhoenixYardPickup,
@@ -92,8 +102,11 @@ router.post('/school-quote', async (req, res) => {
 router.post('/create-session', async (req, res) => {
   let schoolCoupon: { id: string } | null = null;
   let volumeCoupon: { id: string } | null = null;
+  let giftCardCoupon: { id: string } | null = null;
   let schoolSession: { id: string } | null = null;
   let stripeForCleanup: Stripe | null = null;
+  let giftCardHeldOrderId: number | null = null;
+  let giftCardCaptured = false;
   try {
     const {
       items: rawItems,
@@ -344,6 +357,25 @@ router.post('/create-session', async (req, res) => {
     const totalDollars = Math.max(0, rawSubtotal - discountBase * (discountPercent / 100) - schoolDiscountCents / 100 - volumeDiscountCents / 100);
     const totalCents = Math.round(totalDollars * 100);
     const isFreeOrder = totalCents === 0 && discountPercent > 0;
+    const giftCardCodes = readGiftCardCodes(req.body);
+    let giftCardQuote: any = null;
+    if (giftCardCodes.length && totalCents > 0 && discountPercent < 100) {
+      giftCardQuote = await quoteCheckoutGiftCards({
+        db: supabase,
+        body: req.body,
+        items,
+        totalCents,
+        discountPercent,
+      });
+      if (!giftCardQuote?.ok) {
+        return res.status(giftCardQuote?.status || 400).json({ error: giftCardQuote?.error || 'Check the gift card and try again.' });
+      }
+      if (charged.choice.winner === 'group' && giftCardQuote.amountDueCents === 0) {
+        return res.status(400).json({
+          error: 'This order is fully covered by the gift card. Remove the school code and check out again.',
+        });
+      }
+    }
 
     // Create order in database with pending status
     const orderData: any = {
@@ -434,11 +466,38 @@ router.post('/create-session', async (req, res) => {
 
     if (itemsError) throw itemsError;
 
+    let giftCardCoversAll = false;
+    if (giftCardQuote?.ok) {
+      const held = await holdQuotedGiftCards(supabase, { orderId: order.id, applied: giftCardQuote.applied });
+      if (!held.ok) {
+        await supabase.from('orders').update({ status: 'cancelled', payment_status: 'failed' }).eq('id', order.id);
+        return res.status(held.status || 409).json({ error: held.error });
+      }
+      giftCardHeldOrderId = order.id;
+      await supabase.from('orders').update({
+        subtotal: totalCents,
+        total: giftCardQuote.amountDueCents,
+        total_amount: giftCardQuote.amountDueCents / 100,
+        notes: [customerNotes, giftCardTenderNote(giftCardQuote.applied)].filter(Boolean).join('\n'),
+      }).eq('id', order.id);
+      if (giftCardQuote.amountDueCents === 0) {
+        const captured = await captureCheckoutGiftCards(supabase, { orderId: order.id });
+        if (!captured.ok) {
+          await releaseCheckoutGiftCards(supabase, { orderId: order.id });
+          giftCardHeldOrderId = null;
+          await supabase.from('orders').update({ status: 'cancelled', payment_status: 'failed' }).eq('id', order.id);
+          return res.status(503).json({ error: 'We could not apply that gift card. Please try again.' });
+        }
+        giftCardCaptured = true;
+        giftCardCoversAll = true;
+      }
+    }
+
     // Free order path — skip Stripe entirely. Mark the order paid and fan out to
     // MOS so yard reps see the test order in the iOS sales portal exactly like a
     // real paid order. Customer/admin email sends and inventory reservation
     // happen later via the same payment-success flow that the webhook triggers.
-    if (isFreeOrder) {
+    if (isFreeOrder || giftCardCoversAll) {
       await supabase
         .from('orders')
         .update({
@@ -540,16 +599,32 @@ router.post('/create-session', async (req, res) => {
     if (schoolQuote?.ok && charged.choice.winner === 'group') {
       const heldQuote = await reserveSchoolCheckoutQuote(schoolQuote, items, order.id);
       if (!heldQuote.ok) {
+        if (giftCardHeldOrderId && !giftCardCaptured) {
+          await releaseCheckoutGiftCards(supabase, { orderId: giftCardHeldOrderId }).catch(() => {});
+          giftCardHeldOrderId = null;
+        }
         return res.status(schoolQuoteFailureStatus(heldQuote.status)).json({ error: heldQuote.error });
       }
     }
-    schoolCoupon = charged.choice.winner === 'group' && schoolDiscountCents > 0
-      ? await stripe.coupons.create(schoolStripeCouponParams(schoolDiscountCents))
-      : null;
-    volumeCoupon = charged.choice.winner === 'volume' && volumeDiscountCents > 0
-      ? await stripe.coupons.create(volumeStripeCouponParams(volumeDiscountCents))
-      : null;
-    const checkoutCoupon = schoolCoupon || volumeCoupon;
+    const giftCardAppliedCents = giftCardQuote?.ok ? giftCardQuote.appliedCents : 0;
+    if (giftCardAppliedCents > 0) {
+      const baseCents = charged.choice.winner === 'group'
+        ? schoolDiscountCents
+        : charged.choice.winner === 'volume'
+          ? volumeDiscountCents
+          : 0;
+      giftCardCoupon = await stripe.coupons.create(
+        combinedCheckoutCouponParams(baseCents + giftCardAppliedCents, giftCardAppliedCents),
+      );
+    } else {
+      schoolCoupon = charged.choice.winner === 'group' && schoolDiscountCents > 0
+        ? await stripe.coupons.create(schoolStripeCouponParams(schoolDiscountCents))
+        : null;
+      volumeCoupon = charged.choice.winner === 'volume' && volumeDiscountCents > 0
+        ? await stripe.coupons.create(volumeStripeCouponParams(volumeDiscountCents))
+        : null;
+    }
+    const checkoutCoupon = giftCardCoupon || schoolCoupon || volumeCoupon;
     const baseMetadata = {
       order_id: order.id.toString(),
       pickup_time: isDelivery ? '' : pickupTime,
@@ -562,7 +637,16 @@ router.post('/create-session', async (req, res) => {
       company: customerInfo.company || '',
       marketing_opt_in: typeof customerInfo.marketingOptIn === 'boolean' ? String(customerInfo.marketingOptIn) : '',
     };
-    const schoolHold = schoolCoupon ? schoolCheckoutCharge(baseMetadata) : null;
+    const schoolHold = (schoolCoupon || (giftCardCoupon && charged.choice.winner === 'group'))
+      ? schoolCheckoutCharge(baseMetadata)
+      : null;
+    const sessionMetadata = {
+      ...(schoolHold ? schoolHold.metadata : baseMetadata),
+      ...(giftCardAppliedCents > 0 ? {
+        gift_card_hold: '1',
+        gift_card_applied_cents: String(giftCardAppliedCents),
+      } : {}),
+    };
 
     // Create Stripe checkout session. The school coupon takes discount_cents
     // off the sale prices. Line amounts stay the catalog price. A school
@@ -574,11 +658,14 @@ router.post('/create-session', async (req, res) => {
       ...(checkoutCoupon ? { discounts: [{ coupon: checkoutCoupon.id }] } : {}),
       success_url: `${stripeOrigin}/order-confirmation?session_id={CHECKOUT_SESSION_ID}&order_id=${order.id}`,
       cancel_url: `${stripeOrigin}/checkout?canceled=true`,
-      metadata: schoolHold ? schoolHold.metadata : baseMetadata,
+      metadata: sessionMetadata,
       ...(schoolHold ? { payment_intent_data: schoolHold.payment_intent_data } : {}),
       customer_email: customerInfo.email || undefined,
     });
     schoolSession = session;
+    if (giftCardHeldOrderId) {
+      await bindGiftCardSession(supabase, order.id, session.id);
+    }
 
     // Update order with Stripe session ID
     await supabase
@@ -594,9 +681,13 @@ router.post('/create-session', async (req, res) => {
     });
   } catch (error) {
     console.error('Checkout error:', error);
+    if (giftCardHeldOrderId && !schoolSession && !giftCardCaptured) {
+      await releaseCheckoutGiftCards(supabase, { orderId: giftCardHeldOrderId }).catch(() => {});
+    }
     if (!schoolSession && stripeForCleanup) {
       if (schoolCoupon?.id) await stripeForCleanup.coupons.del(schoolCoupon.id).catch(() => {});
       if (volumeCoupon?.id) await stripeForCleanup.coupons.del(volumeCoupon.id).catch(() => {});
+      if (giftCardCoupon?.id) await stripeForCleanup.coupons.del(giftCardCoupon.id).catch(() => {});
     }
     res.status(500).json({ error: 'Failed to create checkout session' });
   }
@@ -620,10 +711,34 @@ router.post('/webhook', async (req, res) => {
   // retries. A void or refund returns normally and is not retried.
   try {
     switch (event.type) {
-      case 'checkout.session.completed':
+      case 'checkout.session.completed': {
         const session = event.data.object as Stripe.Checkout.Session;
+        if (session.metadata?.type === 'gift_card') {
+          const fulfilled = await fulfillGiftCardPurchase(supabase, session);
+          if (!fulfilled.ok && !fulfilled.pending) {
+            throw new Error(fulfilled.error || 'Gift card fulfillment failed');
+          }
+          break;
+        }
         await handlePaymentSuccess(session);
         break;
+      }
+      case 'checkout.session.expired': {
+        const expired = event.data.object as Stripe.Checkout.Session;
+        if (expired.metadata?.gift_card_hold === '1') {
+          await releaseCheckoutGiftCards(supabase, {
+            sessionId: expired.id,
+            orderId: Number(expired.metadata.order_id) || null,
+          });
+        }
+        if (expired.metadata?.type === 'gift_card' && expired.metadata.gift_card_purchase_id) {
+          await supabase.from('gift_card_purchases')
+            .update({ status: 'failed' })
+            .eq('id', expired.metadata.gift_card_purchase_id)
+            .eq('status', 'pending');
+        }
+        break;
+      }
 
       case 'payment_intent.payment_failed':
         const paymentIntent = event.data.object as Stripe.PaymentIntent;
@@ -672,6 +787,10 @@ async function handlePaymentSuccess(session: Stripe.Checkout.Session) {
   }
   if (session.metadata?.school_hold === '1' && session.payment_status !== 'paid' && !settlement.captured && !settlement.already) {
     throw new Error('School payment was not captured.');
+  }
+  if (orderNeedsGiftCardCapture(existing, session)) {
+    const captured = await captureCheckoutGiftCards(supabase, { sessionId: session.id, orderId });
+    if (!captured.ok) throw new Error(captured.error || 'Gift card capture failed');
   }
 
   // Update order status only after a school code, when one was used, is claimed

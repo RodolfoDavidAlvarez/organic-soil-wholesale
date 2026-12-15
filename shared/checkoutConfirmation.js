@@ -16,7 +16,7 @@ function purchaseSummary(order, items, session) {
     throw new Error('Confirmed checkout is missing its paid amount');
   }
   const namedItems = Array.isArray(order.order_items) ? order.order_items : [];
-  return {
+  const summary = {
     ok: true,
     order: {
       id: order.id,
@@ -39,6 +39,11 @@ function purchaseSummary(order, items, session) {
       };
     }),
   };
+  const applied = Number(session?.metadata?.gift_card_applied_cents);
+  if (session?.metadata?.gift_card_hold === '1' && Number.isInteger(applied) && applied > 0) {
+    summary.giftCardAppliedCents = applied;
+  }
+  return summary;
 }
 
 function schoolHoldReady(session) {

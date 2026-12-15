@@ -13,6 +13,8 @@ import { Analytics } from "@vercel/analytics/react";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { QuoteCartProvider } from "@/contexts/QuoteCartContext";
 import { AdminAuthProvider } from "@/hooks/useAdminAuth";
+import { GiftCardOfferProvider } from "@/lib/giftCardOffer";
+import GiftCardPreviewToggle from "@/components/gift-card/GiftCardPreviewToggle";
 import { GrokWidget } from "@/components/GrokWidget";
 import { QuoteCartDrawer } from "@/components/QuoteCartDrawer";
 import { GROK_ASSISTANT_ENABLED } from "@/config/featureFlags";
@@ -78,6 +80,11 @@ const BundleOffers = lazy(() => import("@/pages/BundleOffers"));
 const InstagramLinks = lazy(() => import("@/pages/InstagramLinks"));
 const BigGardenGiveaway = lazy(() => import("@/pages/BigGardenGiveaway"));
 const Schools = lazy(() => import("@/pages/Schools"));
+const GiftCard = lazy(() => import("@/pages/GiftCard"));
+const GiftCardSuccess = lazy(() => import("@/pages/GiftCardSuccess"));
+const GiftCardBalance = lazy(() => import("@/pages/GiftCardBalance"));
+const GiftCardBooth = lazy(() => import("@/pages/GiftCardBooth"));
+const GiftCardCode = lazy(() => import("@/pages/GiftCardCode"));
 const SchoolStatus = lazy(() => import("@/pages/SchoolStatus"));
 
 // Admin Pages
@@ -110,6 +117,7 @@ const AdminViewCOD = lazy(() => import("@/pages/admin/ViewCOD"));
 const AdminOperationsSettings = lazy(() => import("@/pages/admin/OperationsSettings"));
 const AdminTaskBoard = lazy(() => import("@/pages/admin/TaskBoard"));
 const AdminSettings = lazy(() => import("@/pages/admin/Settings"));
+const AdminGiftCards = lazy(() => import("@/pages/admin/GiftCards"));
 const AcceptInvitation = lazy(() => import("@/pages/admin/AcceptInvitation"));
 const RepresentativeLanding = lazy(() => import("@/pages/RepresentativeLanding"));
 const RepresentativeCardLanding = lazy(() => import("@/pages/RepresentativeCardLanding"));
@@ -283,6 +291,14 @@ function Router() {
         <Route path="/redeem/worm-castings/:token" component={WormCastingsCoupon} />
         <Route path="/keep-growing"><NewsletterSignup /></Route>
         <Route path="/newsletter"><NewsletterSignup /></Route>
+        <Route path="/giftcard/balance" component={GiftCardBalance} />
+        <Route path="/giftcard/success" component={GiftCardSuccess} />
+        <Route path="/giftcard/leaderboard">{() => <RedirectTo href="/admin/gift-cards" />}</Route>
+        <Route path="/giftcard/booth" component={GiftCardBooth} />
+        <Route path="/giftcard/c/:code" component={GiftCardCode} />
+        <Route path="/gift-card" component={GiftCard} />
+        <Route path="/gift-cards" component={GiftCard} />
+        <Route path="/giftcard/:rep?" component={GiftCard} />
         <Route path="/win" component={BigGardenGiveaway} />
         <Route path="/big-garden-giveaway" component={BigGardenGiveaway} />
 
@@ -325,6 +341,7 @@ function Router() {
         <Route path="/admin/operations/cods" component={AdminCODs} />
         <Route path="/admin/operations" component={AdminOperations} />
         <Route path="/admin/settings" component={AdminSettings} />
+        <Route path="/admin/gift-cards" component={AdminGiftCards} />
 
         <Route component={NotFound} />
       </Switch>
@@ -368,6 +385,7 @@ function App() {
   const isGiveawayCampaign = location === "/win" || location === "/big-garden-giveaway";
   const isCareers = location.startsWith("/careers") || location === "/jobs";
   const isSchools = location === "/schools" || location.startsWith("/schools/");
+  const isGiftCard = location === "/giftcard" || location.startsWith("/giftcard/") || location === "/gift-card" || location === "/gift-cards";
   const isLandscaperSupply = isLandscaperSupplyProject || location.startsWith("/landscaper-supply");
   const showStandardLayout = !isLandscaperSupply && !isPayAndPickup && !isTriviaGame && !isCheckoutFlow && !isDriveThruAdmin && !isAdminPanel && !isRepresentativeLanding && !isCRMCapture && !isUnsubscribe && !isOperationsCalendar && !isClientSurvey && !isSocialLinks && !isGiveawayCampaign;
 
@@ -405,9 +423,11 @@ function App() {
           <AuthProvider>
             <QuoteCartProvider>
               <AdminAuthProvider>
+                <GiftCardOfferProvider>
                 <TooltipProvider>
                   <div className="min-h-screen flex flex-col">
                     {showStandardLayout && <Header />}
+                    {showStandardLayout && <GiftCardPreviewToggle />}
                     <main className="flex-grow" style={showStandardLayout ? { paddingTop: "var(--app-header-height, 6.5rem)" } : undefined}>
                       <Router />
                     </main>
@@ -416,11 +436,12 @@ function App() {
                     <ScrollToTop />
                     <CallTrackingRouteSync />
                     <Analytics />
-                    {showStandardLayout && !isQuoteFlow && !isProductFlow && !isOfferFlow && !isCareers && !isSchools && <FloatingCTA />}
+                    {showStandardLayout && !isQuoteFlow && !isProductFlow && !isOfferFlow && !isCareers && !isSchools && !isGiftCard && <FloatingCTA />}
                     {showStandardLayout && <QuoteCartDrawer />}
                     {GROK_ASSISTANT_ENABLED && <GrokWidget />}
                   </div>
                 </TooltipProvider>
+                </GiftCardOfferProvider>
               </AdminAuthProvider>
             </QuoteCartProvider>
           </AuthProvider>

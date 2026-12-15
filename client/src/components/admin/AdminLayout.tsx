@@ -14,6 +14,7 @@ import {
   AlertCircle,
   BarChart3,
   Bell,
+  Gift,
   UserCircle,
   BookUser,
   ChevronLeft,
@@ -44,6 +45,11 @@ const navItems: NavItem[] = [
     label: "Orders",
     icon: <ShoppingCart className="w-5 h-5" />,
     href: "/admin/orders",
+  },
+  {
+    label: "Gift Cards",
+    icon: <Gift className="w-5 h-5" />,
+    href: "/admin/gift-cards",
   },
   {
     label: "Customers",

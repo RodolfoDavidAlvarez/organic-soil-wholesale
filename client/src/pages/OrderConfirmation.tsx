@@ -31,6 +31,7 @@ interface OrderDetails {
   deliveryFee?: number;
   paymentConfirmed?: boolean;
   freeOrder?: boolean;
+  giftCardAppliedCents?: number;
 }
 
 const DEFAULT_PICKUP_SITE_ID = 'phoenix';
@@ -109,6 +110,9 @@ const OrderConfirmation: React.FC = () => {
         value: Number(payload?.value ?? order?.total_amount ?? fallback.value ?? 0),
         orderItems,
         paymentConfirmed: true,
+        giftCardAppliedCents: Number(payload?.giftCardAppliedCents) > 0
+          ? Number(payload.giftCardAppliedCents)
+          : fallback.giftCardAppliedCents,
       };
     };
 
@@ -287,6 +291,15 @@ const OrderConfirmation: React.FC = () => {
                 <span className="text-stone-600">Confirmation Code</span>
                 <span className="font-mono font-bold text-lg text-primary">
                   {orderDetails.confirmationCode}
+                </span>
+              </div>
+            )}
+
+            {Number(orderDetails.giftCardAppliedCents) > 0 && (
+              <div className="flex justify-between items-center">
+                <span className="text-stone-600">Gift card</span>
+                <span className="font-medium text-emerald-700">
+                  −${(Number(orderDetails.giftCardAppliedCents) / 100).toFixed(2)}
                 </span>
               </div>
             )}

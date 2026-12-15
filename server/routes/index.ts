@@ -36,6 +36,7 @@ import representativeRoutes from "./representatives.js";
 import businessCardRoutes from "./businessCard.js";
 import authRoutes from "./auth.js";
 import checkoutRoutes from "./checkout.js";
+import giftCardRoutes from "./giftCards.js";
 import inventoryRoutes from "./inventory.js";
 import grokRoutes from "./grok.js";
 import unsubscribeRoutes from "./unsubscribe.js";
@@ -110,6 +111,8 @@ export function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/public/survey-coupon/qr/:code.:format", handleSurveyCouponQr);
   app.use("/api/portal/scheduling", schedulingRoutes);
   app.use("/api/webhooks", webhookRoutes);
+  app.use("/api/gift-cards", giftCardRoutes);
+  app.use("/api/admin/gift-cards", giftCardRoutes);
   // app.use("/api/pricing", pricingRoutes);
 
   // Catch-all for API routes that don't exist
