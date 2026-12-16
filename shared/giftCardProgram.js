@@ -5,9 +5,9 @@
  * Public discount: 2026-12-15 00:00 through 2027-01-15 23:59 Phoenix.
  * From 2027-01-16 00:00 the public price is the loaded face value.
  * Signed-in staff may keep the 80% booth price through 2027-01-17 23:59 Phoenix.
- * A card is any whole-dollar load from $25 to $2,500. The customer pays 80%
+ * Face value is a multiple of $50, from $50 to $2,500. The customer pays 80%
  * during a promo phase and face value otherwise. The server computes the price.
- * The $50-for-$40 staff downsell is never represented here.
+ * A $50 card is $40.00 during the promo.
  *
  * QR payload (exact): https://www.organicsoilwholesale.com/giftcard/c/<9 digits>
  * Example: https://www.organicsoilwholesale.com/giftcard/c/123456789
@@ -20,9 +20,26 @@
 
 import { GIFT_CARD_OG_PATH, giftCardCreativeUrl } from './giftCardCreatives.js';
 
-export const GIFT_CARD_MIN_CENTS = 2500;
+export const GIFT_CARD_MIN_CENTS = 5000;
+export const GIFT_CARD_STEP_CENTS = 5000;
 export const GIFT_CARD_CAP_CENTS = 250000;
-export const GIFT_CARD_QUICK_PICKS_CENTS = Object.freeze([10000, 25000, 50000, 100000, 250000]);
+export const GIFT_CARD_QUICK_PICKS_CENTS = Object.freeze([5000, 10000, 25000, 50000, 100000, 250000]);
+/** Single amount rule. Clients and `/api/gift-cards/offer` read this object. */
+export const GIFT_CARD_AMOUNT = Object.freeze({
+  minCents: GIFT_CARD_MIN_CENTS,
+  maxCents: GIFT_CARD_CAP_CENTS,
+  stepCents: GIFT_CARD_STEP_CENTS,
+  quickPicksCents: GIFT_CARD_QUICK_PICKS_CENTS,
+});
+export const GIFT_CARD_AMOUNT_ERROR = 'Choose a multiple of $50 from $50 to $2,500.';
+
+export function isAllowedGiftCardFaceCents(faceCents) {
+  const face = Number(faceCents);
+  return Number.isInteger(face)
+    && face >= GIFT_CARD_AMOUNT.minCents
+    && face <= GIFT_CARD_AMOUNT.maxCents
+    && face % GIFT_CARD_AMOUNT.stepCents === 0;
+}
 export const GIFT_CARD_REP_CASH_STEP_CENTS = 200000;
 export const GIFT_CARD_REP_EARN_CENTS = 10000;
 export const GIFT_CARD_MESSAGE_MAX = 250;
@@ -179,11 +196,8 @@ export function resolveGiftCardView({
 
 export function quoteGiftCardLoad(faceCents, phase) {
   const face = Math.round(Number(faceCents) || 0);
-  if (!Number.isInteger(face) || face % 100 !== 0) {
-    return { ok: false, status: 400, error: 'Enter a whole-dollar amount.' };
-  }
-  if (face < GIFT_CARD_MIN_CENTS || face > GIFT_CARD_CAP_CENTS) {
-    return { ok: false, status: 400, error: 'Choose an amount from $25 to $2,500.' };
+  if (!isAllowedGiftCardFaceCents(face)) {
+    return { ok: false, status: 400, error: GIFT_CARD_AMOUNT_ERROR };
   }
   const payCents = phase?.promoActive ? (face * 4) / 5 : face;
   return { ok: true, faceCents: face, payCents, promoActive: Boolean(phase?.promoActive) };
@@ -240,14 +254,14 @@ export function giftCardPricePresentation({
   amountReady = false,
 } = {}) {
   const face = Math.round(Number(faceCents) || 0);
-  const ready = Boolean(amountReady) && Number.isInteger(face) && face % 100 === 0 && face > 0;
+  const ready = Boolean(amountReady) && isAllowedGiftCardFaceCents(face);
   const open = Boolean(salesOpen);
   const promo = open && Boolean(promoActive);
   const payCents = ready ? (promo ? (face * 4) / 5 : face) : 0;
   const saveCents = ready && promo ? face - payCents : 0;
   const launchPayCents = ready ? (face * 4) / 5 : 0;
   const launchSaveCents = ready ? face - launchPayCents : 0;
-  let line = 'Enter a whole-dollar amount from $25 to $2,500.';
+  let line = GIFT_CARD_AMOUNT_ERROR;
   if (!open) line = 'Opens Dec 15, 20% off at launch.';
   else if (ready) line = `You pay ${moneyLabel(payCents)} for a ${moneyLabel(face)} card.`;
   return {
@@ -278,7 +292,7 @@ export function giftCardCopy(phase) {
       offerTitle: 'Gift card',
       savingsLabel: null,
       endsLabel: null,
-      lede: 'A gift card for the ones you love. Opens December 15, with 20% off at launch. Choose any whole-dollar amount from $25 to $2,500.',
+      lede: 'A gift card for the ones you love. Opens December 15, with 20% off at launch. Choose a multiple of $50 from $50 to $2,500.',
       button: 'Available December 15',
       banner: null,
     };
@@ -290,11 +304,11 @@ export function giftCardCopy(phase) {
       offerTitle: 'Pay 80% of any amount you load',
       savingsLabel: '20% off',
       endsLabel: 'Offer ends January 15',
-      lede: `A gift card for the ones you love. Load $1,000, pay ${samplePay}. Any whole-dollar amount from $25 to $2,500.`,
+      lede: `A gift card for the ones you love. Load $1,000, pay ${samplePay}. Any multiple of $50 from $50 to $2,500.`,
       button: 'Buy gift card',
       banner: {
         title: 'Holiday gift cards',
-        body: 'Pay 80% of $25 to $2,500. Offer ends January 15.',
+        body: 'Pay 80% of $50 to $2,500. Offer ends January 15.',
       },
     };
   }
@@ -305,11 +319,11 @@ export function giftCardCopy(phase) {
       offerTitle: 'Pay 80% of any amount you load',
       savingsLabel: '20% off',
       endsLabel: 'Offer ends January 15',
-      lede: `Start the year in the garden. Load $1,000, pay ${samplePay}. Any whole-dollar amount from $25 to $2,500. Offer ends January 15.`,
+      lede: `Start the year in the garden. Load $1,000, pay ${samplePay}. Any multiple of $50 from $50 to $2,500. Offer ends January 15.`,
       button: 'Buy gift card',
       banner: {
         title: 'New Year gift cards',
-        body: 'Pay 80% of $25 to $2,500. Offer ends January 15.',
+        body: 'Pay 80% of $50 to $2,500. Offer ends January 15.',
       },
     };
   }
@@ -320,7 +334,7 @@ export function giftCardCopy(phase) {
       offerTitle: 'Staff booth price: pay 80%',
       savingsLabel: '20% off',
       endsLabel: 'Booth price ends January 17',
-      lede: `Signed-in staff can load a card at 80% through January 17. Load $1,000, pay ${samplePay}. The public price is face value.`,
+      lede: `Signed-in staff can load a multiple of $50 from $50 to $2,500 at 80% through January 17. Load $1,000, pay ${samplePay}. The public price is face value.`,
       button: 'Sell gift card',
       banner: {
         title: 'Show weekend',
@@ -334,7 +348,7 @@ export function giftCardCopy(phase) {
     offerTitle: 'Gift card',
     savingsLabel: null,
     endsLabel: null,
-    lede: 'Choose a whole-dollar amount from $25 to $2,500. Buy it online and it arrives by email. No expiration.',
+    lede: 'Choose a multiple of $50 from $50 to $2,500. Buy it online and it arrives by email. No expiration.',
     button: 'Buy gift card',
     banner: null,
   };
@@ -357,9 +371,11 @@ export function buildGiftCardOfferPayload(view) {
     phase: view.pricing.phase,
     displayPhase: view.display.phase,
     promoActive: view.pricing.promoActive,
-    minCents: GIFT_CARD_MIN_CENTS,
-    capCents: GIFT_CARD_CAP_CENTS,
-    quickPicksCents: GIFT_CARD_QUICK_PICKS_CENTS,
+    minCents: GIFT_CARD_AMOUNT.minCents,
+    maxCents: GIFT_CARD_AMOUNT.maxCents,
+    capCents: GIFT_CARD_AMOUNT.maxCents,
+    stepCents: GIFT_CARD_AMOUNT.stepCents,
+    quickPicksCents: GIFT_CARD_AMOUNT.quickPicksCents,
     sampleFaceCents: 100000,
     samplePayCents: sample.payCents,
     offerEndsLabel: view.pricing.promoActive ? GIFT_CARD_PROGRAM.publicOfferEndsLabel : null,
@@ -458,21 +474,22 @@ export function purchaseCapDecision({
   capCents = GIFT_CARD_CAP_CENTS,
 } = {}) {
   const requested = Math.round(Number(faceValueCents) || 0);
-  if (!Number.isInteger(requested) || requested < GIFT_CARD_MIN_CENTS || requested > capCents || requested % 100 !== 0) {
-    return { ok: false, status: 400, error: 'Choose a whole-dollar amount from $25 to $2,500.' };
+  if (!isAllowedGiftCardFaceCents(requested) || requested > capCents) {
+    return { ok: false, status: 400, error: GIFT_CARD_AMOUNT_ERROR };
   }
   const paid = Math.max(0, Math.round(Number(paidFaceCents) || 0));
   const remaining = capCents - paid;
   if (requested > remaining) {
     const canBuy = Math.max(0, Math.floor(Math.max(0, remaining) / faceValueCents));
+    const loadable = Math.floor(Math.max(0, remaining) / GIFT_CARD_AMOUNT.stepCents) * GIFT_CARD_AMOUNT.stepCents;
     return {
       ok: false,
       status: 400,
       remainingCents: Math.max(0, remaining),
       canBuy,
-      error: remaining < GIFT_CARD_MIN_CENTS
+      error: loadable < GIFT_CARD_AMOUNT.minCents
         ? 'This customer is already at the $2,500 gift card limit.'
-        : `This customer can load ${moneyLabel(Math.floor(remaining / 100) * 100)} more before the $2,500 limit.`,
+        : `This customer can load ${moneyLabel(loadable)} more before the $2,500 limit.`,
     };
   }
   return { ok: true, requestedCents: requested, remainingAfterCents: remaining - requested };

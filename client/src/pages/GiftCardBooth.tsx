@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import SEO from "@/components/layout/SEO";
 import GiftCardArt from "@/components/gift-card/GiftCardArt";
 import type { GiftCardOffer } from "@/lib/giftCardOffer";
+import { GIFT_CARD_AMOUNT, GIFT_CARD_AMOUNT_ERROR, giftCardPricePresentation, isAllowedGiftCardFaceCents } from "@shared/giftCardProgram.js";
 
 function dollars(cents: number) {
   const amount = Math.round(cents) / 100;
@@ -57,9 +58,18 @@ export default function GiftCardBooth() {
       });
   }, []);
 
+  const minCents = offer?.minCents ?? GIFT_CARD_AMOUNT.minCents;
+  const maxCents = offer?.maxCents ?? offer?.capCents ?? GIFT_CARD_AMOUNT.maxCents;
+  const stepCents = offer?.stepCents ?? GIFT_CARD_AMOUNT.stepCents;
   const faceCents = Math.round(Number(amount) * 100);
-  const amountReady = Number.isInteger(Number(amount)) && faceCents >= (offer?.minCents || 2500) && faceCents <= (offer?.capCents || 250000);
-  const payCents = amountReady ? (offer?.promoActive ? (faceCents * 4) / 5 : faceCents) : 0;
+  const amountReady = isAllowedGiftCardFaceCents(faceCents) && faceCents >= minCents && faceCents <= maxCents && faceCents % stepCents === 0;
+  const price = giftCardPricePresentation({
+    faceCents,
+    promoActive: Boolean(offer?.promoActive),
+    salesOpen: Boolean(offer?.salesOpen),
+    amountReady,
+  });
+  const payCents = price.payCents;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -119,15 +129,15 @@ export default function GiftCardBooth() {
           {offer.checkoutNotice && <p className="mt-4 rounded-2xl bg-[#f6f1e7] p-4 text-sm" role="status">{offer.checkoutNotice}</p>}
           <form className="mt-6 space-y-3" onSubmit={submit}>
             <div className="flex flex-wrap gap-2">
-              {(offer.quickPicksCents || []).map((cents) => (
+              {(offer.quickPicksCents?.length ? offer.quickPicksCents : GIFT_CARD_AMOUNT.quickPicksCents).map((cents) => (
                 <button key={cents} type="button" className={`min-h-11 rounded-full px-3 text-sm font-semibold ${faceCents === cents ? "bg-[#183a23] text-white" : "bg-[#f6f1e7]"}`} onClick={() => setAmount(String(cents / 100))}>{dollars(cents)}</button>
               ))}
             </div>
             <label className="block text-sm font-semibold">
-              Whole dollars
-              <input className="mt-1 h-12 w-full rounded-xl border px-3 text-base" type="number" min={25} max={2500} step={1} value={amount} onChange={(event) => setAmount(event.target.value)} />
+              Amount, $50 steps
+              <input className="mt-1 h-12 w-full rounded-xl border px-3 text-base" type="number" min={minCents / 100} max={maxCents / 100} step={stepCents / 100} value={amount} onChange={(event) => setAmount(event.target.value)} />
             </label>
-            <p className="text-sm">{amountReady ? `Customer pays ${dollars(payCents)} for ${dollars(faceCents)}.` : "Enter $25 to $2,500."}</p>
+            <p className="text-sm">{amountReady ? `Customer pays ${dollars(payCents)} for ${dollars(faceCents)}.` : GIFT_CARD_AMOUNT_ERROR}</p>
             <label className="block text-sm font-semibold">Customer name<input className="mt-1 h-12 w-full rounded-xl border px-3 text-base" required value={buyerName} onChange={(event) => setBuyerName(event.target.value)} /></label>
             <label className="block text-sm font-semibold">Customer email<input className="mt-1 h-12 w-full rounded-xl border px-3 text-base" type="email" required value={buyerEmail} onChange={(event) => setBuyerEmail(event.target.value)} /></label>
             <div className="grid grid-cols-2 gap-2">

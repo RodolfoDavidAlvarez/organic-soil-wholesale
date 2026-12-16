@@ -4,7 +4,7 @@ import SEO from "@/components/layout/SEO";
 import GiftCardArt from "@/components/gift-card/GiftCardArt";
 import { useGiftCardOffer } from "@/lib/giftCardOffer";
 import { CUSTOMER_SUPPORT_PHONE_DISPLAY, CUSTOMER_SUPPORT_PHONE_TEL, PHOENIX_YARD_ADDRESS } from "@/config/contact";
-import { giftCardPricePresentation } from "@shared/giftCardProgram.js";
+import { GIFT_CARD_AMOUNT, giftCardPricePresentation, isAllowedGiftCardFaceCents } from "@shared/giftCardProgram.js";
 
 const THEME_PAGE = {
   prelaunch: "bg-[#f6f1e7] text-[#183a23]",
@@ -18,7 +18,7 @@ const THEME_PAGE = {
 const RESERVED_REPS = new Set(["balance", "success", "leaderboard", "booth", "c"]);
 
 const STEPS = [
-  { n: "1", title: "Buy", body: "Choose a whole-dollar amount and pay online." },
+  { n: "1", title: "Buy", body: "Choose a multiple of $50 and pay online." },
   { n: "2", title: "Email delivery", body: "The card arrives by email with a code and a QR." },
   { n: "3", title: "Redeem", body: "Enter the code at checkout, or hand it to staff at the yard." },
 ];
@@ -76,8 +76,11 @@ export default function GiftCard() {
 
   const theme = offer?.theme || "prelaunch";
   const pageClass = THEME_PAGE[theme] || THEME_PAGE.prelaunch;
+  const minCents = offer?.minCents ?? GIFT_CARD_AMOUNT.minCents;
+  const maxCents = offer?.maxCents ?? offer?.capCents ?? GIFT_CARD_AMOUNT.maxCents;
+  const stepCents = offer?.stepCents ?? GIFT_CARD_AMOUNT.stepCents;
   const faceCents = Math.round(Number(amount) * 100);
-  const amountReady = Number.isInteger(Number(amount)) && faceCents >= (offer?.minCents || 2500) && faceCents <= (offer?.capCents || 250000);
+  const amountReady = isAllowedGiftCardFaceCents(faceCents) && faceCents >= minCents && faceCents <= maxCents && faceCents % stepCents === 0;
   const price = giftCardPricePresentation({
     faceCents,
     promoActive: Boolean(offer?.promoActive),
@@ -136,7 +139,7 @@ export default function GiftCard() {
     <div className={pageClass}>
       <SEO
         title="Gift Cards"
-        description={offer?.lede || "A gift card for the ones you love. From $25 to $2,500. No expiration."}
+        description={offer?.lede || "A gift card for the ones you love. Multiples of $50 from $50 to $2,500. No expiration."}
         canonical="https://www.organicsoilwholesale.com/giftcard"
         ogImage={offer?.ogImage}
         structuredData={offer ? {
@@ -232,7 +235,7 @@ export default function GiftCard() {
           <section className="mt-6 border-t border-[#183a23]/10 pt-5">
             <h2 className="text-sm font-bold uppercase tracking-[0.12em]">Amount</h2>
             <div className="mt-3 flex flex-wrap gap-2">
-              {(offer?.quickPicksCents || [10000, 25000, 50000, 100000, 250000]).map((cents) => (
+              {(offer?.quickPicksCents?.length ? offer.quickPicksCents : GIFT_CARD_AMOUNT.quickPicksCents).map((cents) => (
                 <button
                   key={cents}
                   type="button"
@@ -245,14 +248,14 @@ export default function GiftCard() {
             </div>
             <Field
               className="mt-4"
-              label="Custom whole dollars"
+              label="Custom amount, $50 steps"
               value={amount}
               onChange={setAmount}
               type="number"
               inputMode="numeric"
-              min={25}
-              max={2500}
-              step={1}
+              min={minCents / 100}
+              max={maxCents / 100}
+              step={stepCents / 100}
             />
           </section>
 
@@ -321,7 +324,7 @@ export default function GiftCard() {
           <Faq q="How do I use it?" a="Enter the code at checkout or give it to staff at the yard." />
           <Faq q="Can I use more than one?" a="Yes. You can apply more than one gift card to an order." />
           <Faq q="Does it expire?" a="No. SSW gift cards have no expiration date." />
-          <Faq q="Is there a limit?" a="Up to $2,500 face value per customer." />
+          <Faq q="Is there a limit?" a="Amounts are multiples of $50, from $50 to $2,500. The limit is $2,500 face value per customer." />
         </div>
       </section>
 
