@@ -4,7 +4,7 @@ import SEO from "@/components/layout/SEO";
 import GiftCardArt from "@/components/gift-card/GiftCardArt";
 import { useGiftCardOffer } from "@/lib/giftCardOffer";
 import { CUSTOMER_SUPPORT_PHONE_DISPLAY, CUSTOMER_SUPPORT_PHONE_TEL, PHOENIX_YARD_ADDRESS } from "@/config/contact";
-import { GIFT_CARD_AMOUNT, giftCardPricePresentation, isAllowedGiftCardFaceCents } from "@shared/giftCardProgram.js";
+import { GIFT_CARD_AMOUNT, GIFT_CARD_AMOUNT_ERROR, giftCardPricePresentation, isAllowedGiftCardFaceCents } from "@shared/giftCardProgram.js";
 
 const THEME_PAGE = {
   prelaunch: "bg-[#f6f1e7] text-[#183a23]",
@@ -234,12 +234,13 @@ export default function GiftCard() {
 
           <section className="mt-6 border-t border-[#183a23]/10 pt-5">
             <h2 className="text-sm font-bold uppercase tracking-[0.12em]">Amount</h2>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Gift card amounts">
               {(offer?.quickPicksCents?.length ? offer.quickPicksCents : GIFT_CARD_AMOUNT.quickPicksCents).map((cents) => (
                 <button
                   key={cents}
                   type="button"
-                  className={`min-h-11 rounded-full px-4 text-sm font-semibold ${faceCents === cents ? "bg-[#183a23] text-white" : "bg-[#f6f1e7] text-[#183a23]"}`}
+                  aria-pressed={faceCents === cents}
+                  className={`min-h-11 w-full rounded-full px-2 text-sm font-semibold ${faceCents === cents ? "bg-[#183a23] text-white" : "bg-[#f6f1e7] text-[#183a23]"}`}
                   onClick={() => setAmount(String(cents / 100))}
                 >
                   {wholeDollars(cents)}
@@ -256,7 +257,14 @@ export default function GiftCard() {
               min={minCents / 100}
               max={maxCents / 100}
               step={stepCents / 100}
+              invalid={!amountReady}
+              describedBy={amountReady ? undefined : "gift-card-amount-error"}
             />
+            {!amountReady && (
+              <p id="gift-card-amount-error" className="mt-2 text-sm leading-relaxed text-[#6f2430]" role="alert">
+                {GIFT_CARD_AMOUNT_ERROR}
+              </p>
+            )}
           </section>
 
           <section className="mt-6 border-t border-[#183a23]/10 pt-5">
@@ -352,7 +360,7 @@ function SummaryStat({ label, value }: { label: string; value: string }) {
 }
 
 function Field({
-  label, value, onChange, type = "text", autoComplete, required = false, inputMode, min, max, step, className = "",
+  label, value, onChange, type = "text", autoComplete, required = false, inputMode, min, max, step, className = "", invalid = false, describedBy,
 }: {
   label: string;
   value: string;
@@ -365,6 +373,8 @@ function Field({
   max?: number;
   step?: number;
   className?: string;
+  invalid?: boolean;
+  describedBy?: string;
 }) {
   return (
     <label className={`block text-sm font-semibold ${className}`}>
@@ -379,6 +389,8 @@ function Field({
         min={min}
         max={max}
         step={step}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         onChange={(event) => onChange(event.target.value)}
       />
     </label>

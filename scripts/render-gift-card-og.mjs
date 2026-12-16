@@ -20,7 +20,8 @@ function svg(theme, name) {
   <text x="88" y="180" fill="${theme.accent}" font-family="Arial, sans-serif" font-size="28" font-weight="700" letter-spacing="6">${theme.kicker}</text>
   <text x="88" y="290" fill="${theme.ink}" font-family="Georgia, serif" font-size="84">A gift that grows.</text>
   <text x="88" y="370" fill="${theme.band}" font-family="Arial, sans-serif" font-size="32" font-weight="700">A gift card for the ones you love.</text>
-  <text x="88" y="470" fill="${theme.ink}" font-family="Arial, sans-serif" font-size="36">$50 to $2,500 · Soil Seed &amp; Water</text>
+  <!-- Prices and dates stay in the live page. Do not bake them into this image. -->
+  <text x="88" y="470" fill="${theme.ink}" font-family="Arial, sans-serif" font-size="36">Soil Seed &amp; Water</text>
   <text x="88" y="560" fill="${theme.ink}" font-family="Arial, sans-serif" font-size="24">organicsoilwholesale.com/giftcard</text>
 </svg>`;
 }

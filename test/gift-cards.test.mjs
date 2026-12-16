@@ -266,6 +266,10 @@ test('public copy states the $50 step and does not mention a $25 minimum', () =>
   assert.equal(booth.includes('$25'), false);
   assert.match(page, /GIFT_CARD_AMOUNT/);
   assert.match(booth, /GIFT_CARD_AMOUNT/);
+  assert.match(page, /grid grid-cols-3/);
+  assert.match(booth, /grid grid-cols-3/);
+  assert.match(page, /gift-card-amount-error/);
+  assert.match(booth, /Customer pays \$\{dollars\(payCents\)\} for a \$\{dollars\(faceCents\)\} card\./);
   const email = buildGiftCardRecipientEmail({
     theme: 'christmas',
     senderName: 'Jordan',
