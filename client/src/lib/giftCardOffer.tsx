@@ -7,7 +7,9 @@ export type GiftCardOffer = {
   displayPhase: string;
   promoActive: boolean;
   minCents: number;
+  maxCents: number;
   capCents: number;
+  stepCents: number;
   quickPicksCents: number[];
   sampleFaceCents: number;
   samplePayCents: number;

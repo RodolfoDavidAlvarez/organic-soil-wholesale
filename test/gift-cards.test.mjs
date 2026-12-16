@@ -11,6 +11,8 @@ import {
   commitGiftCardPurchase,
   formatGiftCardCode,
   generateGiftCardCode,
+  GIFT_CARD_AMOUNT,
+  GIFT_CARD_AMOUNT_ERROR,
   giftCardCopy,
   giftCardQrPayload,
   normalizeGiftCardCode,
@@ -127,13 +129,43 @@ test('yard RPC contract is service-role only and matches the mobile app', () => 
   assert.equal(normalizeGiftCardCode('000-000-123'), null);
 });
 
-test('variable loads are whole dollars from $25 to $2,500 at 80 percent', () => {
-  assert.equal(quoteGiftCardLoad(2500, promo).payCents, 2000);
+test('face value is a $50 step from $50 to $2,500 and $50 is $40 during the promo', () => {
+  assert.deepEqual(GIFT_CARD_AMOUNT, {
+    minCents: 5000,
+    maxCents: 250000,
+    stepCents: 5000,
+    quickPicksCents: [5000, 10000, 25000, 50000, 100000, 250000],
+  });
+  const fifty = quoteGiftCardLoad(5000, promo);
+  assert.equal(fifty.ok, true);
+  assert.equal(fifty.payCents, 4000);
+  assert.equal(fifty.payCents * 5, 5000 * 4);
+  for (const face of GIFT_CARD_AMOUNT.quickPicksCents) {
+    const quoted = quoteGiftCardLoad(face, promo);
+    assert.equal(quoted.ok, true, String(face));
+    assert.equal(quoted.payCents * 5, face * 4);
+    assert.equal(Number.isInteger(quoted.payCents), true);
+  }
   assert.equal(quoteGiftCardLoad(100000, promo).payCents, 80000);
   assert.equal(quoteGiftCardLoad(250000, promo).payCents, 200000);
-  assert.equal(quoteGiftCardLoad(2400, promo).ok, false);
-  assert.equal(quoteGiftCardLoad(250100, promo).ok, false);
-  assert.equal(quoteGiftCardLoad(10050, promo).ok, false);
+  const full = quoteGiftCardLoad(5000, resolveGiftCardPhase(at('2027-01-20T12:00:00-07:00')));
+  assert.equal(full.payCents, 5000);
+  for (const bad of [0, 2400, 2500, 4900, 7500, 10050, 255000]) {
+    const rejected = quoteGiftCardLoad(bad, promo);
+    assert.equal(rejected.ok, false, String(bad));
+    assert.equal(rejected.status, 400);
+    assert.equal(rejected.error, GIFT_CARD_AMOUNT_ERROR);
+  }
+  const presented = giftCardPricePresentation({ faceCents: 5000, promoActive: true, salesOpen: true, amountReady: true });
+  assert.equal(presented.line, 'You pay $40 for a $50 card.');
+  assert.equal(presented.payCents, 4000);
+  const migration = readFileSync(new URL('../supabase/migrations/20261216_gift_card_50_increments.sql', import.meta.url), 'utf8');
+  assert.match(migration, /face_value_cents between 5000 and 250000/);
+  assert.match(migration, /face_value_cents % 5000 = 0/);
+  assert.match(migration, /initial_value_cents % 5000 = 0/);
+  assert.match(migration, /NOT APPLIED/);
+  const original = readFileSync(new URL('../supabase/migrations/20261215_gift_cards.sql', import.meta.url), 'utf8');
+  assert.match(original, /face_value_cents between 2500 and 250000 and face_value_cents % 100 = 0/);
 });
 
 test('booth price requires staff and ignores a public preview', () => {
@@ -213,7 +245,7 @@ test('production pricing ignores the preview toggle', () => {
   assert.equal(showOnPreview.pricing.promoActive, false);
 });
 
-test('public copy never offers the staff downsell', () => {
+test('public copy states the $50 step and does not mention a $25 minimum', () => {
   for (const phase of [
     resolveGiftCardPhase(at('2026-12-14T12:00:00-07:00')),
     resolveGiftCardPhase(at('2026-12-20T12:00:00-07:00')),
@@ -222,9 +254,33 @@ test('public copy never offers the staff downsell', () => {
     resolveGiftCardPhase(at('2027-01-20T12:00:00-07:00')),
   ]) {
     const copy = JSON.stringify(giftCardCopy(phase));
-    assert.equal(copy.includes('$50'), false);
-    assert.equal(copy.includes('$40'), false);
+    assert.equal(/\$25(?!\d)/.test(copy), false, phase.phase);
+    assert.equal(copy.includes('downsell'), false);
+    assert.equal(copy.includes('multiple of $50'), false, phase.phase);
+    assert.equal(copy.includes('any amount'), false, phase.phase);
   }
+  const christmas = giftCardCopy(resolveGiftCardPhase(at('2026-12-20T12:00:00-07:00')));
+  assert.match(christmas.lede, /\$50, \$100, \$250, \$500, \$1,000, or \$2,500/);
+  assert.equal(christmas.lede.includes('multiple of $50'), false);
+  assert.equal(christmas.lede.includes('any amount'), false);
+  assert.match(christmas.banner.body, /Pay 80% of \$50 to \$2,500/);
+  const page = readFileSync(new URL('../client/src/pages/GiftCard.tsx', import.meta.url), 'utf8');
+  const booth = readFileSync(new URL('../client/src/pages/GiftCardBooth.tsx', import.meta.url), 'utf8');
+  assert.equal(/\$25(?!\d)/.test(page), false);
+  assert.equal(/\$25(?!\d)/.test(booth), false);
+  assert.match(page, /GIFT_CARD_AMOUNT/);
+  assert.match(booth, /GIFT_CARD_AMOUNT/);
+  assert.match(page, /grid grid-cols-3/);
+  assert.match(booth, /grid grid-cols-3/);
+  assert.equal(page.includes('Custom amount'), false);
+  assert.equal(booth.includes('Custom amount'), false);
+  assert.equal(page.includes('$50 steps'), false);
+  assert.equal(booth.includes('$50 steps'), false);
+  assert.equal(page.includes('type="number"'), false);
+  assert.equal(booth.includes('type="number"'), false);
+  assert.match(page, /useState\(10000\)/);
+  assert.match(booth, /useState\(10000\)/);
+  assert.match(booth, /Customer pays \$\{dollars\(payCents\)\} for a \$\{dollars\(faceCents\)\} card\./);
   const email = buildGiftCardRecipientEmail({
     theme: 'christmas',
     senderName: 'Jordan',
@@ -308,9 +364,25 @@ test('card art and preview Stripe stay on the safe files and keys', () => {
 
 test('buyer cap counts loaded face value across cards', () => {
   assert.equal(purchaseCapDecision({ paidFaceCents: 240000, faceValueCents: 25000 }).ok, false);
-  assert.equal(purchaseCapDecision({ paidFaceCents: 250000, faceValueCents: 2500 }).ok, false);
+  assert.equal(purchaseCapDecision({ paidFaceCents: 250000, faceValueCents: 5000 }).ok, false);
+  assert.match(purchaseCapDecision({ paidFaceCents: 250000, faceValueCents: 5000 }).error, /\$2,500 gift card limit/);
+  assert.equal(purchaseCapDecision({ paidFaceCents: 245000, faceValueCents: 10000 }).error, 'This customer can load $50 more before the $2,500 limit.');
+  assert.equal(purchaseCapDecision({ paidFaceCents: 200000, faceValueCents: 50000 }).ok, true);
   assert.equal(purchaseCapDecision({ paidFaceCents: 0, faceValueCents: 250000 }).ok, true);
-  assert.equal(purchaseCapDecision({ faceValueCents: 2400 }).ok, false);
+  assert.equal(purchaseCapDecision({ faceValueCents: 2400 }).error, GIFT_CARD_AMOUNT_ERROR);
+  assert.equal(purchaseCapDecision({ faceValueCents: 2500 }).error, GIFT_CARD_AMOUNT_ERROR);
+  assert.equal(purchaseCapDecision({ faceValueCents: 7500 }).ok, false);
+  const fifty = validateGiftCardPurchase({
+    amountDollars: 50,
+    buyerName: 'Jordan Lee',
+    buyerEmail: 'jordan@example.com',
+    recipientType: 'self',
+    payCents: 1,
+  }, { phase: promo });
+  assert.equal(fifty.ok, true);
+  assert.equal(fifty.value.faceValueCents, 5000);
+  assert.equal(fifty.value.unitPriceCents, 4000);
+  assert.equal(fifty.value.totalPaidCents, 4000);
   const bought = validateGiftCardPurchase({
     amountDollars: 1000,
     buyerName: 'Jordan Lee',
@@ -432,6 +504,11 @@ test('offer payload and checkout wiring stay on the public store', () => {
   });
   const payload = buildGiftCardOfferPayload(view);
   assert.equal(payload.samplePayCents, 80000);
+  assert.deepEqual(payload.quickPicksCents, GIFT_CARD_AMOUNT.quickPicksCents);
+  assert.equal(payload.minCents, GIFT_CARD_AMOUNT.minCents);
+  assert.equal(payload.maxCents, GIFT_CARD_AMOUNT.maxCents);
+  assert.equal(payload.stepCents, GIFT_CARD_AMOUNT.stepCents);
+  assert.equal(payload.capCents, GIFT_CARD_AMOUNT.maxCents);
   assert.equal(payload.promoActive, true);
   assert.equal(payload.theme, 'christmas');
   assert.equal(payload.banner.title, 'Holiday gift cards');

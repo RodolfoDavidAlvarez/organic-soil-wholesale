@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import SEO from "@/components/layout/SEO";
 import GiftCardArt from "@/components/gift-card/GiftCardArt";
 import type { GiftCardOffer } from "@/lib/giftCardOffer";
+import { GIFT_CARD_AMOUNT, giftCardPricePresentation, isAllowedGiftCardFaceCents } from "@shared/giftCardProgram.js";
 
 function dollars(cents: number) {
   const amount = Math.round(cents) / 100;
@@ -19,7 +20,7 @@ export default function GiftCardBooth() {
   const [offer, setOffer] = useState<GiftCardOffer | null>(null);
   const [staffEmail, setStaffEmail] = useState("");
   const [status, setStatus] = useState<"loading" | "ready" | "denied" | "error">("loading");
-  const [amount, setAmount] = useState("100");
+  const [faceCents, setFaceCents] = useState(10000);
   const [buyerName, setBuyerName] = useState("");
   const [buyerEmail, setBuyerEmail] = useState("");
   const [recipientType, setRecipientType] = useState<"self" | "friend">("self");
@@ -57,9 +58,19 @@ export default function GiftCardBooth() {
       });
   }, []);
 
-  const faceCents = Math.round(Number(amount) * 100);
-  const amountReady = Number.isInteger(Number(amount)) && faceCents >= (offer?.minCents || 2500) && faceCents <= (offer?.capCents || 250000);
-  const payCents = amountReady ? (offer?.promoActive ? (faceCents * 4) / 5 : faceCents) : 0;
+  const picks = offer?.quickPicksCents?.length ? offer.quickPicksCents : GIFT_CARD_AMOUNT.quickPicksCents;
+  useEffect(() => {
+    if (picks.includes(faceCents)) return;
+    setFaceCents(picks.includes(10000) ? 10000 : picks[0]);
+  }, [picks, faceCents]);
+  const amountReady = picks.includes(faceCents) && isAllowedGiftCardFaceCents(faceCents);
+  const price = giftCardPricePresentation({
+    faceCents,
+    promoActive: Boolean(offer?.promoActive),
+    salesOpen: Boolean(offer?.salesOpen),
+    amountReady,
+  });
+  const payCents = price.payCents;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -118,16 +129,15 @@ export default function GiftCardBooth() {
           <div className="mt-5"><GiftCardArt theme="show" /></div>
           {offer.checkoutNotice && <p className="mt-4 rounded-2xl bg-[#f6f1e7] p-4 text-sm" role="status">{offer.checkoutNotice}</p>}
           <form className="mt-6 space-y-3" onSubmit={submit}>
-            <div className="flex flex-wrap gap-2">
-              {(offer.quickPicksCents || []).map((cents) => (
-                <button key={cents} type="button" className={`min-h-11 rounded-full px-3 text-sm font-semibold ${faceCents === cents ? "bg-[#183a23] text-white" : "bg-[#f6f1e7]"}`} onClick={() => setAmount(String(cents / 100))}>{dollars(cents)}</button>
-              ))}
+            <div className="grid grid-cols-3 gap-2" role="group" aria-label="Gift card amounts">
+              {picks.map((cents) => {
+                const selected = faceCents === cents;
+                return (
+                  <button key={cents} type="button" aria-pressed={selected} className={`min-h-11 w-full rounded-full px-2 text-sm font-semibold ${selected ? "bg-[#183a23] text-white" : "bg-[#f6f1e7] text-[#183a23] ring-1 ring-inset ring-[#183a23]/15"}`} onClick={() => setFaceCents(cents)}>{dollars(cents)}</button>
+                );
+              })}
             </div>
-            <label className="block text-sm font-semibold">
-              Whole dollars
-              <input className="mt-1 h-12 w-full rounded-xl border px-3 text-base" type="number" min={25} max={2500} step={1} value={amount} onChange={(event) => setAmount(event.target.value)} />
-            </label>
-            <p className="text-sm">{amountReady ? `Customer pays ${dollars(payCents)} for ${dollars(faceCents)}.` : "Enter $25 to $2,500."}</p>
+            <p className="text-sm" role="status">{amountReady ? `Customer pays ${dollars(payCents)} for a ${dollars(faceCents)} card.` : "Choose a gift card amount."}</p>
             <label className="block text-sm font-semibold">Customer name<input className="mt-1 h-12 w-full rounded-xl border px-3 text-base" required value={buyerName} onChange={(event) => setBuyerName(event.target.value)} /></label>
             <label className="block text-sm font-semibold">Customer email<input className="mt-1 h-12 w-full rounded-xl border px-3 text-base" type="email" required value={buyerEmail} onChange={(event) => setBuyerEmail(event.target.value)} /></label>
             <div className="grid grid-cols-2 gap-2">
