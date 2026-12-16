@@ -254,21 +254,32 @@ test('public copy states the $50 step and does not mention a $25 minimum', () =>
     resolveGiftCardPhase(at('2027-01-20T12:00:00-07:00')),
   ]) {
     const copy = JSON.stringify(giftCardCopy(phase));
-    assert.equal(copy.includes('$25'), false, phase.phase);
+    assert.equal(/\$25(?!\d)/.test(copy), false, phase.phase);
     assert.equal(copy.includes('downsell'), false);
+    assert.equal(copy.includes('multiple of $50'), false, phase.phase);
+    assert.equal(copy.includes('any amount'), false, phase.phase);
   }
   const christmas = giftCardCopy(resolveGiftCardPhase(at('2026-12-20T12:00:00-07:00')));
-  assert.match(christmas.lede, /\$50 to \$2,500/);
+  assert.match(christmas.lede, /\$50, \$100, \$250, \$500, \$1,000, or \$2,500/);
+  assert.equal(christmas.lede.includes('multiple of $50'), false);
+  assert.equal(christmas.lede.includes('any amount'), false);
   assert.match(christmas.banner.body, /Pay 80% of \$50 to \$2,500/);
   const page = readFileSync(new URL('../client/src/pages/GiftCard.tsx', import.meta.url), 'utf8');
   const booth = readFileSync(new URL('../client/src/pages/GiftCardBooth.tsx', import.meta.url), 'utf8');
-  assert.equal(page.includes('$25'), false);
-  assert.equal(booth.includes('$25'), false);
+  assert.equal(/\$25(?!\d)/.test(page), false);
+  assert.equal(/\$25(?!\d)/.test(booth), false);
   assert.match(page, /GIFT_CARD_AMOUNT/);
   assert.match(booth, /GIFT_CARD_AMOUNT/);
   assert.match(page, /grid grid-cols-3/);
   assert.match(booth, /grid grid-cols-3/);
-  assert.match(page, /gift-card-amount-error/);
+  assert.equal(page.includes('Custom amount'), false);
+  assert.equal(booth.includes('Custom amount'), false);
+  assert.equal(page.includes('$50 steps'), false);
+  assert.equal(booth.includes('$50 steps'), false);
+  assert.equal(page.includes('type="number"'), false);
+  assert.equal(booth.includes('type="number"'), false);
+  assert.match(page, /useState\(10000\)/);
+  assert.match(booth, /useState\(10000\)/);
   assert.match(booth, /Customer pays \$\{dollars\(payCents\)\} for a \$\{dollars\(faceCents\)\} card\./);
   const email = buildGiftCardRecipientEmail({
     theme: 'christmas',

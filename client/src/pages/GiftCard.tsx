@@ -4,7 +4,7 @@ import SEO from "@/components/layout/SEO";
 import GiftCardArt from "@/components/gift-card/GiftCardArt";
 import { useGiftCardOffer } from "@/lib/giftCardOffer";
 import { CUSTOMER_SUPPORT_PHONE_DISPLAY, CUSTOMER_SUPPORT_PHONE_TEL, PHOENIX_YARD_ADDRESS } from "@/config/contact";
-import { GIFT_CARD_AMOUNT, GIFT_CARD_AMOUNT_ERROR, giftCardPricePresentation, isAllowedGiftCardFaceCents } from "@shared/giftCardProgram.js";
+import { GIFT_CARD_AMOUNT, GIFT_CARD_PICK_LABEL, GIFT_CARD_REPS, giftCardPricePresentation, isAllowedGiftCardFaceCents } from "@shared/giftCardProgram.js";
 
 const THEME_PAGE = {
   prelaunch: "bg-[#f6f1e7] text-[#183a23]",
@@ -18,7 +18,7 @@ const THEME_PAGE = {
 const RESERVED_REPS = new Set(["balance", "success", "leaderboard", "booth", "c"]);
 
 const STEPS = [
-  { n: "1", title: "Buy", body: "Choose a multiple of $50 and pay online." },
+  { n: "1", title: "Buy", body: "Pick an amount and pay online." },
   { n: "2", title: "Email delivery", body: "The card arrives by email with a code and a QR." },
   { n: "3", title: "Redeem", body: "Enter the code at checkout, or hand it to staff at the yard." },
 ];
@@ -47,8 +47,9 @@ function idempotencyKey() {
 export default function GiftCard() {
   const { offer, status, refresh } = useGiftCardOffer();
   const [, params] = useRoute<{ rep: string }>("/giftcard/:rep");
-  const lockedRep = params?.rep && !RESERVED_REPS.has(params.rep) ? params.rep : "";
-  const [amount, setAmount] = useState("100");
+  const requestedRep = params?.rep && !RESERVED_REPS.has(params.rep) ? params.rep.trim().toLowerCase() : "";
+  const lockedRep = GIFT_CARD_REPS.find((rep) => rep.slug === requestedRep) || null;
+  const [faceCents, setFaceCents] = useState(10000);
   const [recipientType, setRecipientType] = useState<"self" | "friend">("friend");
   const [buyerName, setBuyerName] = useState("");
   const [buyerEmail, setBuyerEmail] = useState("");
@@ -76,11 +77,12 @@ export default function GiftCard() {
 
   const theme = offer?.theme || "prelaunch";
   const pageClass = THEME_PAGE[theme] || THEME_PAGE.prelaunch;
-  const minCents = offer?.minCents ?? GIFT_CARD_AMOUNT.minCents;
-  const maxCents = offer?.maxCents ?? offer?.capCents ?? GIFT_CARD_AMOUNT.maxCents;
-  const stepCents = offer?.stepCents ?? GIFT_CARD_AMOUNT.stepCents;
-  const faceCents = Math.round(Number(amount) * 100);
-  const amountReady = isAllowedGiftCardFaceCents(faceCents) && faceCents >= minCents && faceCents <= maxCents && faceCents % stepCents === 0;
+  const picks = offer?.quickPicksCents?.length ? offer.quickPicksCents : GIFT_CARD_AMOUNT.quickPicksCents;
+  useEffect(() => {
+    if (picks.includes(faceCents)) return;
+    setFaceCents(picks.includes(10000) ? 10000 : picks[0]);
+  }, [picks, faceCents]);
+  const amountReady = picks.includes(faceCents) && isAllowedGiftCardFaceCents(faceCents);
   const price = giftCardPricePresentation({
     faceCents,
     promoActive: Boolean(offer?.promoActive),
@@ -117,7 +119,7 @@ export default function GiftCard() {
           recipientEmail,
           senderName,
           message,
-          repSlug: lockedRep || repSlug || null,
+          repSlug: lockedRep?.slug || repSlug || null,
           idempotencyKey: idempotencyKey(),
           gcPreview: offer.previewControls ? offer.previewKey : null,
         }),
@@ -139,7 +141,7 @@ export default function GiftCard() {
     <div className={pageClass}>
       <SEO
         title="Gift Cards"
-        description={offer?.lede || "A gift card for the ones you love. Multiples of $50 from $50 to $2,500. No expiration."}
+        description={offer?.lede || `A gift card for the ones you love. Choose ${GIFT_CARD_PICK_LABEL}. No expiration.`}
         canonical="https://www.organicsoilwholesale.com/giftcard"
         ogImage={offer?.ogImage}
         structuredData={offer ? {
@@ -235,36 +237,21 @@ export default function GiftCard() {
           <section className="mt-6 border-t border-[#183a23]/10 pt-5">
             <h2 className="text-sm font-bold uppercase tracking-[0.12em]">Amount</h2>
             <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Gift card amounts">
-              {(offer?.quickPicksCents?.length ? offer.quickPicksCents : GIFT_CARD_AMOUNT.quickPicksCents).map((cents) => (
-                <button
-                  key={cents}
-                  type="button"
-                  aria-pressed={faceCents === cents}
-                  className={`min-h-11 w-full rounded-full px-2 text-sm font-semibold ${faceCents === cents ? "bg-[#183a23] text-white" : "bg-[#f6f1e7] text-[#183a23]"}`}
-                  onClick={() => setAmount(String(cents / 100))}
-                >
-                  {wholeDollars(cents)}
-                </button>
-              ))}
+              {picks.map((cents) => {
+                const selected = faceCents === cents;
+                return (
+                  <button
+                    key={cents}
+                    type="button"
+                    aria-pressed={selected}
+                    className={`min-h-11 w-full rounded-full px-2 text-sm font-semibold ${selected ? "bg-[#183a23] text-white" : "bg-[#f6f1e7] text-[#183a23] ring-1 ring-inset ring-[#183a23]/15"}`}
+                    onClick={() => setFaceCents(cents)}
+                  >
+                    {wholeDollars(cents)}
+                  </button>
+                );
+              })}
             </div>
-            <Field
-              className="mt-4"
-              label="Custom amount, $50 steps"
-              value={amount}
-              onChange={setAmount}
-              type="number"
-              inputMode="numeric"
-              min={minCents / 100}
-              max={maxCents / 100}
-              step={stepCents / 100}
-              invalid={!amountReady}
-              describedBy={amountReady ? undefined : "gift-card-amount-error"}
-            />
-            {!amountReady && (
-              <p id="gift-card-amount-error" className="mt-2 text-sm leading-relaxed text-[#6f2430]" role="alert">
-                {GIFT_CARD_AMOUNT_ERROR}
-              </p>
-            )}
           </section>
 
           <section className="mt-6 border-t border-[#183a23]/10 pt-5">
@@ -295,12 +282,14 @@ export default function GiftCard() {
             <Field label="Your name" value={buyerName} onChange={setBuyerName} autoComplete="name" required />
             <Field label="Your email" value={buyerEmail} onChange={setBuyerEmail} type="email" autoComplete="email" required />
             <Field label="Phone (optional)" value={buyerPhone} onChange={setBuyerPhone} type="tel" autoComplete="tel" />
-            {!lockedRep && (
+            {lockedRep ? (
+              <p className="rounded-xl bg-[#f6f1e7] px-3 py-3 text-sm">This gift card is with {lockedRep.name}.</p>
+            ) : (
               <label className="block text-sm font-semibold">
                 Who helped you?
                 <select className="mt-1 h-12 w-full rounded-xl border border-[#183a23]/15 bg-white px-3 text-base" value={repSlug} onChange={(event) => setRepSlug(event.target.value)}>
                   <option value="">No one in particular</option>
-                  {(offer?.reps || []).map((rep) => <option key={rep.slug} value={rep.slug}>{rep.name}</option>)}
+                  {(offer?.reps || GIFT_CARD_REPS).map((rep) => <option key={rep.slug} value={rep.slug}>{rep.name}</option>)}
                 </select>
               </label>
             )}
@@ -332,7 +321,7 @@ export default function GiftCard() {
           <Faq q="How do I use it?" a="Enter the code at checkout or give it to staff at the yard." />
           <Faq q="Can I use more than one?" a="Yes. You can apply more than one gift card to an order." />
           <Faq q="Does it expire?" a="No. SSW gift cards have no expiration date." />
-          <Faq q="Is there a limit?" a="Amounts are multiples of $50, from $50 to $2,500. The limit is $2,500 face value per customer." />
+          <Faq q="Is there a limit?" a={`Choose ${GIFT_CARD_PICK_LABEL}. The limit is $2,500 face value per customer.`} />
         </div>
       </section>
 
@@ -360,7 +349,7 @@ function SummaryStat({ label, value }: { label: string; value: string }) {
 }
 
 function Field({
-  label, value, onChange, type = "text", autoComplete, required = false, inputMode, min, max, step, className = "", invalid = false, describedBy,
+  label, value, onChange, type = "text", autoComplete, required = false, inputMode, className = "",
 }: {
   label: string;
   value: string;
@@ -369,12 +358,7 @@ function Field({
   autoComplete?: string;
   required?: boolean;
   inputMode?: "numeric" | "text" | "email" | "tel";
-  min?: number;
-  max?: number;
-  step?: number;
   className?: string;
-  invalid?: boolean;
-  describedBy?: string;
 }) {
   return (
     <label className={`block text-sm font-semibold ${className}`}>
@@ -386,11 +370,6 @@ function Field({
         autoComplete={autoComplete}
         required={required}
         inputMode={inputMode}
-        min={min}
-        max={max}
-        step={step}
-        aria-invalid={invalid || undefined}
-        aria-describedby={describedBy}
         onChange={(event) => onChange(event.target.value)}
       />
     </label>

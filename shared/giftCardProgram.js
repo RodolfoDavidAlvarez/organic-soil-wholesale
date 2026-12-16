@@ -5,7 +5,8 @@
  * Public discount: 2026-12-15 00:00 through 2027-01-15 23:59 Phoenix.
  * From 2027-01-16 00:00 the public price is the loaded face value.
  * Signed-in staff may keep the 80% booth price through 2027-01-17 23:59 Phoenix.
- * Face value is a multiple of $50, from $50 to $2,500. The customer pays 80%
+ * Buyers pick $50, $100, $250, $500, $1,000, or $2,500. The server still
+ * accepts any multiple of $50 from $50 to $2,500. The customer pays 80%
  * during a promo phase and face value otherwise. The server computes the price.
  * A $50 card is $40.00 during the promo.
  *
@@ -32,6 +33,7 @@ export const GIFT_CARD_AMOUNT = Object.freeze({
   quickPicksCents: GIFT_CARD_QUICK_PICKS_CENTS,
 });
 export const GIFT_CARD_AMOUNT_ERROR = 'Choose a multiple of $50 from $50 to $2,500.';
+export const GIFT_CARD_PICK_LABEL = '$50, $100, $250, $500, $1,000, or $2,500';
 
 export function isAllowedGiftCardFaceCents(faceCents) {
   const face = Number(faceCents);
@@ -292,7 +294,7 @@ export function giftCardCopy(phase) {
       offerTitle: 'Gift card',
       savingsLabel: null,
       endsLabel: null,
-      lede: 'A gift card for the ones you love. Opens December 15, with 20% off at launch. Choose a multiple of $50 from $50 to $2,500.',
+      lede: `A gift card for the ones you love. Opens December 15, with 20% off at launch. Choose ${GIFT_CARD_PICK_LABEL}.`,
       button: 'Available December 15',
       banner: null,
     };
@@ -301,10 +303,10 @@ export function giftCardCopy(phase) {
     return {
       eyebrow: 'Merry Christmas',
       headline: 'A gift that grows.',
-      offerTitle: 'Pay 80% of any amount you load',
+      offerTitle: 'Pay 80% of the card you pick',
       savingsLabel: '20% off',
       endsLabel: 'Offer ends January 15',
-      lede: `A gift card for the ones you love. Load $1,000, pay ${samplePay}. Any multiple of $50 from $50 to $2,500.`,
+      lede: `A gift card for the ones you love. Load $1,000, pay ${samplePay}. Choose ${GIFT_CARD_PICK_LABEL}.`,
       button: 'Buy gift card',
       banner: {
         title: 'Holiday gift cards',
@@ -316,10 +318,10 @@ export function giftCardCopy(phase) {
     return {
       eyebrow: 'Happy New Year',
       headline: 'A gift that grows.',
-      offerTitle: 'Pay 80% of any amount you load',
+      offerTitle: 'Pay 80% of the card you pick',
       savingsLabel: '20% off',
       endsLabel: 'Offer ends January 15',
-      lede: `Start the year in the garden. Load $1,000, pay ${samplePay}. Any multiple of $50 from $50 to $2,500. Offer ends January 15.`,
+      lede: `Start the year in the garden. Load $1,000, pay ${samplePay}. Choose ${GIFT_CARD_PICK_LABEL}. Offer ends January 15.`,
       button: 'Buy gift card',
       banner: {
         title: 'New Year gift cards',
@@ -334,7 +336,7 @@ export function giftCardCopy(phase) {
       offerTitle: 'Staff booth price: pay 80%',
       savingsLabel: '20% off',
       endsLabel: 'Booth price ends January 17',
-      lede: `Signed-in staff can load a multiple of $50 from $50 to $2,500 at 80% through January 17. Load $1,000, pay ${samplePay}. The public price is face value.`,
+      lede: `Signed-in staff choose ${GIFT_CARD_PICK_LABEL} at 80% through January 17. Load $1,000, pay ${samplePay}. The public price is face value.`,
       button: 'Sell gift card',
       banner: {
         title: 'Show weekend',
@@ -348,7 +350,7 @@ export function giftCardCopy(phase) {
     offerTitle: 'Gift card',
     savingsLabel: null,
     endsLabel: null,
-    lede: 'Choose a multiple of $50 from $50 to $2,500. Buy it online and it arrives by email. No expiration.',
+    lede: `Choose ${GIFT_CARD_PICK_LABEL}. Buy it online and it arrives by email. No expiration.`,
     button: 'Buy gift card',
     banner: null,
   };
