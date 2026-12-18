@@ -6,3 +6,4 @@
 #request h2{font-size:24px;margin:0 0 16px}
 #sample-choice{margin:0 0 20px;padding:12px 14px;border-radius:6px;background:#eef3e8;font-size:14px;font-weight:650}
 @media(max-width:700px){input,select,textarea{font-size:16px}.fields{grid-template-columns:minmax(0,1fr)}.request form{grid-row:1;min-width:0}.check{min-height:44px}}
+#az-only{margin:0 0 14px}input[readonly],select[name=state]{background:#f3f1ea}
