@@ -4,8 +4,26 @@ const requestId = crypto.randomUUID();
 const params = new URLSearchParams(location.search);
 const button = form.querySelector('button[type=submit]');
 const buttonLabel = button.textContent;
+const ARIZONA_ONLY_MESSAGE = 'Samples are currently available for Arizona addresses only.';
 
-// Carry over only known choices. All fields remain editable and consent is manual.
+// Keep this range aligned with shared/sampleProgram.js (85001–86556).
+function isArizonaState(value) {
+  return /^(az|arizona)$/i.test(String(value || '').trim());
+}
+
+function isArizonaPostal(value) {
+  const match = String(value || '').trim().match(/^(\d{5})(?:-\d{4})?$/);
+  if (!match) return false;
+  const zip = Number(match[1]);
+  return zip >= 85001 && zip <= 86556;
+}
+
+function isSampleRequest(formElement) {
+  const kind = formElement.elements.namedItem('kind');
+  return !(kind instanceof HTMLInputElement && kind.value === 'feedback');
+}
+
+// Product and volume can be prefilled. Consent stays manual.
 for (const name of ['product', 'volume']) {
   const select = form.elements.namedItem(name);
   const value = params.get(name);
@@ -26,15 +44,29 @@ if (choice) {
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
-  if (button.disabled || !form.reportValidity()) return;
+  if (button.disabled) return;
+  const postal = form.elements.namedItem('postal_code');
+  const state = form.elements.namedItem('state');
+  const stateValue = state && 'value' in state ? state.value : '';
+  const postalValue = postal instanceof HTMLInputElement ? String(postal.value || '').trim() : '';
+  // A completed non-Arizona ZIP still posts. The server rejects it before any
+  // lead is saved and logs the referrer; this page shows that error.
+  const arizonaRejected = postal instanceof HTMLInputElement && isSampleRequest(form) && postalValue !== '' && (!isArizonaState(stateValue) || !isArizonaPostal(postalValue));
+  if (!form.reportValidity()) return;
   const data = Object.fromEntries(new FormData(form));
   data.consent = form.elements.consent.checked;
   data.request_id = requestId;
   data.campaign = (params.get('utm_source') || 'direct').slice(0, 200);
+  data.document_referrer = document.referrer.slice(0, 1024);
   button.disabled = true;
   button.textContent = 'Saving…';
-  status.className = 'status';
-  status.textContent = '';
+  if (arizonaRejected) {
+    status.className = 'status error';
+    status.textContent = ARIZONA_ONLY_MESSAGE;
+  } else {
+    status.className = 'status';
+    status.textContent = '';
+  }
   try {
     const response = await fetch('/api/sample-requests', {
       method: 'POST',
