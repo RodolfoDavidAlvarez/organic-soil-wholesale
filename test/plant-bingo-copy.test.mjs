@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const files = [
   'client/src/pages/PlantBingoNight.tsx',
@@ -35,8 +35,42 @@ test('Plant Bingo copy never uses banned product wording', () => {
   assert.match(page, /high-quality vermicompost/);
   assert.match(page, /semi-hydroponic/);
   assert.match(page, /by Soil Seed/);
-  assert.match(page, /plant-bingo-flyer-lifestyle/);
+  assert.match(page, /plant-bingo-flyer-sabrina/);
+  assert.match(page, /plant-bingo-flyer-garden/);
   assert.match(page, /plant-bingo-qr\.png/);
+  assert.match(page, /Golden Pothos|PLANT_BINGO_PRIZE_PLANTS/);
+  assert.match(page, /loading="lazy"/);
+  assert.doesNotMatch(page, /plant-bingo-flyer-lifestyle|lifestyle flyer|being announced soon/i);
+  assert.match(catalog, /Golden Pothos/);
+  assert.match(catalog, /Snake Plant/);
+  assert.match(catalog, /Spider Plant/);
+  assert.match(catalog, /Variegated Philodendron/);
+  assert.match(catalog, /Dark Alocasia/);
+  assert.match(catalog, /Pink Variegated Philodendron/);
+  assert.match(catalog, /Pink Cyclamen/);
+  assert.match(catalog, /Polka Dot Begonia/);
+  assert.match(catalog, /Variegated Monstera/);
+  assert.match(catalog, /All 9 plant prizes are living plants in a semi-hydroponic setup/);
+  assert.doesNotMatch(catalog, /being announced soon/i);
+  assert.equal(existsSync('client/public/images/plant-bingo-flyer-lifestyle.png'), false);
+  assert.equal(existsSync('client/public/images/plant-bingo-flyer-lifestyle.webp'), false);
+  assert.equal(existsSync('client/public/images/plant-bingo-flyer-sabrina.png'), true);
+  assert.equal(existsSync('client/public/images/plant-bingo-flyer-sabrina.webp'), true);
+  assert.equal(existsSync('client/public/images/plant-bingo-flyer-garden.png'), true);
+  assert.equal(existsSync('client/public/images/plant-bingo-flyer-garden.webp'), true);
+  for (const file of [
+    '01-golden-pothos.webp',
+    '02-snake-plant.webp',
+    '03-spider-plant.webp',
+    '04-variegated-philodendron.webp',
+    '05-dark-alocasia.webp',
+    '06-pink-variegated-philodendron.webp',
+    '07-pink-cyclamen.webp',
+    '08-polka-dot-begonia.webp',
+    '09-variegated-monstera.webp',
+  ]) {
+    assert.equal(existsSync(`client/public/assets/plant-bingo/prizes/${file}`), true, file);
+  }
   assert.match(page, /Select \/ Add to RSVP/);
   assert.match(page, /\$3/);
   assert.match(page, /4750 N Central Ave, Suite 100, Phoenix, AZ/);
