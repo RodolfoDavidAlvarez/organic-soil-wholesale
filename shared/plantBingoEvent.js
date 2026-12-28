@@ -1,5 +1,5 @@
 /**
- * Plant Bingo Night RSVP — Nurturing Nature storefront grand opening.
+ * Plant Bingo Night RSVP — Nurturing Nature storefront.
  * Reuses public.sp_event_registrations. Garden Class #1 interest is stored in
  * customer_type so the existing schema can persist the opt-in without a
  * destructive migration. Every valid RSVP is saved as confirmed.

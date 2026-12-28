@@ -29,7 +29,7 @@ const MAPS_URL =
 const ADDRESS = "4750 N Central Ave, Suite 100, Phoenix, AZ";
 const GOOGLE_CALENDAR_URL =
   "https://calendar.google.com/calendar/render?action=TEMPLATE" +
-  "&text=Plant%20Bingo%20Night%20%E2%80%94%20Nurturing%20Nature%20Grand%20Opening" +
+  "&text=Plant%20Bingo%20Night%20%E2%80%94%20Nurturing%20Nature" +
   "&dates=20270124T000000Z%2F20270124T030000Z" +
   "&details=Free%20entry%20with%20RSVP.%20First%203%20bingo%20sheets%20are%20complimentary.%20https%3A%2F%2Fwww.organicsoilwholesale.com%2Fplant-bingo" +
   "&location=Nurturing%20Nature%2C%204750%20N%20Central%20Ave%2C%20Suite%20100%2C%20Phoenix%2C%20AZ";
@@ -45,7 +45,7 @@ const SOCIALS = [
 
 const RUN_OF_SHOW = [
   { time: "5:00 PM", title: "Doors Open & Check-In", detail: "Grab your 3 complimentary bingo sheets, stickers, snacks, and browse the storefront." },
-  { time: "5:15 PM", title: "Welcome & Grand Opening Remarks", detail: "Vanessa from Nurturing Nature and Rodolfo Alvarez from Soil Seed & Water." },
+  { time: "5:15 PM", title: "Welcome Remarks", detail: "Vanessa from Nurturing Nature and Rodolfo Alvarez from Soil Seed & Water." },
   { time: "5:30–7:45 PM", title: "11 Rounds of Plant Bingo", detail: "Each round has its own prize: plants, Sabrina Kills Bugs, and Mikey's Worm Poop — high-quality vermicompost." },
   { time: "7:45–8:00 PM", title: "Closing & Garden Class Sign-Ups", detail: "Final shopping and Garden Class #1: Spring Soil sign-ups." },
 ] as const;
@@ -138,7 +138,7 @@ function downloadIcs() {
     "DTSTAMP:20261228T000000Z",
     "DTSTART:20270124T000000Z",
     "DTEND:20270124T030000Z",
-    "SUMMARY:Plant Bingo Night — Nurturing Nature Grand Opening",
+    "SUMMARY:Plant Bingo Night — Nurturing Nature",
     `LOCATION:${ADDRESS}`,
     "DESCRIPTION:Free entry with RSVP. First 3 bingo sheets are complimentary. https://www.organicsoilwholesale.com/plant-bingo",
     "END:VEVENT",
@@ -171,9 +171,9 @@ async function shareEvent() {
 const EVENT_SCHEMA = {
   "@context": "https://schema.org",
   "@type": "Event",
-  name: "Plant Bingo Night — Nurturing Nature Storefront Grand Opening",
+  name: "Plant Bingo Night — Nurturing Nature Storefront",
   description:
-    "Free Plant Bingo Night celebrating the Nurturing Nature storefront grand opening with Soil Seed & Water. 11 rounds, plant prizes, and Garden Class sign-ups.",
+    "Free Plant Bingo Night at the Nurturing Nature storefront with Soil Seed & Water. 11 rounds, plant prizes, and Garden Class sign-ups.",
   startDate: "2027-01-23T17:00:00-07:00",
   endDate: "2027-01-23T20:00:00-07:00",
   eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
@@ -357,7 +357,7 @@ export default function PlantBingoNight() {
         <meta property="og:title" content="Plant Bingo Night · Free RSVP · Phoenix" />
         <meta
           property="og:description"
-          content="Saturday, January 23, 2027 · 5–8 PM · Nurturing Nature storefront grand opening with Soil Seed & Water. Free entry with RSVP."
+          content="Saturday, January 23, 2027 · 5–8 PM · Nurturing Nature storefront with Soil Seed & Water. Free entry with RSVP."
         />
         <meta property="og:image" content={OG_IMAGE} />
         <meta property="og:image:width" content="1200" />
@@ -397,7 +397,7 @@ export default function PlantBingoNight() {
               Plant Bingo Night
             </h1>
             <p className="mt-4 max-w-xl text-base leading-7 text-white/85 sm:text-lg">
-              Celebrate the Nurturing Nature storefront grand opening with 11 rounds of Plant Bingo, community, and garden prizes.
+              Join us at the Nurturing Nature storefront for 11 rounds of Plant Bingo, community, and garden prizes.
             </p>
             <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
               <HeroFact icon={<CalendarDays className="h-5 w-5" />} label="Saturday" value="January 23, 2027" />

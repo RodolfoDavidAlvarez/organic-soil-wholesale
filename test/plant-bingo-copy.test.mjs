@@ -50,3 +50,18 @@ test('Plant Bingo copy never uses banned product wording', () => {
   assert.doesNotMatch(route, /50 seats|50-guest|maximumAttendeeCapacity/);
   assert.doesNotMatch(body, /50-guest|50 seats/);
 });
+
+test('Plant Bingo copy never uses grand opening wording', () => {
+  const plantBingoFiles = [
+    'client/src/pages/PlantBingoNight.tsx',
+    'shared/plantBingoEvent.js',
+    'server/routes/plantBingo.ts',
+    'client/scripts/generate-seo-pages.mjs',
+    'scripts/generate-plant-bingo-assets.mjs',
+    'test/plant-bingo-rsvp.test.mjs',
+  ];
+  for (const file of plantBingoFiles) {
+    const source = readFileSync(file, 'utf8');
+    assert.doesNotMatch(source, /grand opening/i, `${file} must not mention grand opening`);
+  }
+});
