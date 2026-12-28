@@ -83,4 +83,9 @@
   <url><loc>https://www.organicsoilwholesale.com/bulk-dairy-compost</loc></url>
   <url><loc>https://www.organicsoilwholesale.com/premium-mulch</loc></url>
   <url><loc>https://www.organicsoilwholesale.com/bulk-worm-castings</loc></url>
+  <url>
+    <loc>https://www.organicsoilwholesale.com/plant-bingo</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
 </urlset>

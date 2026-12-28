@@ -434,6 +434,54 @@ const routes = [
     ],
   },
   {
+    path: "/plant-bingo",
+    title: "Plant Bingo Night | Free RSVP · Phoenix · January 23, 2027",
+    description: "RSVP free for Plant Bingo Night on Saturday, January 23, 2027, 5:00–8:00 PM at Nurturing Nature, 4750 N Central Ave, Suite 100, Phoenix, AZ. First 3 bingo sheets complimentary.",
+    keywords: "Plant Bingo Night Phoenix, Nurturing Nature grand opening, Soil Seed and Water events, garden class Phoenix",
+    canonical: "https://www.organicsoilwholesale.com/plant-bingo",
+    image: "https://www.organicsoilwholesale.com/images/plant-bingo-og.jpg",
+    imageType: "image/jpeg",
+    imageWidth: "1200",
+    imageHeight: "630",
+    schemas: [
+      {
+        "@context": "https://schema.org",
+        "@type": "Event",
+        name: "Plant Bingo Night — Nurturing Nature Storefront Grand Opening",
+        description: "Free Plant Bingo Night celebrating the Nurturing Nature storefront grand opening with Soil Seed & Water.",
+        startDate: "2027-01-23T17:00:00-07:00",
+        endDate: "2027-01-23T20:00:00-07:00",
+        eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+        eventStatus: "https://schema.org/EventScheduled",
+        image: "https://www.organicsoilwholesale.com/images/plant-bingo-og.jpg",
+        url: "https://www.organicsoilwholesale.com/plant-bingo",
+        isAccessibleForFree: true,
+        location: {
+          "@type": "Place",
+          name: "Nurturing Nature storefront",
+          address: {
+            "@type": "PostalAddress",
+            streetAddress: "4750 N Central Ave, Suite 100",
+            addressLocality: "Phoenix",
+            addressRegion: "AZ",
+            addressCountry: "US",
+          },
+        },
+        organizer: [
+          { "@type": "Organization", name: "Soil Seed & Water", url: "https://www.organicsoilwholesale.com" },
+          { "@type": "Organization", name: "Nurturing Nature", url: "https://www.nurturingnaturebynessa.com/" },
+        ],
+        offers: {
+          "@type": "Offer",
+          price: 0,
+          priceCurrency: "USD",
+          availability: "https://schema.org/InStock",
+          url: "https://www.organicsoilwholesale.com/plant-bingo",
+        },
+      },
+    ],
+  },
+  {
     path: "/free-worm-castings",
     title: "This offer is no longer available | Organic Soil Wholesale",
     description: "The August free worm castings community gift has ended. Browse current Phoenix pickup deals or products.",
@@ -692,6 +740,8 @@ const publicRouteBody = (route) => {
     body = `<h1>${escapeAttr(route.title.split(' | ')[0])}</h1><p>${escapeAttr(route.description)}</p><p><a href="/products">Choose materials and sizes</a> · <a href="/yard-map">Phoenix yard directions</a> · <a href="/faq">Pickup and delivery questions</a></p>`;
   } else if (route.path === '/operations') {
     body = `<h1>From raw material to living soil</h1><p>See Soil Seed &amp; Water's dairy composting, worm farming, blending and loading operations. We add cyanobacteria, also known as blue-green algae, to the water used on our dairy-compost windrows.</p><p>Explore real production photos and videos on this page, then <a href="/products">choose soil for your project</a>.</p>`;
+  } else if (route.path === '/plant-bingo') {
+    return `<div style="max-width:42rem;margin:auto;padding:2rem;font:1rem/1.6 system-ui;color:#173526"><main><p>Soil Seed &amp; Water × Nurturing Nature</p><h1>Plant Bingo Night</h1><p>Free RSVP for Saturday, January 23, 2027, 5:00–8:00 PM Phoenix time at the Nurturing Nature storefront, 4750 N Central Ave, Suite 100, Phoenix, AZ. First 3 bingo sheets complimentary, then $3 per additional sheet. Bingo daubers $3. Stickers complimentary. 11 rounds with prizes including plants, Sabrina Kills Bugs, and Mikey's Worm Poop — high-quality vermicompost.</p><p>Upcoming garden classes: Spring Soil on Saturday, February 6, 2027 with Elise from 10th Garden Girls; Garden Class #2 on Saturday, April 24, 2027; Fall Planting Garden Class on Saturday, September 18, 2027 (Tentative); Garden Live on the 2nd Tuesday of each month at 6:30 PM.</p><p><a href="https://www.google.com/maps/dir/?api=1&amp;destination=4750+N+Central+Ave%2C+Suite+100%2C+Phoenix%2C+AZ">Get directions</a> · <a href="tel:+16232633386">Call (623) 263-3386</a></p></main></div>`;
   }
   return body ? `<div style="max-width:72rem;margin:auto;padding:2rem;font:1rem/1.6 system-ui;color:#264027">${header}<main>${body}<p><a href="tel:+16232633386">Call (623) 263-3386</a> for help choosing materials and delivery.</p><noscript><p>Enable JavaScript to select quantities and check out online, or call us to order.</p></noscript></main></div>` : '';
 };
@@ -704,6 +754,9 @@ const writeRoute = async (template, route) => {
       : path.join(distRoot, route.path.replace(/^\//, ""), "index.html");
   await mkdir(path.dirname(target), { recursive: true });
   await writeFile(target, html);
+  if (route.path === "/plant-bingo") {
+    await writeFile(path.join(distRoot, "plant-bingo.html"), html);
+  }
 };
 
 const template = await readFile(templatePath, "utf8");

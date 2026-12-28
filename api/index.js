@@ -5007,6 +5007,45 @@ ${pages}
       }
     }
 
+    // GET/POST /api/plant-bingo-rsvp — open RSVP with no guest cap.
+    if (path === '/api/plant-bingo-rsvp' && req.method === 'GET') {
+      try {
+        const { getPlantBingoStatus } = await import('../shared/plantBingoEvent.js');
+        const status = await getPlantBingoStatus();
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).json(status);
+      } catch (error) {
+        console.error('[Plant Bingo RSVP] Status error:', error?.message || error);
+        return res.status(500).json({ error: 'We could not load RSVP status. Please try again.' });
+      }
+    }
+    if (path === '/api/plant-bingo-rsvp' && req.method === 'POST') {
+      try {
+        const { subscribeNewsletterContact } = await import('../shared/newsletterEngagement.js');
+        const { submitPlantBingoRegistration } = await import('../shared/plantBingoEvent.js');
+        const result = await submitPlantBingoRegistration({
+          db: await getSupabase(),
+          input: req.body || {},
+          subscribeNewsletterContact,
+          resend: process.env.RESEND_API_KEY ? await getResend() : null,
+        });
+        if (!result.ok) return res.status(result.status || 400).json({ error: result.error });
+        if (result.bot) return res.json({ success: true });
+        return res.status(result.created ? 201 : 200).json({
+          success: true,
+          alreadyRegistered: result.alreadyRegistered,
+          classInterest: Boolean(result.classInterest),
+          registrationId: result.registration.id,
+          status: result.registration.status,
+          gardenClassInterest: result.registration.customer_type === 'garden-class-1',
+          message: result.message,
+        });
+      } catch (error) {
+        console.error('[Plant Bingo RSVP] Error:', error?.message || error);
+        return res.status(500).json({ error: 'We could not save your RSVP. Please try again.' });
+      }
+    }
+
     // POST /api/workshops/fall-garden/register — persist the class roster first,
     // then send the class staff alert. Marketing subscribe never sends a second staff email.
     if (path === '/api/workshops/fall-garden/register' && req.method === 'POST') {
