@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PLANT_BINGO_EVENT,
-  PLANT_BINGO_GARDEN_CLASS_TYPE,
   compactPlantBingoSource,
   submitPlantBingoRegistration,
   validatePlantBingoRegistration,
@@ -111,6 +110,7 @@ test('validation rejects incomplete Plant Bingo RSVPs', () => {
   assert.equal(validatePlantBingoRegistration({ ...valid, email: 'not-an-email' }).ok, false);
   assert.equal(validatePlantBingoRegistration({ ...valid, phone: '123' }).ok, false);
   assert.equal(validatePlantBingoRegistration({ ...valid, eventUpdatesConsent: false }).ok, false);
+  assert.equal(validatePlantBingoRegistration({ ...valid, selectedEventKeys: [] }).ok, false);
   assert.equal(validatePlantBingoRegistration({ ...valid, website: 'https://spam.example' }).bot, true);
   const ok = validatePlantBingoRegistration(valid);
   assert.equal(ok.ok, true);
@@ -151,7 +151,55 @@ test('RSVP stays open and every valid registration is saved as confirmed', async
   assert.equal(db.rows.every((row) => row.status === 'confirmed'), true);
 });
 
-test('Garden Class #1 opt-in is stored on the RSVP and a standalone class interest reuses the roster', async () => {
+test('multi-event RSVP saves one confirmed row per selected event', async () => {
+  const db = createDb();
+  const result = await submitPlantBingoRegistration({
+    db,
+    input: {
+      ...valid,
+      selectedEventKeys: [
+        'plant-bingo-2027-01-23',
+        'spring-soil-garden-class-2027-02-06',
+        'garden-class-2-2027-04-24',
+        'fall-planting-garden-class-2027-09-18',
+        'garden-live-2027',
+      ],
+    },
+    resend: null,
+    recipients: [],
+  });
+  assert.equal(result.created, true);
+  assert.equal(db.rows.length, 5);
+  assert.deepEqual(
+    db.rows.map((row) => row.event_key).sort(),
+    [
+      'fall-planting-garden-class-2027-09-18',
+      'garden-class-2-2027-04-24',
+      'garden-live-2027',
+      'plant-bingo-2027-01-23',
+      'spring-soil-garden-class-2027-02-06',
+    ],
+  );
+  assert.equal(db.rows.every((row) => row.status === 'confirmed'), true);
+  assert.equal(result.selectedEvents.length, 5);
+
+  const again = await submitPlantBingoRegistration({
+    db,
+    input: {
+      ...valid,
+      selectedEventKeys: [
+        'plant-bingo-2027-01-23',
+        'spring-soil-garden-class-2027-02-06',
+      ],
+    },
+    resend: null,
+    recipients: [],
+  });
+  assert.equal(again.alreadyRegistered, true);
+  assert.equal(db.rows.length, 5);
+});
+
+test('Garden Class #1 opt-in is stored as its own event row and a standalone class interest reuses the roster', async () => {
   const db = createDb();
   const rsvp = await submitPlantBingoRegistration({
     db,
@@ -159,7 +207,9 @@ test('Garden Class #1 opt-in is stored on the RSVP and a standalone class intere
     resend: null,
     recipients: [],
   });
-  assert.equal(rsvp.registration.customer_type, PLANT_BINGO_GARDEN_CLASS_TYPE);
+  assert.equal(rsvp.registrations.length, 2);
+  assert.equal(db.rows.some((row) => row.event_key === 'plant-bingo-2027-01-23'), true);
+  assert.equal(db.rows.some((row) => row.event_key === 'spring-soil-garden-class-2027-02-06'), true);
   const interest = await submitPlantBingoRegistration({
     db,
     input: { ...valid, email: 'elise-fan@example.com', kind: 'class-interest', gardenClassInterest: true },
@@ -167,8 +217,7 @@ test('Garden Class #1 opt-in is stored on the RSVP and a standalone class intere
     recipients: [],
   });
   assert.equal(interest.classInterest, true);
-  assert.equal(interest.registration.event_key, 'ssw-garden-classes-2027');
-  assert.equal(interest.registration.customer_type, PLANT_BINGO_GARDEN_CLASS_TYPE);
+  assert.equal(interest.registration.event_key, 'spring-soil-garden-class-2027-02-06');
   const again = await submitPlantBingoRegistration({
     db,
     input: { ...valid, email: 'elise-fan@example.com', kind: 'class-interest' },
@@ -176,7 +225,6 @@ test('Garden Class #1 opt-in is stored on the RSVP and a standalone class intere
     recipients: [],
   });
   assert.equal(again.alreadyRegistered, true);
-  assert.equal(again.message, "You're already on the Garden Class interest list!");
 });
 
 test('UTM values are compacted into the existing source column', () => {

@@ -391,7 +391,7 @@ function App() {
   const isSchools = location === "/schools" || location.startsWith("/schools/");
   const isGiftCard = location === "/giftcard" || location.startsWith("/giftcard/") || location === "/gift-card" || location === "/gift-cards";
   const isLandscaperSupply = isLandscaperSupplyProject || location.startsWith("/landscaper-supply");
-  const showStandardLayout = !isLandscaperSupply && !isPayAndPickup && !isTriviaGame && !isCheckoutFlow && !isDriveThruAdmin && !isAdminPanel && !isRepresentativeLanding && !isCRMCapture && !isUnsubscribe && !isOperationsCalendar && !isClientSurvey && !isSocialLinks && !isGiveawayCampaign && !isPlantBingo;
+  const showStandardLayout = !isLandscaperSupply && !isPayAndPickup && !isTriviaGame && !isCheckoutFlow && !isDriveThruAdmin && !isAdminPanel && !isRepresentativeLanding && !isCRMCapture && !isUnsubscribe && !isOperationsCalendar && !isClientSurvey && !isSocialLinks && !isGiveawayCampaign;
 
   useEffect(() => {
     trackEvent("Route Viewed", {
@@ -440,7 +440,7 @@ function App() {
                     <ScrollToTop />
                     <CallTrackingRouteSync />
                     <Analytics />
-                    {showStandardLayout && !isQuoteFlow && !isProductFlow && !isOfferFlow && !isCareers && !isSchools && !isGiftCard && <FloatingCTA />}
+                    {showStandardLayout && !isQuoteFlow && !isProductFlow && !isOfferFlow && !isCareers && !isSchools && !isGiftCard && !isPlantBingo && <FloatingCTA />}
                     {showStandardLayout && <QuoteCartDrawer />}
                     {GROK_ASSISTANT_ENABLED && <GrokWidget />}
                   </div>

@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Clock3,
   Download,
-  Leaf,
   Loader2,
   MapPin,
   Share2,
@@ -21,12 +20,24 @@ import {
 import { usePhoneNumberLock } from "@/hooks/usePhoneNumberLock";
 import { trackEcommerceEvent, trackEvent } from "@/lib/analytics";
 import { capturePageAttribution } from "@/lib/pageAttribution";
+import {
+  DEFAULT_PLANT_BINGO_RSVP_KEYS,
+  PLANT_BINGO_FEATURED_PRIZES,
+  PLANT_BINGO_PAGE_EVENT_KEYS,
+  PLANT_BINGO_VARIETY_NOTE,
+  listSswEvents,
+} from "@shared/sswEventCatalog.js";
 
 const CANONICAL = "https://www.organicsoilwholesale.com/plant-bingo";
 const OG_IMAGE = "https://www.organicsoilwholesale.com/images/plant-bingo-og.jpg";
 const MAPS_URL =
   "https://www.google.com/maps/dir/?api=1&destination=4750+N+Central+Ave%2C+Suite+100%2C+Phoenix%2C+AZ";
 const ADDRESS = "4750 N Central Ave, Suite 100, Phoenix, AZ";
+const FLYER_LIFESTYLE_WEBP = "/images/plant-bingo-flyer-lifestyle.webp";
+const FLYER_LIFESTYLE_PNG = "/images/plant-bingo-flyer-lifestyle.png";
+const FLYER_SABRINA_WEBP = "/images/plant-bingo-flyer-sabrina.webp";
+const FLYER_SABRINA_PNG = "/images/plant-bingo-flyer-sabrina.png";
+const QR_PNG = "/assets/plant-bingo-qr.png";
 const GOOGLE_CALENDAR_URL =
   "https://calendar.google.com/calendar/render?action=TEMPLATE" +
   "&text=Plant%20Bingo%20Night%20%E2%80%94%20Nurturing%20Nature" +
@@ -46,57 +57,24 @@ const SOCIALS = [
 const RUN_OF_SHOW = [
   { time: "5:00 PM", title: "Doors Open & Check-In", detail: "Grab your 3 complimentary bingo sheets, stickers, snacks, and browse the storefront." },
   { time: "5:15 PM", title: "Welcome Remarks", detail: "Vanessa from Nurturing Nature and Rodolfo Alvarez from Soil Seed & Water." },
-  { time: "5:30–7:45 PM", title: "11 Rounds of Plant Bingo", detail: "Each round has its own prize: plants, Sabrina Kills Bugs, and Mikey's Worm Poop — high-quality vermicompost." },
+  { time: "5:30–7:45 PM", title: "11 Rounds of Plant Bingo", detail: "Each round has its own prize: lush plants in a semi-hydroponic setup, Sabrina Kills Bugs, and Mikey's Worm Poop — high-quality vermicompost." },
   { time: "7:45–8:00 PM", title: "Closing & Garden Class Sign-Ups", detail: "Final shopping and Garden Class #1: Spring Soil sign-ups." },
 ] as const;
 
-const UPCOMING_EVENTS: Array<{
-  id: string;
-  kicker: string;
-  title: string;
-  when: string;
-  detail: string;
-  highlight?: boolean;
+const PAGE_EVENTS = listSswEvents(PLANT_BINGO_PAGE_EVENT_KEYS);
+
+type SelectedEvent = {
+  key: string;
+  name: string;
+  whenLabel: string;
   tentative?: boolean;
-}> = [
-  {
-    id: "spring-soil",
-    kicker: "Garden Class #1",
-    title: "Spring Soil Garden Class",
-    when: "Saturday, February 6, 2027",
-    detail: "With Elise from 10th Garden Girls.",
-    highlight: true,
-  },
-  {
-    id: "class-2",
-    kicker: "Garden Class",
-    title: "Garden Class #2",
-    when: "Saturday, April 24, 2027",
-    detail: "A Saturday garden class on the Soil Seed & Water 2027 calendar.",
-    highlight: true,
-  },
-  {
-    id: "fall-planting",
-    kicker: "Garden Class",
-    title: "Fall Planting Garden Class",
-    when: "Saturday, September 18, 2027",
-    detail: "Date is tentative and will be confirmed closer to fall.",
-    tentative: true,
-  },
-  {
-    id: "garden-live",
-    kicker: "Monthly series",
-    title: "Garden Live",
-    when: "2nd Tuesday of each month, 6:30 PM",
-    detail: "Jan 12, Feb 9, Mar 9, Apr 13, May 11, and Jun 8, 2027.",
-  },
-];
+};
 
 type Confirmation = {
   alreadyRegistered: boolean;
-  classInterest?: boolean;
   message: string;
   name: string;
+  selectedEvents: SelectedEvent[];
 };
 
 type FieldErrors = {
@@ -104,6 +82,7 @@ type FieldErrors = {
   email?: string;
   phone?: string;
   consent?: string;
+  events?: string;
 };
 
 declare global {
@@ -173,7 +152,7 @@ const EVENT_SCHEMA = {
   "@type": "Event",
   name: "Plant Bingo Night — Nurturing Nature Storefront",
   description:
-    "Free Plant Bingo Night at the Nurturing Nature storefront with Soil Seed & Water. 11 rounds, plant prizes, and Garden Class sign-ups.",
+    "Free Plant Bingo Night by Soil Seed & Water at the Nurturing Nature storefront. 11 rounds, semi-hydroponic plant prizes, and Garden Class sign-ups.",
   startDate: "2027-01-23T17:00:00-07:00",
   endDate: "2027-01-23T20:00:00-07:00",
   eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
@@ -225,20 +204,16 @@ export default function PlantBingoNight() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [eventUpdatesConsent, setEventUpdatesConsent] = useState(false);
-  const [gardenClassInterest, setGardenClassInterest] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
   const [website, setWebsite] = useState("");
+  const [selectedEventKeys, setSelectedEventKeys] = useState<string[]>([...DEFAULT_PLANT_BINGO_RSVP_KEYS]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
-  const [interestName, setInterestName] = useState("");
-  const [interestEmail, setInterestEmail] = useState("");
-  const [interestPhone, setInterestPhone] = useState("");
-  const [interestConsent, setInterestConsent] = useState(false);
-  const [interestBusy, setInterestBusy] = useState(false);
-  const [interestMessage, setInterestMessage] = useState("");
   const [shareNote, setShareNote] = useState("");
+
+  const selectedEvents = PAGE_EVENTS.filter((event) => selectedEventKeys.includes(event.key));
 
   useEffect(() => {
     trackEvent("Plant Bingo Page Viewed", { source: attribution.utm_source || "direct" });
@@ -249,12 +224,20 @@ export default function PlantBingoNight() {
     document.getElementById("rsvp")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [confirmation]);
 
+  function toggleEvent(key: string) {
+    setSelectedEventKeys((current) => (
+      current.includes(key) ? current.filter((item) => item !== key) : [...current, key]
+    ));
+    setFieldErrors((current) => ({ ...current, events: undefined }));
+  }
+
   function validateRsvpFields() {
     const next: FieldErrors = {};
     if (name.trim().length < 2) next.name = "Please enter your full name.";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = "Please enter a valid email address.";
     if (phone.replace(/\D/g, "").length < 10) next.phone = "Please enter a valid phone number.";
-    if (!eventUpdatesConsent) next.consent = "Please confirm that we may email you about Plant Bingo Night.";
+    if (!eventUpdatesConsent) next.consent = "Please confirm that we may email you about the events you selected.";
+    if (!selectedEventKeys.length) next.events = "Please select at least one event.";
     setFieldErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -273,9 +256,10 @@ export default function PlantBingoNight() {
           email,
           phone,
           eventUpdatesConsent,
-          gardenClassInterest,
           marketingConsent,
           website,
+          selectedEventKeys,
+          gardenClassInterest: selectedEventKeys.includes("spring-soil-garden-class-2027-02-06"),
           source: "plant-bingo-rsvp",
           utm_source: attribution.utm_source,
           utm_medium: attribution.utm_medium,
@@ -288,13 +272,20 @@ export default function PlantBingoNight() {
       if (!response.ok) throw new Error(body.error || "We could not save your RSVP.");
       setConfirmation({
         alreadyRegistered: Boolean(body.alreadyRegistered),
-        classInterest: gardenClassInterest || Boolean(body.gardenClassInterest),
         message: body.message || "You're on the list!",
         name,
+        selectedEvents: Array.isArray(body.selectedEvents) && body.selectedEvents.length
+          ? body.selectedEvents
+          : selectedEvents.map((item) => ({
+              key: item.key,
+              name: item.name,
+              whenLabel: item.whenLabel,
+              tentative: item.tentative,
+            })),
       });
       trackEvent("Plant Bingo RSVP", {
         alreadyRegistered: Boolean(body.alreadyRegistered),
-        gardenClassInterest,
+        selectedEventKeys,
         utm_source: attribution.utm_source,
         utm_campaign: attribution.utm_campaign,
       });
@@ -307,49 +298,13 @@ export default function PlantBingoNight() {
     }
   }
 
-  async function submitInterest(event: FormEvent) {
-    event.preventDefault();
-    setInterestBusy(true);
-    setInterestMessage("");
-    try {
-      const response = await fetch("/api/plant-bingo-rsvp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          kind: "class-interest",
-          name: interestName,
-          email: interestEmail,
-          phone: interestPhone,
-          eventUpdatesConsent: interestConsent,
-          gardenClassInterest: true,
-          website,
-          source: "plant-bingo-class-interest",
-          utm_source: attribution.utm_source,
-          utm_medium: attribution.utm_medium,
-          utm_campaign: attribution.utm_campaign,
-          utm_content: attribution.utm_content,
-          utm_term: attribution.utm_term,
-        }),
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error || "We could not save your class interest.");
-      setInterestMessage(body.message || "You're on the Garden Class interest list.");
-      setGardenClassInterest(true);
-      trackEvent("Plant Bingo Class Interest", { utm_source: attribution.utm_source });
-    } catch (interestError: unknown) {
-      setInterestMessage(interestError instanceof Error ? interestError.message : "Please try again.");
-    } finally {
-      setInterestBusy(false);
-    }
-  }
-
   return (
     <div className="min-h-screen bg-[#f3efe4] text-[#1b3326]">
       <Helmet>
         <title>Plant Bingo Night | Free RSVP · Phoenix · Jan 23, 2027</title>
         <meta
           name="description"
-          content="RSVP free for Plant Bingo Night on Saturday, January 23, 2027, 5–8 PM at Nurturing Nature, 4750 N Central Ave, Suite 100, Phoenix. First 3 bingo sheets complimentary."
+          content="RSVP free for Plant Bingo Night by Soil Seed & Water on Saturday, January 23, 2027, 5–8 PM at Nurturing Nature, 4750 N Central Ave, Suite 100, Phoenix. First 3 bingo sheets complimentary."
         />
         <link rel="canonical" href={CANONICAL} />
         <meta property="og:type" content="website" />
@@ -357,7 +312,7 @@ export default function PlantBingoNight() {
         <meta property="og:title" content="Plant Bingo Night · Free RSVP · Phoenix" />
         <meta
           property="og:description"
-          content="Saturday, January 23, 2027 · 5–8 PM · Nurturing Nature storefront with Soil Seed & Water. Free entry with RSVP."
+          content="Saturday, January 23, 2027 · 5–8 PM · Plant Bingo Night by Soil Seed & Water at the Nurturing Nature storefront. Free entry with RSVP."
         />
         <meta property="og:image" content={OG_IMAGE} />
         <meta property="og:image:width" content="1200" />
@@ -373,31 +328,17 @@ export default function PlantBingoNight() {
         <script type="application/ld+json">{JSON.stringify(EVENT_SCHEMA)}</script>
       </Helmet>
 
-      <header className="border-b border-[#d9c79a]/40 bg-[#173526] text-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <a href="/" className="flex min-h-11 items-center gap-2">
-            <img src="/email-assets/ssw-logo-white.png" alt="Soil Seed & Water" className="h-10 w-auto" />
-          </a>
-          <a
-            href="#rsvp"
-            className="inline-flex min-h-11 items-center rounded-full bg-[#e4c37a] px-4 text-sm font-bold text-[#173526]"
-          >
-            RSVP free
-          </a>
-        </div>
-      </header>
-
       <section className="bg-[#173526] px-4 pb-10 pt-8 text-white sm:pb-14 sm:pt-12">
-        <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
+        <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#e4c37a]">
-              Soil Seed &amp; Water × Nurturing Nature
+              Plant Bingo Night · by Soil Seed &amp; Water
             </p>
             <h1 className="mt-3 font-heading text-[2.35rem] font-extrabold leading-[0.95] tracking-[-0.03em] sm:text-6xl">
               Plant Bingo Night
             </h1>
             <p className="mt-4 max-w-xl text-base leading-7 text-white/85 sm:text-lg">
-              Join us at the Nurturing Nature storefront for 11 rounds of Plant Bingo, community, and garden prizes.
+              Join us at the Nurturing Nature storefront for 11 rounds of Plant Bingo, community, and a chance to win lush plants in a semi-hydroponic setup.
             </p>
             <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
               <HeroFact icon={<CalendarDays className="h-5 w-5" />} label="Saturday" value="January 23, 2027" />
@@ -420,34 +361,27 @@ export default function PlantBingoNight() {
                 Get directions
               </a>
             </div>
+            <p className="mt-5 flex items-start gap-2 text-sm leading-6 text-white/90">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#e4c37a]" />
+              <span>
+                Hosted at <strong>Nurturing Nature storefront</strong>
+                <br />
+                {ADDRESS}
+              </span>
+            </p>
           </div>
-          <div className="overflow-hidden rounded-[1.75rem] border border-white/10 bg-white/5 shadow-2xl">
-            <img
-              src="/images/community/garden-class-1200.webp"
-              alt="Gardeners gathered for a Soil Seed and Water community class"
-              width={1200}
-              height={675}
-              className="h-40 w-full object-cover sm:h-72"
-            />
-            <div className="space-y-2 p-5">
-              <p className="flex items-start gap-2 text-sm leading-6 text-white/90">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#e4c37a]" />
-                <span>
-                  <strong>Nurturing Nature storefront</strong>
-                  <br />
-                  {ADDRESS}
-                </span>
-              </p>
-              <p className="text-sm leading-6 text-white/75">
-                First 3 bingo sheets free · $3 each additional sheet · daubers $3 · stickers complimentary
-              </p>
-            </div>
-          </div>
+          <img
+            src={FLYER_LIFESTYLE_WEBP}
+            alt="Plant Bingo Night flyer with friends gathered around a variegated houseplant"
+            width={900}
+            height={1125}
+            className="mx-auto h-auto w-full max-w-md rounded-[1.5rem] border border-white/10 object-cover shadow-2xl lg:max-w-none"
+          />
         </div>
       </section>
 
       <main className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-start lg:py-12">
-        <section id="rsvp" className="scroll-mt-4 pb-4 lg:order-2 lg:sticky lg:top-6 lg:pb-0">
+        <section id="rsvp" className="scroll-mt-24 pb-4 lg:order-2 lg:sticky lg:top-28 lg:pb-0">
           <div className="rounded-[1.5rem] border border-[#d7c28a] bg-white p-5 shadow-xl sm:p-7">
             {confirmation ? (
               <div>
@@ -456,25 +390,27 @@ export default function PlantBingoNight() {
                   {confirmation.alreadyRegistered ? confirmation.message : "You're on the list!"}
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-[#4b5d51]">
-                  {`Thanks${confirmation.name ? `, ${confirmation.name}` : ""}. Free entry is reserved for Saturday, January 23, 2027, 5:00–8:00 PM.`}
+                  {`Thanks${confirmation.name ? `, ${confirmation.name}` : ""}. Your selected events are saved.`}
                 </p>
-                {confirmation.classInterest ? (
-                  <p className="mt-2 text-sm font-semibold text-[#2f6b45]">
-                    You are also on the list for Garden Class #1 updates.
-                  </p>
-                ) : null}
-                <dl className="mt-4 space-y-2 rounded-2xl bg-[#f7f1e3] p-4 text-sm leading-6">
-                  <div><dt className="font-bold">When</dt><dd>Saturday, January 23, 2027 · 5:00–8:00 PM Phoenix time</dd></div>
-                  <div><dt className="font-bold">Where</dt><dd>Nurturing Nature, {ADDRESS}</dd></div>
-                  <div><dt className="font-bold">Bring</dt><dd>This confirmation. First 3 bingo sheets are waiting at check-in.</dd></div>
-                </dl>
+                <ul className="mt-4 space-y-2 rounded-2xl bg-[#f7f1e3] p-4 text-sm leading-6">
+                  {confirmation.selectedEvents.map((item) => (
+                    <li key={item.key}>
+                      <p className="font-bold text-[#173526]">{item.name}{item.tentative ? " · Tentative" : ""}</p>
+                      <p className="text-[#4b5d51]">{item.whenLabel}</p>
+                    </li>
+                  ))}
+                </ul>
                 <div className="mt-4 grid gap-2">
-                  <a href={GOOGLE_CALENDAR_URL} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-md bg-[#173526] px-4 text-sm font-bold text-white">
-                    Add to Google Calendar
-                  </a>
-                  <button type="button" onClick={downloadIcs} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-[#173526] px-4 text-sm font-bold text-[#173526]">
-                    <Download className="h-4 w-4" /> Download .ics calendar file
-                  </button>
+                  {confirmation.selectedEvents.some((item) => item.key === "plant-bingo-2027-01-23") ? (
+                    <>
+                      <a href={GOOGLE_CALENDAR_URL} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-md bg-[#173526] px-4 text-sm font-bold text-white">
+                        Add Plant Bingo to Google Calendar
+                      </a>
+                      <button type="button" onClick={downloadIcs} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-[#173526] px-4 text-sm font-bold text-[#173526]">
+                        <Download className="h-4 w-4" /> Download Plant Bingo .ics
+                      </button>
+                    </>
+                  ) : null}
                   <a href={MAPS_URL} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-md border border-[#d7c28a] px-4 text-sm font-bold text-[#173526]">
                     Get directions
                   </a>
@@ -502,10 +438,31 @@ export default function PlantBingoNight() {
                     Free RSVP
                   </p>
                   <h2 className="mt-2 font-heading text-2xl font-bold text-[#173526]">
-                    Reserve your Plant Bingo seat
+                    Reserve your events
                   </h2>
-                  <p className="mt-2 text-sm font-semibold text-[#2f6b45]">Free entry · Saturday, January 23, 2027</p>
+                  <p className="mt-2 text-sm font-semibold text-[#2f6b45]">Plant Bingo Night is selected. Add any garden class you want.</p>
                 </div>
+                <fieldset className="space-y-2">
+                  <legend className="mb-2 text-sm font-semibold">Events on this RSVP</legend>
+                  {PAGE_EVENTS.map((item) => {
+                    const checked = selectedEventKeys.includes(item.key);
+                    return (
+                      <label key={item.key} className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm leading-6 ${checked ? "border-[#173526] bg-[#f7f1e3]" : "border-[#eadcb8] bg-white"}`}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleEvent(item.key)}
+                          className="mt-0.5 h-6 w-6 shrink-0 accent-[#173526]"
+                        />
+                        <span>
+                          <span className="font-bold text-[#173526]">{item.name}{item.tentative ? " · Tentative" : ""}</span>
+                          <span className="mt-0.5 block text-[#4b5d51]">{item.whenLabel}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                  {fieldErrors.events ? <p role="alert" className="text-sm text-red-700">{fieldErrors.events}</p> : null}
+                </fieldset>
                 <div>
                   <label htmlFor="bingo-name" className="mb-2 block text-sm font-semibold">Full name</label>
                   <Input id="bingo-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required maxLength={120} className="h-12" aria-invalid={Boolean(fieldErrors.name)} />
@@ -527,13 +484,9 @@ export default function PlantBingoNight() {
                 </div>
                 <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-6 text-[#3d4f43]">
                   <input type="checkbox" checked={eventUpdatesConsent} onChange={(e) => setEventUpdatesConsent(e.target.checked)} required className="mt-0.5 h-6 w-6 shrink-0 accent-[#173526]" />
-                  <span>Email me Plant Bingo Night updates, including check-in details.</span>
+                  <span>Email me updates for the events I selected, including check-in details.</span>
                 </label>
                 {fieldErrors.consent ? <p role="alert" className="text-sm text-red-700">{fieldErrors.consent}</p> : null}
-                <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl bg-[#f7f1e3] p-3 text-sm leading-6 text-[#3d4f43]">
-                  <input type="checkbox" checked={gardenClassInterest} onChange={(e) => setGardenClassInterest(e.target.checked)} className="mt-0.5 h-6 w-6 shrink-0 accent-[#173526]" />
-                  <span>Notify me about Garden Class #1: Spring Soil on Saturday, February 6, 2027, with Elise from 10th Garden Girls.</span>
-                </label>
                 <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-6 text-[#3d4f43]">
                   <input type="checkbox" checked={marketingConsent} onChange={(e) => setMarketingConsent(e.target.checked)} className="mt-0.5 h-6 w-6 shrink-0 accent-[#173526]" />
                   <span>Also send me Soil Seed &amp; Water garden tips and future event news. Optional.</span>
@@ -542,7 +495,7 @@ export default function PlantBingoNight() {
                 <Button type="submit" disabled={submitting} className="h-12 w-full bg-[#173526] text-base font-extrabold hover:bg-[#214833]">
                   {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Saving your RSVP…</> : "Reserve my free seat"}
                 </Button>
-                <p className="text-center text-xs leading-5 text-[#6a776e]">One RSVP per email. Free entry with RSVP.</p>
+                <p className="text-center text-xs leading-5 text-[#6a776e]">One RSVP per email for each selected event. Free entry with RSVP.</p>
               </form>
             )}
           </div>
@@ -556,8 +509,31 @@ export default function PlantBingoNight() {
               <li>Free entry with RSVP.</li>
               <li>First 3 bingo sheets are complimentary, then $3 per additional sheet.</li>
               <li>Bingo daubers are $3. Stickers are complimentary.</li>
-              <li>11 rounds with a prize each round: 9 plants, 1 Sabrina Kills Bugs, and 1 bag of Mikey&apos;s Worm Poop — high-quality vermicompost.</li>
+              <li>11 rounds with a prize each round: 9 lush plants in a semi-hydroponic setup, 1 Sabrina Kills Bugs, and 1 bag of Mikey&apos;s Worm Poop — high-quality vermicompost.</li>
             </ul>
+          </section>
+
+          <section className="rounded-[1.5rem] border border-[#ddd3bc] bg-white p-5 shadow-sm sm:p-7">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8a6a42]">Prizes</p>
+            <h2 className="mt-2 font-heading text-2xl font-bold text-[#173526]">Featured plant prizes</h2>
+            <p className="mt-2 text-sm leading-6 text-[#4b5d51]">
+              A fun night with a chance to win lush plants in a semi-hydroponic setup.
+            </p>
+            <div className="mt-4 grid gap-3">
+              {PLANT_BINGO_FEATURED_PRIZES.map((prize) => (
+                <article key={prize.id} className="rounded-2xl border border-[#eadcb8] bg-[#fffdf8] p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8a6a42]">{prize.kicker}</p>
+                  <h3 className="mt-1 font-heading text-xl font-bold text-[#173526]">{prize.title}</h3>
+                  <p className="mt-1 text-sm leading-6 text-[#4b5d51]">{prize.detail}</p>
+                  {prize.varieties.length ? (
+                    <ul className="mt-3 grid gap-1 text-sm text-[#3d4f43]">
+                      {prize.varieties.map((variety) => <li key={variety}>{variety}</li>)}
+                    </ul>
+                  ) : null}
+                </article>
+              ))}
+            </div>
+            <p className="mt-4 text-sm leading-6 text-[#4b5d51]">{PLANT_BINGO_VARIETY_NOTE}</p>
           </section>
 
           <section className="rounded-[1.5rem] border border-[#ddd3bc] bg-white p-5 shadow-sm sm:p-7">
@@ -613,62 +589,81 @@ export default function PlantBingoNight() {
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8a6a42]">Upcoming 2027 SSW events</p>
           <h2 className="mt-2 font-heading text-2xl font-bold text-[#173526] sm:text-3xl">Garden classes after Bingo Night</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[#4b5d51]">
-            Start with Spring Soil on February 6, then keep growing with the rest of the 2027 calendar.
+            Tap Select / Add to RSVP on any card. Plant Bingo Night starts selected, and you can add more than one event.
           </p>
           <div className="mt-5 grid gap-3 md:grid-cols-2">
-            {UPCOMING_EVENTS.map((item) => (
-              <article
-                key={item.id}
-                className={`rounded-2xl border p-4 ${item.highlight ? "border-[#173526]/15 bg-white" : "border-[#eadcb8] bg-[#fffdf8]"}`}
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8a6a42]">{item.kicker}</p>
-                  {item.tentative ? (
-                    <span className="rounded-full bg-[#f3e2b8] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#7a5a28]">
-                      Tentative
-                    </span>
-                  ) : null}
-                </div>
-                <h3 className="mt-1 font-heading text-xl font-bold text-[#173526]">{item.title}</h3>
-                <p className="mt-1 text-sm font-semibold text-[#2d4636]">{item.when}</p>
-                <p className="mt-1 text-sm leading-6 text-[#4b5d51]">{item.detail}</p>
-              </article>
-            ))}
+            {PAGE_EVENTS.map((item) => {
+              const selected = selectedEventKeys.includes(item.key);
+              return (
+                <article
+                  key={item.key}
+                  className={`rounded-2xl border p-4 ${selected ? "border-[#173526]/30 bg-white" : "border-[#eadcb8] bg-[#fffdf8]"}`}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8a6a42]">{item.kicker}</p>
+                    {item.tentative ? (
+                      <span className="rounded-full bg-[#f3e2b8] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#7a5a28]">
+                        Tentative
+                      </span>
+                    ) : null}
+                    {selected ? (
+                      <span className="rounded-full bg-[#173526] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
+                        On your RSVP
+                      </span>
+                    ) : null}
+                  </div>
+                  <h3 className="mt-1 font-heading text-xl font-bold text-[#173526]">{item.title || item.name}</h3>
+                  <p className="mt-1 text-sm font-semibold text-[#2d4636]">{item.whenLabel}</p>
+                  <p className="mt-1 text-sm leading-6 text-[#4b5d51]">{item.detail}</p>
+                  <button
+                    type="button"
+                    onClick={() => toggleEvent(item.key)}
+                    className={`mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 text-sm font-bold ${selected ? "border border-[#173526] text-[#173526]" : "bg-[#173526] text-white"}`}
+                  >
+                    {selected ? "Selected for RSVP" : "Select / Add to RSVP"}
+                  </button>
+                </article>
+              );
+            })}
           </div>
-
-          <form onSubmit={submitInterest} className="mt-5 space-y-3 rounded-2xl border border-[#eadcb8] bg-white p-4 md:max-w-xl">
-            <div>
-              <h3 className="font-bold text-[#173526]">Notify me about garden classes</h3>
-              <p className="mt-1 text-sm leading-6 text-[#4b5d51]">
-                Leave your info if you want class dates without reserving a Bingo seat.
-              </p>
-            </div>
-            <Input value={interestName} onChange={(e) => setInterestName(e.target.value)} placeholder="Full name" aria-label="Full name" autoComplete="name" required minLength={2} className="h-12" />
-            <Input value={interestEmail} onChange={(e) => setInterestEmail(e.target.value)} placeholder="Email" aria-label="Email" type="email" autoComplete="email" required className="h-12" />
-            <Input value={interestPhone} onChange={(e) => setInterestPhone(e.target.value)} placeholder="Phone" aria-label="Phone" type="tel" autoComplete="tel" required className="h-12" />
-            <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-6 text-[#3d4f43]">
-              <input type="checkbox" checked={interestConsent} onChange={(e) => setInterestConsent(e.target.checked)} required className="mt-0.5 h-6 w-6 shrink-0 accent-[#173526]" />
-              <span>Email me about Garden Class #1 and later 2027 Soil Seed &amp; Water classes.</span>
-            </label>
-            <Button type="submit" disabled={interestBusy} className="h-12 w-full bg-[#173526] text-base font-bold hover:bg-[#214833]">
-              {interestBusy ? <><Loader2 className="h-4 w-4 animate-spin" /> Saving…</> : "Notify me"}
-            </Button>
-            {interestMessage ? <p className="text-sm font-semibold text-[#173526]">{interestMessage}</p> : null}
-          </form>
         </div>
       </section>
 
-      <footer className="border-t border-[#ddd3bc] bg-[#173526] px-4 py-8 text-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="flex items-center gap-2 text-sm"><Leaf className="h-4 w-4 text-[#e4c37a]" /> Soil Seed &amp; Water × Nurturing Nature</p>
-          <a href="/" className="text-sm font-semibold text-[#e4c37a] underline">organicsoilwholesale.com</a>
+      <section id="flyer" className="mx-auto max-w-6xl px-4 pb-12">
+        <div className="rounded-[1.5rem] border border-[#d7c28a] bg-white p-5 shadow-sm sm:p-7">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8a6a42]">Share the night</p>
+          <h2 className="mt-2 font-heading text-2xl font-bold text-[#173526]">Share &amp; Download Flyer</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#4b5d51]">
+            Download the Plant Bingo flyer or the event QR, then share organicsoilwholesale.com/plant-bingo.
+          </p>
+          <div className="mt-5 grid gap-5 md:grid-cols-[1fr_1fr_0.7fr] md:items-start">
+            <figure>
+              <img src={FLYER_LIFESTYLE_WEBP} alt="Plant Bingo Night lifestyle flyer" width={900} height={1125} className="h-auto w-full rounded-2xl border border-[#eadcb8]" />
+              <a href={FLYER_LIFESTYLE_PNG} download="plant-bingo-night-flyer.png" className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-md bg-[#173526] px-4 text-sm font-bold text-white">
+                Download lifestyle flyer
+              </a>
+            </figure>
+            <figure>
+              <img src={FLYER_SABRINA_WEBP} alt="Plant Bingo Night flyer with bingo play and garden harvest" width={900} height={1125} className="h-auto w-full rounded-2xl border border-[#eadcb8]" />
+              <a href={FLYER_SABRINA_PNG} download="plant-bingo-night-flyer-garden.png" className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-md border border-[#173526] px-4 text-sm font-bold text-[#173526]">
+                Download garden flyer
+              </a>
+            </figure>
+            <figure className="rounded-2xl border border-[#eadcb8] bg-[#fffaf0] p-4">
+              <img src={QR_PNG} alt="QR code for organicsoilwholesale.com/plant-bingo" width={320} height={320} className="mx-auto h-auto w-full max-w-[220px]" />
+              <p className="mt-3 text-center text-sm font-semibold text-[#173526]">Scan to RSVP</p>
+              <a href={QR_PNG} download="plant-bingo-qr.png" className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-md border border-[#173526] px-4 text-sm font-bold text-[#173526]">
+                Download QR
+              </a>
+            </figure>
+          </div>
         </div>
-      </footer>
+      </section>
 
       {confirmation ? null : (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#d7c28a] bg-[#fffaf0]/95 p-3 backdrop-blur lg:hidden">
           <a href="#rsvp" className="flex min-h-12 items-center justify-center rounded-full bg-[#173526] text-sm font-extrabold text-white">
-            RSVP free
+            RSVP free{selectedEventKeys.length > 1 ? ` · ${selectedEventKeys.length} events` : ""}
           </a>
         </div>
       )}
