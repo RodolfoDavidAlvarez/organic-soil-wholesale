@@ -33,17 +33,19 @@ export interface PayPickupProductContent {
 
 export const PAY_PICKUP_PRODUCT_CONTENT: Record<number, PayPickupProductContent> = {
   1000: {
+    displayType: "Dairy Compost",
     description:
       "Slow-release nutrition and clean organic matter for feeding, rebuilding, and conserving soil. Easy to spread in beds, trees, and planted areas.",
-    includes: ["Composted dairy manure"],
+    includes: ["Simon's Gold dairy compost"],
     benefits: ["Slow-release organic matter", "Improves soil structure", "Supports water conservation"],
     startingPriceContext: "for a 9 lb bag",
     sizeSummaries: ["9 lb bag", "1 cu ft bag (40 lb)", "super sack (~2,000 lb)", "bulk pickup (per ton)", "dump truck (6 tons)", "truckload (24 tons)"],
   },
   1001: {
+    displayType: "High-quality vermicompost",
     description:
-      "Nutrient-rich worm castings for pre-season feeding, root zones, top dressing, and mixing into soil blends.",
-    includes: ["Premium worm castings"],
+      "Nutrient-rich high-quality vermicompost for pre-season feeding, root zones, top dressing, and mixing into soil blends.",
+    includes: ["Mikey's Worm Poop"],
     benefits: ["Feeds root zones naturally", "Helps retain moisture", "Supports stronger soil biology"],
     startingPriceContext: "for a 9 lb bag",
     sizeSummaries: ["9 lb bag", "40 lb bag (1 cu ft)", "super sack (~2,000 lb)", "truckload (~24 tons)"],
@@ -91,7 +93,7 @@ export const PAY_PICKUP_PRODUCT_CONTENT: Record<number, PayPickupProductContent>
   3000: {
     description:
       "Premium dark mulch for clean landscape finish, moisture retention, and long-lasting soil cover.",
-    includes: ["Wood fiber", "Worm castings", "Dairy compost"],
+    includes: ["Wood fiber", "High-quality vermicompost", "Dairy compost"],
     benefits: [
       "Suppresses weeds",
       "Adds organic matter to beds",

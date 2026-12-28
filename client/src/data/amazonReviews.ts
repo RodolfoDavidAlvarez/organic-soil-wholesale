@@ -20,7 +20,7 @@ export const AMAZON_REVIEWS: AmazonReview[] = [
     stars: 5,
     title: "Top of the quality I’ve managed to find",
     quote:
-      "I live in the Sonoran Desert… Of all the worm castings, this is easily at the top of the quality I’ve managed to find. It worked into the soil beautifully and gave it that richness I know I need for amazing produce.",
+      "I live in the Sonoran Desert… Of all the high-quality vermicompost, this is easily at the top of the quality I’ve managed to find. It worked into the soil beautifully and gave it that richness I know I need for amazing produce.",
     product: "Mikey’s Worm Poop",
     productIds: [1001],
   },
@@ -38,7 +38,7 @@ export const AMAZON_REVIEWS: AmazonReview[] = [
     id: "amazon-customer-mikeys",
     name: "Amazon Customer",
     stars: 5,
-    title: "Best worm casting we’ve ever seen",
+    title: "Best high-quality vermicompost we’ve ever seen",
     quote: "Fresh ready to use.",
     product: "Mikey’s Worm Poop",
     productIds: [1001],

@@ -1,7 +1,7 @@
 {
   "title": "Buy Soil, Compost & Mulch in Phoenix",
-  "description": "Shop soil, compost, worm castings, mulch and garden bundles. Choose your size, order online for Phoenix pickup, or get help with delivery and bulk orders.",
-  "keywords": "buy soil Phoenix, compost pickup Phoenix, worm castings, potting soil, mulch, garden bundles, Arizona soil delivery",
+  "description": "Shop soil, compost, high-quality vermicompost, mulch and garden bundles. Choose your size, order online for Phoenix pickup, or get help with delivery and bulk orders.",
+  "keywords": "buy soil Phoenix, compost pickup Phoenix, high-quality vermicompost, potting soil, mulch, garden bundles, Arizona soil delivery",
   "products": [
     {
       "name": "PlantPal",
@@ -15,12 +15,12 @@
     },
     {
       "name": "Mikey's Worm Poop",
-      "category": "Worm Castings",
+      "category": "High-quality vermicompost",
       "slug": "mikeys-worm-poop",
-      "title": "Mikey's Worm Poop Worm Castings",
-      "description": "Nutrient-rich worm castings for root zones, top dressing, seed starts, garden beds, and soil biology support.",
+      "title": "Mikey's Worm Poop High-quality Vermicompost",
+      "description": "Nutrient-rich high-quality vermicompost for root zones, top dressing, seed starts, garden beds, and soil biology support.",
       "image": "/images/optimized/mikeys-worm-poop9lbs.jpg",
-      "keywords": "worm castings, vermicompost, worm poop fertilizer, root zone amendment, soil biology, worm castings Phoenix",
+      "keywords": "high-quality vermicompost, vermicompost, worm poop fertilizer, root zone amendment, soil biology, Mikey's Worm Poop Phoenix",
       "id": 1001
     },
     {

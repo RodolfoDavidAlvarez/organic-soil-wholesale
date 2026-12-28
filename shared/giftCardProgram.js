@@ -2,9 +2,9 @@
  * SSW Holiday Gift Card — dates, price, codes, redemption math, and email HTML.
  *
  * Phoenix (America/Phoenix, UTC-7, no DST) is the only clock that matters.
- * Public discount: 2026-12-15 00:00 through 2027-01-15 23:59 Phoenix.
- * From 2027-01-16 00:00 the public price is the loaded face value.
- * Signed-in staff may keep the 80% booth price through 2027-01-17 23:59 Phoenix.
+ * Public discount: 2026-12-15 00:00 through 2027-01-30 23:59 Phoenix.
+ * From 2027-01-31 00:00 the public price is the loaded face value.
+ * Signed-in staff may keep the 80% booth price through 2027-02-01 23:59 Phoenix.
  * Buyers pick $50, $100, $250, $500, $1,000, or $2,500. The server still
  * accepts any multiple of $50 from $50 to $2,500. The customer pays 80%
  * during a promo phase and face value otherwise. The server computes the price.
@@ -60,10 +60,10 @@ export const GIFT_CARD_PROGRAM = Object.freeze({
   timeZone: 'America/Phoenix',
   salesOpenAt: '2026-12-15T00:00:00-07:00',
   christmasEndsAt: '2026-12-26T00:00:00-07:00',
-  promoEndsAt: '2027-01-16T00:00:00-07:00',
-  showEndsAt: '2027-01-18T00:00:00-07:00',
-  publicOfferEndsLabel: 'January 15',
-  showEndsLabel: 'January 17',
+  promoEndsAt: '2027-01-31T00:00:00-07:00',
+  showEndsAt: '2027-02-02T00:00:00-07:00',
+  publicOfferEndsLabel: 'January 30',
+  showEndsLabel: 'February 1',
   enabled: true,
 });
 
@@ -80,8 +80,8 @@ const PREVIEW_INSTANTS = Object.freeze({
   prelaunch: '2026-12-14T12:00:00-07:00',
   christmas: '2026-12-20T12:00:00-07:00',
   new_year: '2027-01-05T12:00:00-07:00',
-  show: '2027-01-16T15:00:00-07:00',
-  full_value: '2027-01-20T12:00:00-07:00',
+  show: '2027-01-31T15:00:00-07:00',
+  full_value: '2027-02-03T12:00:00-07:00',
 });
 
 const toMs = (value) => (value instanceof Date ? value.getTime() : new Date(value).getTime());
@@ -305,12 +305,12 @@ export function giftCardCopy(phase) {
       headline: 'A gift that grows.',
       offerTitle: 'Pay 80% of the card you pick',
       savingsLabel: '20% off',
-      endsLabel: 'Offer ends January 15',
+      endsLabel: `Offer ends ${GIFT_CARD_PROGRAM.publicOfferEndsLabel}`,
       lede: `A gift card for the ones you love. Load $1,000, pay ${samplePay}. Choose ${GIFT_CARD_PICK_LABEL}.`,
       button: 'Buy gift card',
       banner: {
         title: 'Holiday gift cards',
-        body: 'Pay 80% of $50 to $2,500. Offer ends January 15.',
+        body: `Pay 80% of $50 to $2,500. Offer ends ${GIFT_CARD_PROGRAM.publicOfferEndsLabel}.`,
       },
     };
   }
@@ -320,12 +320,12 @@ export function giftCardCopy(phase) {
       headline: 'A gift that grows.',
       offerTitle: 'Pay 80% of the card you pick',
       savingsLabel: '20% off',
-      endsLabel: 'Offer ends January 15',
-      lede: `Start the year in the garden. Load $1,000, pay ${samplePay}. Choose ${GIFT_CARD_PICK_LABEL}. Offer ends January 15.`,
+      endsLabel: `Offer ends ${GIFT_CARD_PROGRAM.publicOfferEndsLabel}`,
+      lede: `Start the year in the garden. Load $1,000, pay ${samplePay}. Choose ${GIFT_CARD_PICK_LABEL}. Offer ends ${GIFT_CARD_PROGRAM.publicOfferEndsLabel}.`,
       button: 'Buy gift card',
       banner: {
         title: 'New Year gift cards',
-        body: 'Pay 80% of $50 to $2,500. Offer ends January 15.',
+        body: `Pay 80% of $50 to $2,500. Offer ends ${GIFT_CARD_PROGRAM.publicOfferEndsLabel}.`,
       },
     };
   }
@@ -335,12 +335,12 @@ export function giftCardCopy(phase) {
       headline: 'A gift that grows.',
       offerTitle: 'Staff booth price: pay 80%',
       savingsLabel: '20% off',
-      endsLabel: 'Booth price ends January 17',
-      lede: `Signed-in staff choose ${GIFT_CARD_PICK_LABEL} at 80% through January 17. Load $1,000, pay ${samplePay}. The public price is face value.`,
+      endsLabel: `Booth price ends ${GIFT_CARD_PROGRAM.showEndsLabel}`,
+      lede: `Signed-in staff choose ${GIFT_CARD_PICK_LABEL} at 80% through ${GIFT_CARD_PROGRAM.showEndsLabel}. Load $1,000, pay ${samplePay}. The public price is face value.`,
       button: 'Sell gift card',
       banner: {
         title: 'Show weekend',
-        body: 'Staff booth price is 80% through January 17.',
+        body: `Staff booth price is 80% through ${GIFT_CARD_PROGRAM.showEndsLabel}.`,
       },
     };
   }
@@ -361,7 +361,7 @@ export function buildGiftCardOfferPayload(view) {
   const displayCopy = giftCardCopy(view.display);
   const sample = quoteGiftCardLoad(100000, view.pricing);
   const pricingNote = view.display.phase === 'show_extension'
-    ? 'Show weekend is a staff booth price. Public checkout charges face value from January 16.'
+    ? 'Show weekend is a staff booth price. Public checkout charges face value from January 31.'
     : view.previewActive && !view.pricingFollowsPreview
       ? `Previewing the ${labelForTheme(view.display.theme)} look. Live public checkout uses today's price.`
       : view.pricingFollowsPreview

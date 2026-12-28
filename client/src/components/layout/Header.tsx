@@ -30,7 +30,7 @@ const MENU_PRODUCTS = [
   },
   {
     name: "Mikey's Worm Poop",
-    type: "Worm Castings",
+    type: "High-quality vermicompost",
     path: "/products/mikeys-worm-poop",
   },
   {

@@ -49,9 +49,9 @@ export const MAIN_PRODUCTS: FeaturedProductSlot[] = [
   },
   {
     slug: "worm-castings",
-    displayTitle: "Worm Castings",
+    displayTitle: "High-quality vermicompost",
     productName: "Mikey's Worm Poop",
-    tagline: "Pure vermicompost. Microbial powerhouse.",
+    tagline: "High-quality vermicompost. Microbial powerhouse.",
     heroImage: "/images/optimized/mikeys-worm-poop-bestfor.jpg",
     thumbnailImage: "/images/optimized/mikeys-worm-poop-bestfor.jpg",
     bagImage: "/images/bundles/mikeys-worm-poop-1cf-640.webp",
@@ -60,7 +60,7 @@ export const MAIN_PRODUCTS: FeaturedProductSlot[] = [
       { src: "/images/optimized/mikeys-worm-poop-lifestyle.jpg", label: "In use" },
     ],
     blurb:
-      "Castings from our own worm farm. Add to any blend for a microbial boost, or apply straight as a top-dress. OMRI-eligible.",
+      "High-quality vermicompost from our own worm farm. Add to any blend for a microbial boost, or apply straight as a top-dress. OMRI-eligible.",
     sizes: ["9 lb bag", "1 CF bag", "Tote / Super Sack", "Truckload"],
     badge: "Microbe boost",
   },
@@ -172,7 +172,7 @@ export const MULCH_PRODUCTS: FeaturedProductSlot[] = [
     bagImage: "/images/optimized/natures-blanket-bag-studio.jpg",
     textureImage: "/images/optimized/mulch-texture-hand.jpg",
     blurb:
-      "Premium dark mulch enriched with worm castings and dairy compost for healthy soil cover, moisture retention, weed suppression, and clean landscape finish.",
+      "Premium dark mulch enriched with high-quality vermicompost and dairy compost for healthy soil cover, moisture retention, weed suppression, and clean landscape finish.",
     sizes: ["2 CF bag", "Tote", "Bulk pickup", "Loose truckload", "Flatbed (22 pallets)"],
   },
 ];

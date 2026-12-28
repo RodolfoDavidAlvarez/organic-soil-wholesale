@@ -56,7 +56,7 @@ const localBusinessSchema = {
   "@type": ["LocalBusiness", "Store"],
   name: BUSINESS_NAME,
   alternateName: "Organic Soil Wholesale",
-  description: "Phoenix organic soil, compost, worm castings, potting soil, and mulch supplier for pickup, pallets, super sacks, and qualifying delivery.",
+  description: "Phoenix organic soil, compost, high-quality vermicompost, potting soil, and mulch supplier for pickup, pallets, super sacks, and qualifying delivery.",
   url: SITE_URL,
   telephone: PHONE,
   address: {
@@ -112,11 +112,11 @@ const bulkProduct = (id,name,image,path) => ({
 const routes = [
   {
     path: "/bulk-worm-castings",
-    title: "Bulk Worm Castings for Arizona Growers | Organic Soil Wholesale",
-    description: "Compare bulk worm castings by pallet, tote, 6-ton dump truck and 24-ton walking floor. Enter your ZIP for Arizona delivery pricing.",
+    title: "Bulk High-quality Vermicompost for Arizona Growers | Organic Soil Wholesale",
+    description: "Compare bulk Mikey’s Worm Poop high-quality vermicompost by pallet, tote, 6-ton dump truck and 24-ton walking floor. Enter your ZIP for Arizona delivery pricing.",
     canonical: absoluteUrl("/bulk-worm-castings"),
     image: absoluteUrl("/images/operations/worm-facility-1200.webp"),
-    schemas: [localBusinessSchema,bulkProduct(1001,"Mikey’s Worm Poop bulk worm castings","/images/operations/worm-facility-1200.webp","/bulk-worm-castings")],
+    schemas: [localBusinessSchema,bulkProduct(1001,"Mikey’s Worm Poop bulk high-quality vermicompost","/images/operations/worm-facility-1200.webp","/bulk-worm-castings")],
   },
   {
     path: "/premium-mulch",
@@ -718,7 +718,7 @@ const writeRlsSeoSite = async (template) => {
 const publicRouteBody = (route) => {
   const bundle = PROMO_BUNDLES.find((item) => route.path === `/offers/${item.slug}`);
   const product = products.find((item) => route.path === `/products/${item.slug}`);
-  const header = `<header><a href="/">Organic Soil Wholesale</a><nav aria-label="Main navigation"><a href="/products">Shop soil</a> · <a href="/offers">Deals</a> · <a href="/premium-mulch">Bulk mulch</a> · <a href="/bulk-worm-castings">Bulk worm castings</a> · <a href="/bulk-dairy-compost">Bulk dairy compost</a> · <a href="/operations">Our operations</a> · <a href="/contact">Contact</a></nav></header>`;
+  const header = `<header><a href="/">Organic Soil Wholesale</a><nav aria-label="Main navigation"><a href="/products">Shop soil</a> · <a href="/offers">Deals</a> · <a href="/premium-mulch">Bulk mulch</a> · <a href="/bulk-worm-castings">Bulk high-quality vermicompost</a> · <a href="/bulk-dairy-compost">Bulk dairy compost</a> · <a href="/operations">Our operations</a> · <a href="/contact">Contact</a></nav></header>`;
   let body = '';
   if (bundle) {
     body = `<h1>${escapeAttr(bundle.title)}</h1><p>${escapeAttr(bundle.description)}</p><p><strong>$${bundle.salePrice} plus tax</strong> · ${escapeAttr(bundle.bagLabel)} · ${escapeAttr(bundle.volumeLabel)}</p><h2>What is included</h2><ul>${bundle.items.map((item) => `<li>${escapeAttr(item.name)}: ${escapeAttr(item.amount)}</li>`).join('')}</ul><h2>Local pickup</h2><p>Order online for pickup at 1634 N 19th Ave, Phoenix, AZ 85009. Tuesday–Saturday, 8 am–1 pm and 2–4 pm. Enter your ZIP for a separate delivery estimate. A single bundle may qualify for liftgate delivery. Extra items can change the rate. Bed frame, plants, irrigation and tools are not included.</p><p>Coverage depends on bed size, fill depth and existing soil. Keep mulch on the surface.</p>`;
@@ -727,13 +727,13 @@ const publicRouteBody = (route) => {
   } else if (product) {
     body = `<h1>${escapeAttr(product.title)}</h1><p>${escapeAttr(product.description)}</p><p>Choose your size and quantity on this page for current pricing. Buy eligible formats online for pickup, or estimate delivery using your ZIP code.</p>`;
   } else if (route.path === '/' || route.path === '/products') {
-    body = `<h1>${route.path === "/products" ? "Shop organic soil, compost and mulch" : "Organic soil. Happy gardens. Better value."}</h1><p>Shop dairy compost, worm castings, potting soil and enhanced mulch for Phoenix pickup and Arizona delivery.</p><ul>${products.map((item) => `<li><a href="/products/${item.slug}">${escapeAttr(item.title)}</a>: ${escapeAttr(item.description)}</li>`).join('')}</ul><h2>Healthy soil works in three ways</h2><p>Our focus is microbiology, plant nutrition and physical soil structure: organic matter, room for roots and air, and moisture retention.</p><p>Pickup at 1634 N 19th Ave, Phoenix, AZ 85009. Tuesday–Saturday, 8 am–1 pm and 2–4 pm. Delivery pricing depends on the material, load, access and destination.</p>`;
+    body = `<h1>${route.path === "/products" ? "Shop organic soil, compost and mulch" : "Organic soil. Happy gardens. Better value."}</h1><p>Shop dairy compost, high-quality vermicompost, potting soil and enhanced mulch for Phoenix pickup and Arizona delivery.</p><ul>${products.map((item) => `<li><a href="/products/${item.slug}">${escapeAttr(item.title)}</a>: ${escapeAttr(item.description)}</li>`).join('')}</ul><h2>Healthy soil works in three ways</h2><p>Our focus is microbiology, plant nutrition and physical soil structure: organic matter, room for roots and air, and moisture retention.</p><p>Pickup at 1634 N 19th Ave, Phoenix, AZ 85009. Tuesday–Saturday, 8 am–1 pm and 2–4 pm. Delivery pricing depends on the material, load, access and destination.</p>`;
   } else if (route.path === '/premium-mulch') {
-    body = `<h1>Nature’s Blanket Premium Mulch for Arizona</h1><p>Wood fiber enriched with dairy compost and worm castings helps conserve soil moisture. One cubic yard covers about 108 square feet at 3 inches before settling. One pallet or one tote ordered alone qualifies for liftgate pricing where available.</p>${bulkSizes(3000)}<a href="/products/natures-blanket-premium">Shop individual bags</a>`;
+    body = `<h1>Nature’s Blanket Premium Mulch for Arizona</h1><p>Wood fiber enriched with dairy compost and high-quality vermicompost helps conserve soil moisture. One cubic yard covers about 108 square feet at 3 inches before settling. One pallet or one tote ordered alone qualifies for liftgate pricing where available.</p>${bulkSizes(3000)}<a href="/products/natures-blanket-premium">Shop individual bags</a>`;
   } else if (route.path === '/bulk-worm-castings') {
-    body = `<h1>Bulk worm castings for Arizona growers</h1><p>Choose a pallet for individual bags, a tote for mixing or loose loads. One pallet or one tote ordered alone qualifies for liftgate pricing where available. Multiple pallets or totes ship by flatbed.</p>${bulkSizes(1001)}<a href="/products/mikeys-worm-poop">Smaller bags and pickup</a>`;
+    body = `<h1>Bulk high-quality vermicompost for Arizona growers</h1><p>Choose a pallet for individual bags, a tote for mixing or loose loads. One pallet or one tote ordered alone qualifies for liftgate pricing where available. Multiple pallets or totes ship by flatbed.</p>${bulkSizes(1001)}<a href="/products/mikeys-worm-poop">Smaller bags and pickup</a>`;
   } else if (route.path === '/bulk-dairy-compost') {
-    body = `<h1>Bulk dairy compost for Arizona farms and orchards</h1><p>Simon’s Gold dairy compost is made in regularly turned windrows in Arizona. Load prices exclude delivery and tax.</p><ul>${dairyLoads.map(load => `<li>${escapeAttr(load.format)} — $${load.unitPrice}</li>`).join('')}</ul><p>Enter a ZIP to estimate delivery. Ask for the latest analysis and check salinity against crop and field conditions.</p><a href="/free-sample">Request a sample</a> · <a href="/products/simons-gold">Bag, pallet and pickup options</a>`;
+    body = `<h1>Bulk dairy compost for Arizona farms and orchards</h1><p>Simon’s Gold dairy compost is made in regularly turned windrows in Arizona. Load prices exclude delivery and tax.</p><ul>${dairyLoads.map(load => `<li>${escapeAttr(load.format)} — $${load.unitPrice}</li>`).join('')}</ul><p>Enter a ZIP to estimate delivery.</p><a href="/free-sample">Request a sample</a> · <a href="/products/simons-gold">Bag, pallet and pickup options</a>`;
   } else if (route.path === '/faq') {
     body = `<h1>Pickup, delivery and ordering questions</h1><h2>Can I order individual bags?</h2><p>Yes. <a href="/products">Choose a size and quantity</a> without a wholesale account.</p><h2>Where do I pick up?</h2><p>Choose an available yard at checkout and check your order confirmation. See the <a href="/yard-map">Phoenix yard directions</a>.</p><h2>Can I get delivery?</h2><p>Delivery depends on your order and destination. Check your ZIP and review the total at checkout.</p>`;
   } else if (['/pickup', '/yard-map', '/contact', '/about'].includes(route.path)) {

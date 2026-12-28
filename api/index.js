@@ -61,6 +61,7 @@ import {
 import { chargeOrderDiscounts, volumeStripeCouponParams } from '../shared/baggedVolumeDiscount.js';
 import { applyBlackFridayPrices, blackFridayOrderNote, blackFridayQuote } from '../shared/blackFridayPromo.js';
 import { combinedCheckoutCouponParams, giftCardTenderNote, readGiftCardCodes } from '../shared/giftCardProgram.js';
+import { sanitizeSswPublicProduct } from '../shared/sswPublicProductCopy.js';
 import { handleGiftCardHttp } from '../shared/giftCardHttp.js';
 import { previewStripeDecision } from '../shared/stripePreview.js';
 import {
@@ -2471,7 +2472,7 @@ Use "" for fields you cannot clearly read. NEVER guess.`
       const rawSizes = Array.isArray(p.size_price_options) ? p.size_price_options : [];
       const normalizedSizes = rawSizes.map(normalizeSizeOption).filter(Boolean);
       const additionalImages = filterBlockedProductImages(p.id, p.additional_images ?? p.additionalImages);
-      return normalizeV5ProductRecord({
+      return sanitizeSswPublicProduct(normalizeV5ProductRecord({
         ...p,
         // Provide both camelCase and snake_case so existing clients keep working
         size_price_options: normalizedSizes,
@@ -2482,7 +2483,7 @@ Use "" for fields you cannot clearly read. NEVER guess.`
         additionalImages,
         productType: p.product_type ?? p.productType ?? p.name,
         displayTitle: p.display_title ?? p.displayTitle ?? p.name,
-      });
+      }));
     };
 
     // Products list — heavy free-text fields stripped (only the grid needs
