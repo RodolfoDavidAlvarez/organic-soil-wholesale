@@ -36,7 +36,8 @@ router.post("/", async (req, res) => {
       alreadyRegistered: result.alreadyRegistered,
       registrationId: result.registration.id,
       status: result.registration.status,
-      gardenClassInterest: result.registration.customer_type === "garden-class-1",
+      gardenClassInterest: (result.selectedEvents || []).some((event) => event.key === "spring-soil-garden-class-2027-02-06"),
+      selectedEvents: result.selectedEvents || [],
       message: result.message,
     });
   } catch (error: any) {
