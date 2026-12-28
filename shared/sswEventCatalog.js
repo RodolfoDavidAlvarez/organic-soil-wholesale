@@ -111,13 +111,70 @@ export function publicEventSummary(event) {
   };
 }
 
+export const PLANT_BINGO_PRIZE_PLANTS = Object.freeze([
+  {
+    id: 'golden-pothos',
+    name: 'Golden Pothos',
+    image: '/assets/plant-bingo/prizes/01-golden-pothos.webp',
+    alt: 'Golden Pothos growing in a semi-hydroponic glass planter',
+  },
+  {
+    id: 'snake-plant',
+    name: 'Snake Plant',
+    image: '/assets/plant-bingo/prizes/02-snake-plant.webp',
+    alt: 'Snake Plant growing in a semi-hydroponic glass planter',
+  },
+  {
+    id: 'spider-plant',
+    name: 'Spider Plant',
+    image: '/assets/plant-bingo/prizes/03-spider-plant.webp',
+    alt: 'Spider Plant growing in a semi-hydroponic glass planter',
+  },
+  {
+    id: 'variegated-philodendron',
+    name: 'Variegated Philodendron',
+    image: '/assets/plant-bingo/prizes/04-variegated-philodendron.webp',
+    alt: 'Variegated Philodendron growing in a semi-hydroponic glass planter',
+  },
+  {
+    id: 'dark-alocasia',
+    name: 'Dark Alocasia',
+    image: '/assets/plant-bingo/prizes/05-dark-alocasia.webp',
+    alt: 'Dark Alocasia growing in a semi-hydroponic glass planter',
+  },
+  {
+    id: 'pink-variegated-philodendron',
+    name: 'Pink Variegated Philodendron',
+    image: '/assets/plant-bingo/prizes/06-pink-variegated-philodendron.webp',
+    alt: 'Pink Variegated Philodendron growing in a semi-hydroponic glass planter',
+  },
+  {
+    id: 'pink-cyclamen',
+    name: 'Pink Cyclamen',
+    image: '/assets/plant-bingo/prizes/07-pink-cyclamen.webp',
+    alt: 'Pink Cyclamen blooming in a semi-hydroponic planter',
+  },
+  {
+    id: 'polka-dot-begonia',
+    name: 'Polka Dot Begonia',
+    image: '/assets/plant-bingo/prizes/08-polka-dot-begonia.webp',
+    alt: 'Polka Dot Begonia growing in a semi-hydroponic planter',
+  },
+  {
+    id: 'variegated-monstera',
+    name: 'Variegated Monstera',
+    image: '/assets/plant-bingo/prizes/09-variegated-monstera.webp',
+    alt: 'Variegated Monstera growing in a semi-hydroponic glass planter',
+  },
+]);
+
 export const PLANT_BINGO_FEATURED_PRIZES = Object.freeze([
   {
     id: 'semi-hydro-plants',
     kicker: '9 plant prizes',
     title: 'Lush plants in a semi-hydroponic setup',
     detail: 'Nine of the 11 rounds award a living plant already growing in a semi-hydroponic setup, ready to take home and keep thriving.',
-    varieties: Object.freeze([]),
+    varieties: Object.freeze(PLANT_BINGO_PRIZE_PLANTS.map((plant) => plant.name)),
   },
   {
     id: 'sabrina',
@@ -136,7 +193,7 @@ export const PLANT_BINGO_FEATURED_PRIZES = Object.freeze([
 ]);
 
 export const PLANT_BINGO_VARIETY_NOTE =
-  'The full curated plant variety list from Nurturing Nature is being announced soon.';
+  "All 9 plant prizes are living plants in a semi-hydroponic setup: 9 rounds of plant prizes, 1 round of Sabrina Kills Bugs, and 1 round of Mikey's Worm Poop — high-quality vermicompost.";
 
 export function normalizeSelectedEventKeys(input = {}, {
   allowedKeys = PLANT_BINGO_PAGE_EVENT_KEYS,

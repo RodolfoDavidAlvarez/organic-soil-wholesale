@@ -24,6 +24,7 @@ import {
   DEFAULT_PLANT_BINGO_RSVP_KEYS,
   PLANT_BINGO_FEATURED_PRIZES,
   PLANT_BINGO_PAGE_EVENT_KEYS,
+  PLANT_BINGO_PRIZE_PLANTS,
   PLANT_BINGO_VARIETY_NOTE,
   listSswEvents,
 } from "@shared/sswEventCatalog.js";
@@ -33,10 +34,10 @@ const OG_IMAGE = "https://www.organicsoilwholesale.com/images/plant-bingo-og.jpg
 const MAPS_URL =
   "https://www.google.com/maps/dir/?api=1&destination=4750+N+Central+Ave%2C+Suite+100%2C+Phoenix%2C+AZ";
 const ADDRESS = "4750 N Central Ave, Suite 100, Phoenix, AZ";
-const FLYER_LIFESTYLE_WEBP = "/images/plant-bingo-flyer-lifestyle.webp";
-const FLYER_LIFESTYLE_PNG = "/images/plant-bingo-flyer-lifestyle.png";
 const FLYER_SABRINA_WEBP = "/images/plant-bingo-flyer-sabrina.webp";
 const FLYER_SABRINA_PNG = "/images/plant-bingo-flyer-sabrina.png";
+const FLYER_GARDEN_WEBP = "/images/plant-bingo-flyer-garden.webp";
+const FLYER_GARDEN_PNG = "/images/plant-bingo-flyer-garden.png";
 const QR_PNG = "/assets/plant-bingo-qr.png";
 const GOOGLE_CALENDAR_URL =
   "https://calendar.google.com/calendar/render?action=TEMPLATE" +
@@ -371,10 +372,10 @@ export default function PlantBingoNight() {
             </p>
           </div>
           <img
-            src={FLYER_LIFESTYLE_WEBP}
-            alt="Plant Bingo Night flyer with friends gathered around a variegated houseplant"
-            width={900}
-            height={1125}
+            src={FLYER_SABRINA_WEBP}
+            alt="Sabrina from Soil Seed & Water holding a garden harvest on the Plant Bingo Night flyer"
+            width={1080}
+            height={1350}
             className="mx-auto h-auto w-full max-w-md rounded-[1.5rem] border border-white/10 object-cover shadow-2xl lg:max-w-none"
           />
         </div>
@@ -514,29 +515,6 @@ export default function PlantBingoNight() {
           </section>
 
           <section className="rounded-[1.5rem] border border-[#ddd3bc] bg-white p-5 shadow-sm sm:p-7">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8a6a42]">Prizes</p>
-            <h2 className="mt-2 font-heading text-2xl font-bold text-[#173526]">Featured plant prizes</h2>
-            <p className="mt-2 text-sm leading-6 text-[#4b5d51]">
-              A fun night with a chance to win lush plants in a semi-hydroponic setup.
-            </p>
-            <div className="mt-4 grid gap-3">
-              {PLANT_BINGO_FEATURED_PRIZES.map((prize) => (
-                <article key={prize.id} className="rounded-2xl border border-[#eadcb8] bg-[#fffdf8] p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8a6a42]">{prize.kicker}</p>
-                  <h3 className="mt-1 font-heading text-xl font-bold text-[#173526]">{prize.title}</h3>
-                  <p className="mt-1 text-sm leading-6 text-[#4b5d51]">{prize.detail}</p>
-                  {prize.varieties.length ? (
-                    <ul className="mt-3 grid gap-1 text-sm text-[#3d4f43]">
-                      {prize.varieties.map((variety) => <li key={variety}>{variety}</li>)}
-                    </ul>
-                  ) : null}
-                </article>
-              ))}
-            </div>
-            <p className="mt-4 text-sm leading-6 text-[#4b5d51]">{PLANT_BINGO_VARIETY_NOTE}</p>
-          </section>
-
-          <section className="rounded-[1.5rem] border border-[#ddd3bc] bg-white p-5 shadow-sm sm:p-7">
             <h2 className="font-heading text-2xl font-bold text-[#173526]">Run of show</h2>
             <ol className="mt-5 space-y-4">
               {RUN_OF_SHOW.map((item) => (
@@ -584,6 +562,43 @@ export default function PlantBingoNight() {
         </div>
       </main>
 
+      <section id="prizes" className="mx-auto max-w-6xl scroll-mt-28 px-4 pb-10">
+        <div className="rounded-[1.5rem] border border-[#d7c28a] bg-white p-5 shadow-sm sm:p-7">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8a6a42]">Prizes</p>
+          <h2 className="mt-2 font-heading text-2xl font-bold text-[#173526] sm:text-3xl">Featured plant prizes</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#4b5d51]">
+            A fun night with a chance to win lush plants in a semi-hydroponic setup.
+          </p>
+          <div className="mt-5 grid gap-3 md:grid-cols-3">
+            {PLANT_BINGO_FEATURED_PRIZES.map((prize) => (
+              <article key={prize.id} className="rounded-2xl border border-[#eadcb8] bg-[#fffdf8] p-4">
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8a6a42]">{prize.kicker}</p>
+                <h3 className="mt-1 font-heading text-xl font-bold text-[#173526]">{prize.title}</h3>
+                <p className="mt-1 text-sm leading-6 text-[#4b5d51]">{prize.detail}</p>
+              </article>
+            ))}
+          </div>
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
+            {PLANT_BINGO_PRIZE_PLANTS.map((plant) => (
+              <figure key={plant.id} className="overflow-hidden rounded-2xl border border-[#eadcb8] bg-[#fffdf8]">
+                <img
+                  src={plant.image}
+                  alt={plant.alt}
+                  width={840}
+                  height={1120}
+                  loading="lazy"
+                  className="aspect-[3/4] h-auto w-full object-cover"
+                />
+                <figcaption className="px-3 py-3 text-center text-sm font-bold text-[#173526] sm:text-base">
+                  {plant.name}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+          <p className="mt-5 text-sm leading-6 text-[#4b5d51]">{PLANT_BINGO_VARIETY_NOTE}</p>
+        </div>
+      </section>
+
       <section id="events" className="mx-auto max-w-6xl px-4 pb-10">
         <div className="rounded-[1.5rem] border border-[#d7c28a] bg-[#fffaf0] p-5 shadow-sm sm:p-7">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8a6a42]">Upcoming 2027 SSW events</p>
@@ -629,7 +644,7 @@ export default function PlantBingoNight() {
         </div>
       </section>
 
-      <section id="flyer" className="mx-auto max-w-6xl px-4 pb-12">
+      <section id="flyer" className="mx-auto max-w-6xl scroll-mt-28 px-4 pb-12">
         <div className="rounded-[1.5rem] border border-[#d7c28a] bg-white p-5 shadow-sm sm:p-7">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8a6a42]">Share the night</p>
           <h2 className="mt-2 font-heading text-2xl font-bold text-[#173526]">Share &amp; Download Flyer</h2>
@@ -638,15 +653,15 @@ export default function PlantBingoNight() {
           </p>
           <div className="mt-5 grid gap-5 md:grid-cols-[1fr_1fr_0.7fr] md:items-start">
             <figure>
-              <img src={FLYER_LIFESTYLE_WEBP} alt="Plant Bingo Night lifestyle flyer" width={900} height={1125} className="h-auto w-full rounded-2xl border border-[#eadcb8]" />
-              <a href={FLYER_LIFESTYLE_PNG} download="plant-bingo-night-flyer.png" className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-md bg-[#173526] px-4 text-sm font-bold text-white">
-                Download lifestyle flyer
+              <img src={FLYER_SABRINA_WEBP} alt="Plant Bingo Night Sabrina Hero flyer" width={1080} height={1350} className="h-auto w-full rounded-2xl border border-[#eadcb8]" />
+              <a href={FLYER_SABRINA_PNG} download="plant-bingo-night-sabrina-hero-flyer.png" className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-md bg-[#173526] px-4 text-sm font-bold text-white">
+                Download Sabrina Hero flyer
               </a>
             </figure>
             <figure>
-              <img src={FLYER_SABRINA_WEBP} alt="Plant Bingo Night flyer with bingo play and garden harvest" width={900} height={1125} className="h-auto w-full rounded-2xl border border-[#eadcb8]" />
-              <a href={FLYER_SABRINA_PNG} download="plant-bingo-night-flyer-garden.png" className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-md border border-[#173526] px-4 text-sm font-bold text-[#173526]">
-                Download garden flyer
+              <img src={FLYER_GARDEN_WEBP} alt="Plant Bingo Night Real Garden Photos flyer" width={1080} height={1350} className="h-auto w-full rounded-2xl border border-[#eadcb8]" />
+              <a href={FLYER_GARDEN_PNG} download="plant-bingo-night-real-garden-photos-flyer.png" className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-md border border-[#173526] px-4 text-sm font-bold text-[#173526]">
+                Download Real Garden Photos flyer
               </a>
             </figure>
             <figure className="rounded-2xl border border-[#eadcb8] bg-[#fffaf0] p-4">
