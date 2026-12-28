@@ -3,6 +3,7 @@ import { supabase } from '../db/supabase.js';
 import { loadProductData } from '../loadProducts.js';
 import { shouldHidePhoenixYardBulkSize } from '../../shared/phoenixYardPickup.js';
 import { normalizeV5ProductRecord, V5_PRODUCT_PRICING } from '../../shared/oswPricing.js';
+import { sanitizeSswPublicProduct } from '../../shared/sswPublicProductCopy.js';
 
 const router = Router();
 
@@ -531,7 +532,7 @@ const toPublicProduct = (record: RawProduct, fallbackId?: number) => {
     sortOrder: record.sort_order ?? undefined,
     isHidden: Boolean(record.is_hidden),
   };
-  return normalizeV5ProductRecord(publicProduct);
+  return sanitizeSswPublicProduct(normalizeV5ProductRecord(publicProduct));
 };
 
 async function getProductsFromDatabase(params: {

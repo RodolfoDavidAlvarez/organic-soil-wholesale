@@ -23,7 +23,7 @@ export default function DairyCompost() {
       className="inline-flex min-h-11 items-center gap-2 font-bold underline underline-offset-4"
       href={CUSTOMER_SUPPORT_PHONE_TEL}
       data-official-support-phone="true"
-      onClick={() => trackEvent("Dairy Compost Call", { source: "analysis" })}
+      onClick={() => trackEvent("Dairy Compost Call", { source: "specifications" })}
     >
       <Phone size={16} />
       {CUSTOMER_SUPPORT_PHONE_DISPLAY}
@@ -219,17 +219,9 @@ export default function DairyCompost() {
         <div className="mx-auto max-w-4xl">
           <h2 className="text-2xl font-bold">Simon’s Gold specifications</h2>
           <p className="mt-3 leading-7">
-            Composted dairy manure for amending existing soil. Available loose
+            Simon’s Gold dairy compost for amending existing soil. Available loose
             by truck, in 2.2 cubic yard totes, or in 9 lb and 1 cubic foot bags.
             Use as a soil amendment, not a standalone potting mix.
-          </p>
-          <h3 className="mt-5 text-lg font-bold">Before you spread</h3>
-          <p className="mt-3 leading-7">
-            Ask for the latest analysis of nutrients, soluble salts, heavy
-            metals and the specific pathogens tested. Match the application rate
-            to your soil test, irrigation water, drainage and crop sensitivity.
-            A thin layer still adds salts, and watering alone may not remove
-            them.
           </p>
           <a
             href="#bulk-order"

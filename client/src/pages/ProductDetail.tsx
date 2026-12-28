@@ -30,6 +30,7 @@ import { primaryBagSizeOption } from "@shared/stockUrgency.js";
 import { ToastAction } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { getPayPickupProductContent, getPayPickupProductDescription, getPayPickupProductType } from "@/data/payPickupProductContent";
+import { sanitizeSswPublicProduct, SSW_PUBLIC_COPY_PRODUCT_IDS } from "@shared/sswPublicProductCopy.js";
 import {
   cartItemAllowsPhoenixYardPickup,
   isCongressOnlyBulkPickupProduct,
@@ -904,7 +905,7 @@ const PRODUCT_DETAIL_CONTENT: Record<number, {
       "Soil rebuilding",
       "Arizona gardens",
     ],
-    note: "Strong fit when you want pure dairy compost, slow-release nutrition, improved soil structure, and better water conservation.",
+    note: "Strong fit when you want Simon's Gold dairy compost, slow-release nutrition, improved soil structure, and better water conservation.",
     seoKeywords: [
       "dairy compost",
       "organic dairy compost",
@@ -924,7 +925,7 @@ const PRODUCT_DETAIL_CONTENT: Record<number, {
   },
   1001: {
     usageSteps: [
-      "Mix into potting soil, raised beds, or garden soil to add concentrated worm castings near the root zone.",
+      "Mix into potting soil, raised beds, or garden soil to add concentrated high-quality vermicompost near the root zone.",
       "Top dress plants lightly during the growing season, then water in to activate nutrients.",
       "Use when plants need gentle feeding, better moisture retention, and stronger soil biology.",
     ],
@@ -938,14 +939,14 @@ const PRODUCT_DETAIL_CONTENT: Record<number, {
       "Seed starts",
       "Root zones",
     ],
-    note: "Best when you want nutrient-rich worm castings for stronger root zones, moisture retention, and steady natural plant feeding.",
+    note: "Best when you want nutrient-rich high-quality vermicompost for stronger root zones, moisture retention, and steady natural plant feeding.",
     seoKeywords: [
-      "worm castings",
-      "organic worm castings",
+      "high-quality vermicompost",
+      "organic vermicompost",
       "vermicompost",
       "worm poop fertilizer",
       "natural plant food",
-      "worm castings Phoenix",
+      "Mikey's Worm Poop Phoenix",
       "soil biology",
       "root zone amendment",
     ],
@@ -1041,12 +1042,12 @@ const PRODUCT_DETAIL_CONTENT: Record<number, {
       "Commercial beds",
       "Weed suppression",
     ],
-    note: "Use it when you want the best all-around healthy soil mulch: premium wood fiber blended with worm castings and dairy compost for cleaner beds, moisture retention, cooler roots, and long-lasting soil cover.",
+    note: "Use it when you want the best all-around healthy soil mulch: premium wood fiber blended with high-quality vermicompost and dairy compost for cleaner beds, moisture retention, cooler roots, and long-lasting soil cover.",
     seoKeywords: [
       "organic mulch",
       "premium mulch",
       "wood fiber mulch",
-      "worm castings mulch",
+      "high-quality vermicompost mulch",
       "dairy compost mulch",
       "healthy soil mulch",
       "landscape mulch Phoenix",
@@ -1162,7 +1163,7 @@ const normalizeProduct = (record: ApiProduct): Product => {
     marketingNote: record.marketingNote ?? record.marketing_note ?? undefined,
     usage: record.usage ?? undefined,
     targetAudience: parseList(record.targetAudience ?? record.target_audience),
-    npk: record.npk ?? undefined,
+    npk: SSW_PUBLIC_COPY_PRODUCT_IDS.includes(Number(record.id)) ? undefined : (record.npk ?? undefined),
     certifications: parseList(record.certifications),
     imageUrl: record.imageUrl ?? record.image_url ?? undefined,
     texturePhotoUrl: record.texturePhotoUrl ?? record.texture_photo_url ?? undefined,
@@ -1182,9 +1183,9 @@ const fetchProduct = async (identifier: string): Promise<Product> => {
   const record = await response.json();
   // The design server reads the production catalog. Preview this branch’s
   // material options the same way the public catalog API does after deploy.
-  return normalizeProduct(import.meta.env.DEV && [1001, 3000].includes(Number(record.id))
+  return normalizeProduct(sanitizeSswPublicProduct(import.meta.env.DEV && [1001, 3000].includes(Number(record.id))
     ? normalizeV5ProductRecord(record)
-    : record);
+    : record));
 };
 
 // ---------------------------------------------------------------------------
@@ -2125,7 +2126,7 @@ const ProductDetail = () => {
                         <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl lg:text-3xl">
                           {product.displayTitle}
                         </h1>
-                        {product.npk && (
+                        {product.npk && !SSW_PUBLIC_COPY_PRODUCT_IDS.includes(product.id) && (
                           <p className="mt-1.5 text-xs font-medium tabular-nums tracking-wide text-stone-500">
                             NPK {product.npk}
                           </p>

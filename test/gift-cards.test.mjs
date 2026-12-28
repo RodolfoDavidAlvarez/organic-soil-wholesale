@@ -48,30 +48,30 @@ test('public and booth windows follow Phoenix boundaries', () => {
   assert.equal(newYear.theme, 'new_year');
   assert.equal(newYear.promoActive, true);
 
-  const promoEnd = resolveGiftCardPhase(at('2027-01-15T23:59:59-07:00'));
+  const promoEnd = resolveGiftCardPhase(at('2027-01-30T23:59:59-07:00'));
   assert.equal(promoEnd.theme, 'new_year');
   assert.equal(quoteGiftCardLoad(100000, promoEnd).payCents, 80000);
 
-  const face = resolveGiftCardPhase(at('2027-01-16T00:00:00-07:00'));
+  const face = resolveGiftCardPhase(at('2027-01-31T00:00:00-07:00'));
   assert.equal(face.phase, 'full_value');
   assert.equal(face.theme, 'evergreen');
   assert.equal(face.promoActive, false);
   assert.equal(quoteGiftCardLoad(100000, face).payCents, 100000);
 
-  const boothLast = resolveGiftCardPhase(at('2027-01-17T23:59:59-07:00'), undefined, { channel: 'booth' });
+  const boothLast = resolveGiftCardPhase(at('2027-02-01T23:59:59-07:00'), undefined, { channel: 'booth' });
   assert.equal(boothLast.phase, 'show_extension');
   assert.equal(boothLast.promoActive, true);
   assert.equal(quoteGiftCardLoad(250000, boothLast).payCents, 200000);
 
-  const publicDuringShow = resolveGiftCardPhase(at('2027-01-16T12:00:00-07:00'));
+  const publicDuringShow = resolveGiftCardPhase(at('2027-01-31T12:00:00-07:00'));
   assert.equal(publicDuringShow.phase, 'full_value');
   assert.equal(publicDuringShow.promoActive, false);
 
-  const boothOver = resolveGiftCardPhase(at('2027-01-18T00:00:00-07:00'), undefined, { channel: 'booth' });
+  const boothOver = resolveGiftCardPhase(at('2027-02-02T00:00:00-07:00'), undefined, { channel: 'booth' });
   assert.equal(boothOver.phase, 'full_value');
   assert.equal(boothOver.promoActive, false);
 
-  const closed = resolveGiftCardPhase(at('2026-12-20T12:00:00-07:00'), { enabled: false, salesOpenAt: '2026-12-15T00:00:00-07:00', christmasEndsAt: '2026-12-26T00:00:00-07:00', promoEndsAt: '2027-01-16T00:00:00-07:00', showEndsAt: '2027-01-18T00:00:00-07:00' });
+  const closed = resolveGiftCardPhase(at('2026-12-20T12:00:00-07:00'), { enabled: false, salesOpenAt: '2026-12-15T00:00:00-07:00', christmasEndsAt: '2026-12-26T00:00:00-07:00', promoEndsAt: '2027-01-31T00:00:00-07:00', showEndsAt: '2027-02-02T00:00:00-07:00' });
   assert.equal(closed.salesOpen, false);
 });
 
@@ -86,26 +86,27 @@ test('public and booth prices flip on the boundary minute from the server clock'
   assert.equal(resolveGiftCardPhase(at('2026-12-14T23:59:00-07:00')).salesOpen, false);
   assert.equal(resolveGiftCardPhase(at('2026-12-15T00:00:00-07:00'), undefined, { channel: 'public' }).promoActive, true);
   expectPay('2027-01-15T23:59:00-07:00', 'public', true, 80000);
-  expectPay('2027-01-15T23:59:59-07:00', 'public', true, 80000);
-  expectPay('2027-01-16T00:00:00-07:00', 'public', false, 100000);
-  expectPay('2027-01-16T00:00:00-07:00', 'booth', true, 80000);
-  expectPay('2027-01-16T00:01:00-07:00', 'public', false, 100000);
-  expectPay('2027-01-17T23:59:00-07:00', 'public', false, 100000);
-  expectPay('2027-01-17T23:59:00-07:00', 'booth', true, 80000);
-  expectPay('2027-01-17T23:59:59-07:00', 'booth', true, 80000);
-  expectPay('2027-01-18T00:00:00-07:00', 'booth', false, 100000);
-  expectPay('2027-01-18T00:00:00-07:00', 'public', false, 100000);
-  expectPay('2027-01-18T00:01:00-07:00', 'booth', false, 100000);
+  expectPay('2027-01-30T23:59:00-07:00', 'public', true, 80000);
+  expectPay('2027-01-30T23:59:59-07:00', 'public', true, 80000);
+  expectPay('2027-01-31T00:00:00-07:00', 'public', false, 100000);
+  expectPay('2027-01-31T00:00:00-07:00', 'booth', true, 80000);
+  expectPay('2027-01-31T00:01:00-07:00', 'public', false, 100000);
+  expectPay('2027-02-01T23:59:00-07:00', 'public', false, 100000);
+  expectPay('2027-02-01T23:59:00-07:00', 'booth', true, 80000);
+  expectPay('2027-02-01T23:59:59-07:00', 'booth', true, 80000);
+  expectPay('2027-02-02T00:00:00-07:00', 'booth', false, 100000);
+  expectPay('2027-02-02T00:00:00-07:00', 'public', false, 100000);
+  expectPay('2027-02-02T00:01:00-07:00', 'booth', false, 100000);
 
   const production = resolveGiftCardView({
-    now: at('2027-01-16T00:00:00-07:00'),
+    now: at('2027-01-31T00:00:00-07:00'),
     previewKey: 'christmas',
     env: { VERCEL_ENV: 'production' },
     isAdmin: true,
   });
   assert.equal(quoteGiftCardLoad(load, production.pricing).payCents, 100000);
   const booth = resolveBoothSale({
-    now: at('2027-01-17T23:59:00-07:00'),
+    now: at('2027-02-01T23:59:00-07:00'),
     previewKey: 'full_value',
     env: { VERCEL_ENV: 'production' },
     isStaff: true,
@@ -148,7 +149,7 @@ test('face value is a $50 step from $50 to $2,500 and $50 is $40 during the prom
   }
   assert.equal(quoteGiftCardLoad(100000, promo).payCents, 80000);
   assert.equal(quoteGiftCardLoad(250000, promo).payCents, 200000);
-  const full = quoteGiftCardLoad(5000, resolveGiftCardPhase(at('2027-01-20T12:00:00-07:00')));
+  const full = quoteGiftCardLoad(5000, resolveGiftCardPhase(at('2027-02-03T12:00:00-07:00')));
   assert.equal(full.payCents, 5000);
   for (const bad of [0, 2400, 2500, 4900, 7500, 10050, 255000]) {
     const rejected = quoteGiftCardLoad(bad, promo);
@@ -170,7 +171,7 @@ test('face value is a $50 step from $50 to $2,500 and $50 is $40 during the prom
 
 test('booth price requires staff and ignores a public preview', () => {
   const anonymous = resolveBoothSale({
-    now: at('2027-01-16T15:00:00-07:00'),
+    now: at('2027-01-31T15:00:00-07:00'),
     env: { VERCEL_ENV: 'production' },
     isStaff: false,
   });
@@ -178,7 +179,7 @@ test('booth price requires staff and ignores a public preview', () => {
   assert.equal(anonymous.status, 401);
 
   const staff = resolveBoothSale({
-    now: at('2027-01-16T15:00:00-07:00'),
+    now: at('2027-01-31T15:00:00-07:00'),
     env: { VERCEL_ENV: 'production' },
     isStaff: true,
   });
@@ -186,14 +187,14 @@ test('booth price requires staff and ignores a public preview', () => {
   assert.equal(staff.phase.promoActive, true);
 
   const after = resolveBoothSale({
-    now: at('2027-01-18T00:00:00-07:00'),
+    now: at('2027-02-02T00:00:00-07:00'),
     env: { VERCEL_ENV: 'production' },
     isStaff: true,
   });
   assert.equal(after.phase.promoActive, false);
 
   const showPreview = resolveGiftCardView({
-    now: at('2027-01-20T12:00:00-07:00'),
+    now: at('2027-02-03T12:00:00-07:00'),
     previewKey: 'show_weekend',
     env: { VERCEL_ENV: 'production' },
     isAdmin: true,
@@ -204,7 +205,7 @@ test('booth price requires staff and ignores a public preview', () => {
 });
 
 test('production pricing ignores the preview toggle', () => {
-  const now = at('2027-01-20T12:00:00-07:00');
+  const now = at('2027-02-03T12:00:00-07:00');
   const production = resolveGiftCardView({
     now,
     previewKey: 'christmas',
@@ -250,8 +251,8 @@ test('public copy states the $50 step and does not mention a $25 minimum', () =>
     resolveGiftCardPhase(at('2026-12-14T12:00:00-07:00')),
     resolveGiftCardPhase(at('2026-12-20T12:00:00-07:00')),
     resolveGiftCardPhase(at('2027-01-05T12:00:00-07:00')),
-    resolveGiftCardPhase(at('2027-01-16T15:00:00-07:00'), undefined, { channel: 'booth' }),
-    resolveGiftCardPhase(at('2027-01-20T12:00:00-07:00')),
+    resolveGiftCardPhase(at('2027-01-31T15:00:00-07:00'), undefined, { channel: 'booth' }),
+    resolveGiftCardPhase(at('2027-02-03T12:00:00-07:00')),
   ]) {
     const copy = JSON.stringify(giftCardCopy(phase));
     assert.equal(/\$25(?!\d)/.test(copy), false, phase.phase);
@@ -334,6 +335,19 @@ test('price line and badge agree for every phase', () => {
   }));
   assert.equal(xmas.savingsLabel, '20% off');
   assert.equal(xmas.promoActive, true);
+  assert.equal(xmas.endsLabel, 'Offer ends January 30');
+  assert.match(xmas.banner.body, /Offer ends January 30/);
+  assert.equal(xmas.offerEndsLabel, 'January 30');
+  const newYear = buildGiftCardOfferPayload(resolveGiftCardView({
+    now: at('2027-01-05T12:00:00-07:00'),
+    env: { VERCEL_ENV: 'production' },
+  }));
+  assert.equal(newYear.endsLabel, 'Offer ends January 30');
+  assert.match(newYear.lede, /Offer ends January 30/);
+  assert.equal(JSON.stringify(newYear).includes('January 15'), false);
+  const stillPromo = resolveGiftCardPhase(at('2027-01-30T23:59:59-07:00'));
+  assert.equal(stillPromo.promoActive, true);
+  assert.equal(quoteGiftCardLoad(100000, stillPromo).payCents, 80000);
 });
 
 test('card art and preview Stripe stay on the safe files and keys', () => {

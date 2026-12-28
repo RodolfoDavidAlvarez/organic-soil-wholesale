@@ -11,15 +11,15 @@ export const productsData: Product[] = [
   {
     id: 1,
     productType: "ORGANIC DAIRY COMPOST",
-    description: "Premium organic compost made from dairy manure, perfect for soil enrichment.",
+    description: "Premium organic Simon's Gold dairy compost, perfect for soil enrichment.",
     imageUrl: "/images/products/Dairy-Compost.jpg",
     category: "Compost",
     additionalImages: ["/images/products/Dairy-Compost-Texture.jpg"]
   },
   {
     id: 2,
-    productType: "ORGANIC WORM CASTINGS",
-    description: "Nutrient-rich worm castings for optimal plant growth and soil health.",
+    productType: "HIGH-QUALITY VERMICOMPOST",
+    description: "Nutrient-rich high-quality vermicompost for optimal plant growth and soil health.",
     imageUrl: "/images/products/Worm-Castings.jpg", 
     category: "Compost",
     additionalImages: ["/images/products/Worm-Castings-Texture.jpg"]

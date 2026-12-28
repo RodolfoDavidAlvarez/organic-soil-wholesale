@@ -32,7 +32,7 @@ export default function GiftCardBanner({ onLayoutChange }: Props) {
       <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2.5 lg:px-6">
         <Link href="/giftcard" className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
           <span className="hidden text-[11px] font-bold uppercase tracking-[0.16em] text-[#e8d3a8] sm:inline">{banner.title}</span>
-          <span className="truncate text-sm font-semibold">{banner.body}</span>
+          <span className="text-sm font-semibold leading-snug">{banner.body}</span>
         </Link>
         <button
           type="button"

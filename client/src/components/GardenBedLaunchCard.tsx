@@ -8,7 +8,7 @@ export default function GardenBedLaunchCard() {
       <div className="flex flex-col justify-center p-6 sm:p-9">
         <p className="text-xs font-bold uppercase tracking-[.15em] text-[#efd29d]">The full garden bundle · Giveaway community offer</p>
         <h2 id="garden-bed-launch" className="mt-3 font-heading text-3xl font-bold">4 × 8 ft raised bed with growing materials</h2>
-        <p className="mt-3 text-white/80">A 4 × 8 ft raised bed, 2 ft deep, plus the materials to fill it: raw mulch, pea gravel, potting soil, Nature’s Blanket, worm castings and dairy compost. Hardware, setup instructions and assembly video included.</p>
+        <p className="mt-3 text-white/80">A 4 × 8 ft raised bed, 2 ft deep, plus the materials to fill it: raw mulch, pea gravel, potting soil, Nature’s Blanket, high-quality vermicompost and dairy compost. Hardware, setup instructions and assembly video included.</p>
         <p className="mt-4 text-3xl font-bold">$945.43 <span className="text-sm font-normal text-white/75">pay in full, plus tax</span></p>
         <p className="mt-2 text-sm text-white/80">Or choose three monthly payments · $1,039.87 total, plus tax.</p>
         <p className="mt-4 text-sm font-semibold text-[#efd29d]">Call to confirm delivery to your Arizona address.</p>

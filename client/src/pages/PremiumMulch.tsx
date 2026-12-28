@@ -201,7 +201,7 @@ export default function PremiumMulch() {
           </div>
           <h2 className="text-3xl font-bold">What’s in the blend?</h2>
           <p className="mt-4 leading-7">
-            The wood fiber covers the surface. Dairy compost and worm castings
+            The wood fiber covers the surface. Dairy compost and high-quality vermicompost
             add organic matter. Each 2 cu ft bag covers about 12 square feet at
             2 inches deep, before settling.
           </p>
@@ -222,7 +222,7 @@ export default function PremiumMulch() {
       </section>
       <section className="mx-auto grid max-w-4xl items-center gap-5 px-5 pb-12 text-[#203c29] md:grid-cols-2">
         <CustomerReview
-          text="Soil seed and water had everything I needed from soil to mulch, dairy compost, worm castings and amendments for all types of plants."
+          text="Soil seed and water had everything I needed from soil to mulch, dairy compost, high-quality vermicompost and amendments for all types of plants."
           source="Sabrina Moses · Google review"
           screenshot="/images/growers/review-mulch.png"
         />
@@ -245,7 +245,7 @@ export default function PremiumMulch() {
               href="/bulk-worm-castings"
               className="inline-flex min-h-11 items-center font-semibold underline"
             >
-              Worm castings
+              Mikey’s Worm Poop
             </a>
           </div>
         </div>

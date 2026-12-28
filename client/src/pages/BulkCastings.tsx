@@ -11,7 +11,7 @@ const photo = "/images/operations/worm-facility-1200.webp";
 function CastingsReview() {
   return (
     <CustomerReview
-      text="The worm castings are the best I’ve ever seen!"
+      text="Mikey’s Worm Poop is the best I’ve ever seen!"
       source="Flower of the Gods Nursery · Google review"
       screenshot="/images/growers/review-worm.png"
     />
@@ -21,8 +21,8 @@ export default function BulkCastings() {
   return (
     <>
       <SEO
-        title="Bulk worm castings for Arizona growers"
-        description="Compare pallets, 2.2 cubic yard totes and loose worm castings. Get ZIP-based pricing for Arizona delivery."
+        title="Bulk high-quality vermicompost for Arizona growers"
+        description="Compare pallets, 2.2 cubic yard totes and loose Mikey’s Worm Poop high-quality vermicompost. Get ZIP-based pricing for Arizona delivery."
         canonical="https://www.organicsoilwholesale.com/bulk-worm-castings"
         ogImage={"https://www.organicsoilwholesale.com" + photo}
       />
@@ -33,10 +33,10 @@ export default function BulkCastings() {
               Mikey’s Worm Poop · Arizona
             </p>
             <h1 className="mb-3 mt-3 text-balance text-3xl font-bold leading-[1.06] tracking-tight md:text-4xl xl:text-[2.8rem]">
-              Bulk worm castings for growers and nurseries
+              Bulk high-quality vermicompost for growers and nurseries
             </h1>
             <p className="leading-7">
-              Mix castings into potting soil or top-dress the root zone of
+              Mix Mikey’s Worm Poop into potting soil or top-dress the root zone of
               established trees. Choose bags for small batches or loose material
               for an entire growing operation.
             </p>
@@ -46,9 +46,9 @@ export default function BulkCastings() {
               photos={[
                 {
                   src: "/images/growers/castings-root-zone.webp",
-                  alt: "A scoop of worm castings being applied to the soil over a citrus tree’s root zone.",
+                  alt: "A scoop of Mikey’s Worm Poop high-quality vermicompost being applied to the soil over a citrus tree’s root zone.",
                   fallbackSrc: photo,
-                  fallbackAlt: "Inside the worm castings facility.",
+                  fallbackAlt: "Inside the Mikey’s Worm Poop vermicompost facility.",
                 },
               ]}
             />
@@ -67,11 +67,11 @@ export default function BulkCastings() {
       <section className="mx-auto grid max-w-4xl items-center gap-7 px-5 py-10 text-[#203c29] md:grid-cols-2">
         <div>
           <h2 className="text-3xl font-bold">
-            From worm beds to finished castings
+            From worm beds to finished vermicompost
           </h2>
           <p className="my-4 leading-7">
             Red wigglers feed on prepared organic material in managed beds. We
-            maintain moisture, harvest the castings and screen them for mixing
+            maintain moisture, harvest the high-quality vermicompost and screen it for mixing
             into soil or applying around established plants.
           </p>
           <div className="mb-3 aspect-video overflow-hidden rounded-xl">

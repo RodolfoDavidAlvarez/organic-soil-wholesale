@@ -42,7 +42,7 @@ export const buildLocalBusinessSchema = () => ({
   "@type": ["LocalBusiness", "Store"],
   name: SEO_BUSINESS_NAME,
   alternateName: "Organic Soil Wholesale",
-  description: "Phoenix organic soil, compost, worm castings, potting soil, and mulch supplier for pickup, pallets, super sacks, and qualifying delivery.",
+  description: "Phoenix organic soil, compost, high-quality vermicompost, potting soil, and mulch supplier for pickup, pallets, super sacks, and qualifying delivery.",
   url: SITE_URL,
   telephone: CUSTOMER_SUPPORT_PHONE_DISPLAY,
   address: {
