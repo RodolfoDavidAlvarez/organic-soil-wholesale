@@ -43,6 +43,7 @@ import unsubscribeRoutes from "./unsubscribe.js";
 import newsletterRoutes from "./newsletter.js";
 import workshopRoutes from "./workshops.js";
 import giveawayRoutes from "./giveaway.js";
+import plantBingoRoutes from "./plantBingo.js";
 import jobApplicationRoutes from "./jobApplications.js";
 import { handleSurveyCouponQr, handleSurveySubmit } from "./survey.js";
 import { SURVEY_SUBMIT_POST_PATHS } from "../../shared/surveySubmitPaths.js";
@@ -106,6 +107,7 @@ export function registerRoutes(app: Express): Promise<Server> {
   app.use("/api/newsletter", newsletterRoutes);
   app.use("/api/workshops", workshopRoutes);
   app.use("/api/giveaway", giveawayRoutes);
+  app.use("/api/plant-bingo-rsvp", plantBingoRoutes);
   app.use("/api/job-applications", jobApplicationRoutes);
   app.post(SURVEY_SUBMIT_POST_PATHS, handleSurveySubmit);
   app.get("/api/public/survey-coupon/qr/:code.:format", handleSurveyCouponQr);

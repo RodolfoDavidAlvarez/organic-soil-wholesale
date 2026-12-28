@@ -26,7 +26,8 @@
     "test:signup-alerts": "node --test test/newsletter-notifications.test.mjs test/workshop-registrations.test.mjs test/giveaway-notifications.test.mjs && node scripts/check-signup-alerts.mjs",
     "test:recruitment": "node --test test/job-applications.test.mjs",
     "test:school": "node --test test/school-discount.test.mjs test/school-verification.test.mjs test/school-redeem.test.mjs",
-    "test:gift-cards": "node --test test/gift-cards.test.mjs"
+    "test:gift-cards": "node --test test/gift-cards.test.mjs",
+    "test:plant-bingo": "node --test test/plant-bingo-rsvp.test.mjs test/plant-bingo-copy.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.71.2",

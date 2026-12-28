@@ -79,6 +79,7 @@ const SurveyEntry = lazy(() => import("@/pages/SurveyEntry"));
 const BundleOffers = lazy(() => import("@/pages/BundleOffers"));
 const InstagramLinks = lazy(() => import("@/pages/InstagramLinks"));
 const BigGardenGiveaway = lazy(() => import("@/pages/BigGardenGiveaway"));
+const PlantBingoNight = lazy(() => import("@/pages/PlantBingoNight"));
 const Schools = lazy(() => import("@/pages/Schools"));
 const GiftCard = lazy(() => import("@/pages/GiftCard"));
 const GiftCardSuccess = lazy(() => import("@/pages/GiftCardSuccess"));
@@ -301,6 +302,8 @@ function Router() {
         <Route path="/giftcard/:rep?" component={GiftCard} />
         <Route path="/win" component={BigGardenGiveaway} />
         <Route path="/big-garden-giveaway" component={BigGardenGiveaway} />
+        <Route path="/plant-bingo" component={PlantBingoNight} />
+        <Route path="/plant-bingo.html" component={PlantBingoNight} />
 
         {/* Customer Auth Routes */}
         <Route path="/signin" component={SignIn} />
@@ -383,11 +386,12 @@ function App() {
     "/youtube", "/yt", "/links/youtube",
   ].includes(location);
   const isGiveawayCampaign = location === "/win" || location === "/big-garden-giveaway";
+  const isPlantBingo = location === "/plant-bingo" || location === "/plant-bingo.html";
   const isCareers = location.startsWith("/careers") || location === "/jobs";
   const isSchools = location === "/schools" || location.startsWith("/schools/");
   const isGiftCard = location === "/giftcard" || location.startsWith("/giftcard/") || location === "/gift-card" || location === "/gift-cards";
   const isLandscaperSupply = isLandscaperSupplyProject || location.startsWith("/landscaper-supply");
-  const showStandardLayout = !isLandscaperSupply && !isPayAndPickup && !isTriviaGame && !isCheckoutFlow && !isDriveThruAdmin && !isAdminPanel && !isRepresentativeLanding && !isCRMCapture && !isUnsubscribe && !isOperationsCalendar && !isClientSurvey && !isSocialLinks && !isGiveawayCampaign;
+  const showStandardLayout = !isLandscaperSupply && !isPayAndPickup && !isTriviaGame && !isCheckoutFlow && !isDriveThruAdmin && !isAdminPanel && !isRepresentativeLanding && !isCRMCapture && !isUnsubscribe && !isOperationsCalendar && !isClientSurvey && !isSocialLinks && !isGiveawayCampaign && !isPlantBingo;
 
   useEffect(() => {
     trackEvent("Route Viewed", {

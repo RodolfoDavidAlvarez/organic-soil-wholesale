@@ -276,6 +276,11 @@
       "source": "/book",
       "destination": "/qr",
       "permanent": false
+    },
+    {
+      "source": "/plant-bingo.html",
+      "destination": "/plant-bingo",
+      "permanent": false
     }
   ],
   "rewrites": [
@@ -286,6 +291,10 @@
     {
       "source": "/free-sample",
       "destination": "/free-sample.html"
+    },
+    {
+      "source": "/plant-bingo",
+      "destination": "/plant-bingo/index.html"
     },
     {
       "source": "/sample-feedback",
