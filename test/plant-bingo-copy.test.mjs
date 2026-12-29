@@ -12,6 +12,26 @@ const files = [
 const banned = [/worm castings/i, /\bmanure\b/i];
 const prizeCopyBanned = [/worm castings/i, /\bmanure\b/i, /\bpure\b/i, /\b100%\b/, /50-person/i, /grand opening/i];
 
+function pngSize(filePath) {
+  const bytes = readFileSync(filePath);
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
+function jpegSize(filePath) {
+  const bytes = readFileSync(filePath);
+  let offset = 2;
+  while (offset < bytes.length) {
+    if (bytes[offset] !== 0xff) break;
+    const marker = bytes[offset + 1];
+    const size = bytes.readUInt16BE(offset + 2);
+    if (marker >= 0xc0 && marker <= 0xc3) {
+      return { height: bytes.readUInt16BE(offset + 5), width: bytes.readUInt16BE(offset + 7) };
+    }
+    offset += 2 + size;
+  }
+  throw new Error(`Could not read JPEG size for ${filePath}`);
+}
+
 function webpSize(filePath) {
   const bytes = readFileSync(filePath);
   const chunk = bytes.subarray(12, 16).toString('ascii');
@@ -61,14 +81,14 @@ test('Plant Bingo copy never uses banned product wording', () => {
   assert.match(page, /high-quality vermicompost/);
   assert.match(page, /semi-hydroponic/);
   assert.match(page, /by Soil Seed/);
-  assert.match(page, /plant-bingo-flyer-sabrina/);
-  assert.match(page, /plant-bingo-flyer-garden/);
+  assert.match(page, /plant-bingo-flyer-ig/);
+  assert.match(page, /plant-bingo-flyer-print/);
+  assert.match(page, /plant-bingo-flyer-fb/);
   assert.match(page, /plant-bingo-qr\.png/);
   assert.match(page, /Golden Pothos|PLANT_BINGO_PRIZE_PLANTS/);
   assert.match(page, /loading="lazy"/);
   assert.match(page, /Featured Plant Prizes/);
   assert.match(page, /MAIN PRIZE/);
-  assert.match(page, /MAIN PRIZE · WIN LUSH PLANTS/);
   assert.match(page, /Variegated Monstera/);
   assert.match(page, /semi-hydroponic glass vessel/);
   assert.match(page, /Sabrina Kills Bugs/);
@@ -81,9 +101,13 @@ test('Plant Bingo copy never uses banned product wording', () => {
   assert.match(page, /height=\{1200\}/);
   assert.match(page, /fetchPriority="high"|loading="eager"/);
   assert.match(page, /SHOWCASE_PRIZE_PLANTS/);
-  assert.match(page, /HERO_STRIP_PLANTS/);
   assert.match(page, /Come enjoy, play Plant Bingo, and learn plants — 11 rounds with a chance to win lush plants in a semi-hydroponic setup\./);
   assert.match(page, /#FAF7F2/);
+  assert.match(page, /aspect-\[4\/5\]/);
+  assert.match(page, /Download print-ready flyer/);
+  assert.match(page, /Download Instagram flyer/);
+  assert.match(page, /Download Facebook flyer/);
+  assert.match(page, /Download QR/);
   const heroStart = page.indexOf('id="hero"');
   const prizesStart = page.indexOf('id="prizes"');
   const rsvpStart = page.indexOf('id="rsvp"');
@@ -96,16 +120,24 @@ test('Plant Bingo copy never uses banned product wording', () => {
   assert.ok(eventsStart > howStart, 'Upcoming events must follow How Plant Bingo works');
   assert.ok(flyerStart > eventsStart, 'Share & Download Flyer must follow upcoming events');
   const hero = page.slice(heroStart, prizesStart);
-  assert.match(hero, /HeroPrizeShowcase/);
+  assert.match(hero, /plant-bingo-flyer-ig\.webp|FLYER_IG_WEBP/);
+  assert.match(hero, /aspect-\[4\/5\]/);
+  assert.match(hero, /object-contain/);
   assert.match(hero, /Reserve my free seat/);
   assert.match(hero, /href="#rsvp"/);
-  assert.doesNotMatch(hero, /plant-bingo-flyer-sabrina|FLYER_SABRINA_WEBP/);
+  assert.match(hero, /Saturday/);
+  assert.match(hero, /January 23, 2027/);
+  assert.match(hero, /5:00–8:00 PM/);
+  assert.match(hero, /Free with RSVP/);
+  assert.match(hero, /Nurturing Nature storefront/);
+  assert.doesNotMatch(hero, /plant-bingo-flyer-sabrina|plant-bingo-flyer-garden|HeroPrizeShowcase/);
   const prizesEnd = rsvpStart;
   const prizes = page.slice(prizesStart, prizesEnd);
   for (const pattern of prizeCopyBanned) {
     assert.doesNotMatch(prizes, pattern, `Featured Plant Prizes copy must not match ${pattern}`);
   }
   assert.doesNotMatch(page, /plant-bingo-flyer-lifestyle|lifestyle flyer|being announced soon/i);
+  assert.doesNotMatch(page, /plant-bingo-flyer-sabrina|plant-bingo-flyer-garden|Sabrina Hero flyer|Real Garden Photos flyer/);
   assert.match(catalog, /Golden Pothos/);
   assert.match(catalog, /Snake Plant/);
   assert.match(catalog, /Spider Plant/);
@@ -119,10 +151,24 @@ test('Plant Bingo copy never uses banned product wording', () => {
   assert.doesNotMatch(catalog, /being announced soon/i);
   assert.equal(existsSync('client/public/images/plant-bingo-flyer-lifestyle.png'), false);
   assert.equal(existsSync('client/public/images/plant-bingo-flyer-lifestyle.webp'), false);
-  assert.equal(existsSync('client/public/images/plant-bingo-flyer-sabrina.png'), true);
-  assert.equal(existsSync('client/public/images/plant-bingo-flyer-sabrina.webp'), true);
-  assert.equal(existsSync('client/public/images/plant-bingo-flyer-garden.png'), true);
-  assert.equal(existsSync('client/public/images/plant-bingo-flyer-garden.webp'), true);
+  assert.equal(existsSync('client/public/images/plant-bingo-flyer-sabrina.png'), false);
+  assert.equal(existsSync('client/public/images/plant-bingo-flyer-sabrina.webp'), false);
+  assert.equal(existsSync('client/public/images/plant-bingo-flyer-garden.png'), false);
+  assert.equal(existsSync('client/public/images/plant-bingo-flyer-garden.webp'), false);
+  assert.equal(existsSync('client/public/images/plant-bingo-flyer-ig.png'), true);
+  assert.equal(existsSync('client/public/images/plant-bingo-flyer-ig.webp'), true);
+  assert.equal(existsSync('client/public/images/plant-bingo-flyer-print.png'), true);
+  assert.equal(existsSync('client/public/images/plant-bingo-flyer-print.webp'), true);
+  assert.equal(existsSync('client/public/images/plant-bingo-flyer-fb.png'), true);
+  assert.equal(existsSync('client/public/images/plant-bingo-flyer-fb.webp'), true);
+  assert.equal(existsSync('client/public/images/plant-bingo-og.jpg'), true);
+  assert.deepEqual(webpSize('client/public/images/plant-bingo-flyer-ig.webp'), { width: 1080, height: 1350 });
+  assert.deepEqual(webpSize('client/public/images/plant-bingo-flyer-print.webp'), { width: 1000, height: 1545 });
+  assert.deepEqual(webpSize('client/public/images/plant-bingo-flyer-fb.webp'), { width: 1080, height: 1080 });
+  assert.deepEqual(pngSize('client/public/images/plant-bingo-flyer-ig.png'), { width: 2250, height: 2813 });
+  assert.deepEqual(pngSize('client/public/images/plant-bingo-flyer-print.png'), { width: 1650, height: 2550 });
+  assert.deepEqual(pngSize('client/public/images/plant-bingo-flyer-fb.png'), { width: 2250, height: 2250 });
+  assert.deepEqual(jpegSize('client/public/images/plant-bingo-og.jpg'), { width: 1200, height: 630 });
   for (const file of [
     '01-golden-pothos.webp',
     '02-snake-plant.webp',

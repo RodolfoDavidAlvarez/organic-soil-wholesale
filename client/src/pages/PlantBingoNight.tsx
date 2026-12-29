@@ -32,10 +32,12 @@ const OG_IMAGE = "https://www.organicsoilwholesale.com/images/plant-bingo-og.jpg
 const MAPS_URL =
   "https://www.google.com/maps/dir/?api=1&destination=4750+N+Central+Ave%2C+Suite+100%2C+Phoenix%2C+AZ";
 const ADDRESS = "4750 N Central Ave, Suite 100, Phoenix, AZ";
-const FLYER_SABRINA_WEBP = "/images/plant-bingo-flyer-sabrina.webp";
-const FLYER_SABRINA_PNG = "/images/plant-bingo-flyer-sabrina.png";
-const FLYER_GARDEN_WEBP = "/images/plant-bingo-flyer-garden.webp";
-const FLYER_GARDEN_PNG = "/images/plant-bingo-flyer-garden.png";
+const FLYER_IG_WEBP = "/images/plant-bingo-flyer-ig.webp";
+const FLYER_IG_PNG = "/images/plant-bingo-flyer-ig.png";
+const FLYER_PRINT_WEBP = "/images/plant-bingo-flyer-print.webp";
+const FLYER_PRINT_PNG = "/images/plant-bingo-flyer-print.png";
+const FLYER_FB_WEBP = "/images/plant-bingo-flyer-fb.webp";
+const FLYER_FB_PNG = "/images/plant-bingo-flyer-fb.png";
 const QR_PNG = "/assets/plant-bingo-qr.png";
 const GOOGLE_CALENDAR_URL =
   "https://calendar.google.com/calendar/render?action=TEMPLATE" +
@@ -63,15 +65,6 @@ const RUN_OF_SHOW = [
 const PAGE_EVENTS = listSswEvents(PLANT_BINGO_PAGE_EVENT_KEYS);
 const MAIN_PRIZE_PLANT = PLANT_BINGO_PRIZE_PLANTS.find((plant) => plant.id === "variegated-monstera")!;
 const SHOWCASE_PRIZE_PLANTS = PLANT_BINGO_PRIZE_PLANTS.filter((plant) => plant.id !== "variegated-monstera");
-const HERO_STRIP_PLANT_IDS = [
-  "golden-pothos",
-  "pink-variegated-philodendron",
-  "pink-cyclamen",
-  "polka-dot-begonia",
-] as const;
-const HERO_STRIP_PLANTS = HERO_STRIP_PLANT_IDS.map(
-  (id) => PLANT_BINGO_PRIZE_PLANTS.find((plant) => plant.id === id)!,
-);
 
 type SelectedEvent = {
   key: string;
@@ -380,7 +373,17 @@ export default function PlantBingoNight() {
               </span>
             </p>
           </div>
-          <HeroPrizeShowcase className="order-1 lg:order-2" />
+          <figure className="order-1 mx-auto w-full max-w-[22.5rem] sm:max-w-[26rem] lg:order-2 lg:max-w-[28rem]">
+            <img
+              src={FLYER_IG_WEBP}
+              alt="Official Plant Bingo Night flyer for Saturday, January 23, 2027 at the Nurturing Nature storefront in Phoenix"
+              width={1080}
+              height={1350}
+              fetchPriority="high"
+              loading="eager"
+              className="aspect-[4/5] h-auto w-full rounded-[1.35rem] object-contain shadow-[0_28px_56px_-22px_rgba(0,0,0,0.58)]"
+            />
+          </figure>
         </div>
       </section>
 
@@ -690,19 +693,25 @@ export default function PlantBingoNight() {
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8a6a42]">Share the night</p>
           <h2 className="mt-2 font-heading text-2xl font-bold text-[#173526]">Share &amp; Download Flyer</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[#4b5d51]">
-            Download the Plant Bingo flyer or the event QR, then share organicsoilwholesale.com/plant-bingo.
+            Download the official Plant Bingo flyers or the event QR, then share organicsoilwholesale.com/plant-bingo.
           </p>
-          <div className="mt-5 grid gap-5 md:grid-cols-[1fr_1fr_0.7fr] md:items-start">
+          <div className="mt-5 grid gap-5 sm:grid-cols-2">
             <figure>
-              <img src={FLYER_SABRINA_WEBP} alt="Plant Bingo Night Sabrina Hero flyer" width={1080} height={1350} className="h-auto w-full rounded-2xl border border-[#eadcb8]" />
-              <a href={FLYER_SABRINA_PNG} download="plant-bingo-night-sabrina-hero-flyer.png" className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-md bg-[#173526] px-4 text-sm font-bold text-white">
-                Download Sabrina Hero flyer
+              <img src={FLYER_PRINT_WEBP} alt="Print-ready Plant Bingo Night flyer with RSVP QR code" width={1000} height={1545} className="h-auto w-full rounded-2xl border border-[#eadcb8] shadow-[0_18px_36px_-24px_rgba(23,53,38,0.42)]" />
+              <a href={FLYER_PRINT_PNG} download="plant-bingo-night-print-flyer.png" className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-md bg-[#173526] px-4 text-sm font-bold text-white">
+                Download print-ready flyer
               </a>
             </figure>
             <figure>
-              <img src={FLYER_GARDEN_WEBP} alt="Plant Bingo Night Real Garden Photos flyer" width={1080} height={1350} className="h-auto w-full rounded-2xl border border-[#eadcb8]" />
-              <a href={FLYER_GARDEN_PNG} download="plant-bingo-night-real-garden-photos-flyer.png" className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-md border border-[#173526] px-4 text-sm font-bold text-[#173526]">
-                Download Real Garden Photos flyer
+              <img src={FLYER_IG_WEBP} alt="Instagram 4:5 Plant Bingo Night flyer" width={1080} height={1350} className="h-auto w-full rounded-2xl border border-[#eadcb8] shadow-[0_18px_36px_-24px_rgba(23,53,38,0.42)]" />
+              <a href={FLYER_IG_PNG} download="plant-bingo-night-instagram-flyer.png" className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-md border border-[#173526] px-4 text-sm font-bold text-[#173526]">
+                Download Instagram flyer
+              </a>
+            </figure>
+            <figure>
+              <img src={FLYER_FB_WEBP} alt="Facebook square Plant Bingo Night flyer" width={1080} height={1080} className="h-auto w-full rounded-2xl border border-[#eadcb8] shadow-[0_18px_36px_-24px_rgba(23,53,38,0.42)]" />
+              <a href={FLYER_FB_PNG} download="plant-bingo-night-facebook-flyer.png" className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-md border border-[#173526] px-4 text-sm font-bold text-[#173526]">
+                Download Facebook flyer
               </a>
             </figure>
             <figure className="rounded-2xl border border-[#eadcb8] bg-[#fffaf0] p-4">
@@ -724,46 +733,6 @@ export default function PlantBingoNight() {
         </div>
       )}
       <div className={`lg:hidden ${confirmation ? "h-6" : "h-24"}`} />
-    </div>
-  );
-}
-
-function HeroPrizeShowcase({ className = "" }: { className?: string }) {
-  return (
-    <div className={`rounded-[1.75rem] bg-[#FAF7F2] p-3 shadow-2xl sm:p-4 ${className}`.trim()}>
-      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-stretch">
-        <figure className="relative min-w-0 flex-1 overflow-hidden rounded-[1.25rem] bg-[#FAF7F2]">
-          <img
-            src={MAIN_PRIZE_PLANT.image}
-            alt={MAIN_PRIZE_PLANT.alt}
-            width={1200}
-            height={1600}
-            fetchPriority="high"
-            loading="eager"
-            className="h-[188px] w-full object-cover object-[center_42%] sm:h-[280px] lg:h-[22.5rem] lg:object-contain"
-          />
-          <figcaption className="absolute left-2.5 top-2.5 inline-flex min-h-8 items-center rounded-full bg-[#173526] px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#e4c37a] sm:left-3 sm:top-3 sm:text-[11px]">
-            MAIN PRIZE · WIN LUSH PLANTS
-          </figcaption>
-        </figure>
-        <div className="grid grid-cols-4 gap-2 lg:flex lg:w-[5.75rem] lg:flex-col">
-          {HERO_STRIP_PLANTS.map((plant) => (
-            <figure key={plant.id} className="overflow-hidden rounded-xl border border-[#e4d9c8] bg-white">
-              <img
-                src={plant.image}
-                alt={plant.alt}
-                width={900}
-                height={1200}
-                loading="eager"
-                className="aspect-square h-auto w-full object-contain lg:aspect-[3/4]"
-              />
-            </figure>
-          ))}
-        </div>
-      </div>
-      <p className="mt-2.5 text-center text-sm font-bold tracking-[-0.01em] text-[#173526]">
-        Variegated Monstera · studio prize plants
-      </p>
     </div>
   );
 }
