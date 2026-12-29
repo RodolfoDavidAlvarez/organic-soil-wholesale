@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { applyConfirmedProductCopy } from "../shared/confirmedProductCopy.js";
 import { calculateApplication } from "../shared/applicationCalculator.js";
+import { calculateProductStudio, STUDIO_PRODUCTS, studioSlugFromCatalog } from "../shared/calculatorStudio.js";
 import { getBlendScience, groupIngredientsByRole } from "../shared/soilScienceCatalog.js";
+import { sanitizeStudioCopy } from "../shared/studioCopy.js";
 
 test("locks Mike confirmed copy and retires outdated names", () => {
   const amazonian = applyConfirmedProductCopy({
@@ -72,4 +74,54 @@ test("soil science groups Garden Craft by role", () => {
   const groups = groupIngredientsByRole(blend.ingredients);
   assert.equal(groups.length, 3);
   assert.ok(groups.some((group) => group.items.length > 0));
+});
+
+test("product studio keeps confirmed clay, silt, and Artemis rates", () => {
+  const clay = calculateProductStudio({
+    productSlug: "clay-cure",
+    projectType: "garden-plot",
+    lengthFt: 50,
+    widthFt: 20,
+    clayRate: "typical",
+  });
+  assert.equal(clay.product.name, "Clay Cure");
+  assert.equal(clay.rateSource, "confirmed");
+  assert.match(clay.rateLabel, /5–15 tons per acre/);
+  assert.ok(clay.quantity.pounds > 400 && clay.quantity.pounds < 500);
+
+  const silt = calculateProductStudio({
+    productSlug: "silky-silt-saver",
+    lengthFt: 10,
+    widthFt: 10,
+  });
+  assert.equal(silt.quantity.cups, 100);
+  assert.match(silt.rateLabel, /1 cup per square foot/);
+
+  const artemis = calculateProductStudio({
+    productSlug: "artemis-root-boost-blend",
+    projectType: "trees",
+    treeCount: 1,
+    depthIn: 18,
+  });
+  assert.match(artemis.rateLabel, /1 part Artemis Root Boost with 3 parts native soil/);
+});
+
+test("product studio labels open rates as catalog guidance and sanitizes retired copy", () => {
+  const gold = calculateProductStudio({
+    productSlug: "simons-gold",
+    liveUsageBySlug: {
+      "simons-gold": "Mix equal parts Simon's Gold with existing soil or planting soil when planting.",
+    },
+  });
+  assert.equal(gold.rateSource, "catalog");
+  assert.equal(gold.rateBadge, "Catalog guidance");
+
+  assert.equal(STUDIO_PRODUCTS.some((product) => product.slug === "garden-craft"), true);
+  assert.equal(STUDIO_PRODUCTS.some((product) => /soil craft/i.test(product.name)), false);
+  assert.doesNotMatch(sanitizeStudioCopy("worm castings and dairy manure"), /worm castings|manure/i);
+  assert.match(sanitizeStudioCopy("Soil Craft"), /Garden Craft/);
+  assert.equal(studioSlugFromCatalog({ slug: "dairy-compost-1000", name: "Dairy Compost" }), "simons-gold");
+  assert.equal(studioSlugFromCatalog({ slug: "high-quality-vermicompost-1001", name: "High-quality vermicompost" }), "mikeys-worm-poop");
+  assert.equal(studioSlugFromCatalog({ slug: "premium-organic-mulch-3001", name: "Premium Organic Mulch" }), "natures-blanket-premium");
+  assert.equal(studioSlugFromCatalog({ slug: "tree-shrub-planting-amendment-1002", name: "Artemis Root Boost Blend" }), "artemis-root-boost-blend");
 });
