@@ -29,6 +29,7 @@ import {
   shouldHidePhoenixYardBulkSize,
 } from "@shared/phoenixYardPickup.js";
 import { PayPickupProductFacts } from "@/components/PayPickupProductFacts";
+import { IngredientSciencePanel } from "@/components/IngredientSciencePanel";
 import TrustStrip from "@/components/TrustStrip";
 import { ProductCertificationMarks } from "@/components/ProductCertificationMarks";
 import AmazonReviewCarousel from "@/components/AmazonReviewCarousel";
@@ -539,7 +540,7 @@ const BULK_DUAL_UNITS: Record<
 const palletSizeForBag = (size: string, productId?: number | string) => {
   if (size.includes("9lb")) return { size: "Pallet (144 x 9lb)", qty: 144, cartLabel: "Pallet of 9 lb Bags" };
   if (isOneOrOneHalfCf(size)) {
-    // PlantPal / Soil Craft ship 1.5 cu ft bags at 30 per pallet (V5 pricing sheet);
+    // PlantPal / Garden Craft ship 1.5 cu ft bags at 30 per pallet (V5 pricing sheet);
     // standard 1CF bags stay at 50 per pallet.
     if (isPlantPalOrSoilCraftBag(productId)) {
       return { size: "Pallet (30 x 1.5CF)", qty: 30, cartLabel: "Pallet of 1.5 cu ft Bags" };
@@ -906,10 +907,10 @@ const PRODUCT_DETAIL_CONTENT: Record<number, {
     ],
   },
   137: {
-    includes: ["Dairy compost", "Worm castings", "Perlite", "Peat-free coir"],
-    benefits: ["Ready-to-use planting soil", "Supports root development", "Balanced for containers and beds"],
+    includes: ["SuperBooster", "Worm castings", "Pre-composted wood fiber"],
+    benefits: ["Flagship potting soil", "Supports root development", "Ready for containers and raised planters"],
     usageSteps: [
-      "Fill containers, raised beds, or planting holes with Soil Craft as a ready-to-use growing medium.",
+      "Fill containers, raised beds, or planting holes with Garden Craft as a ready-to-use growing medium.",
       "Plant directly into the blend; no extra amendments are needed for most everyday garden and container uses.",
       "Water thoroughly after planting and keep moisture consistent while roots establish.",
     ],
@@ -932,7 +933,7 @@ const PRODUCT_DETAIL_CONTENT: Record<number, {
       "garden soil Phoenix",
       "ready to plant soil",
       "nursery potting mix",
-      "Soil Craft blend",
+      "Garden Craft blend",
     ],
     guideImages: [
       "/images/product-guides/soil-craft-01.webp",
@@ -2715,6 +2716,8 @@ const ProductDetail = () => {
                   </Card>
                 );
               })()}
+
+              <IngredientSciencePanel slug={product.slug} name={product.displayTitle || product.name} />
 
               {productDetailContent?.guideImages.length ? (
                 <Card className="overflow-hidden rounded-2xl border border-[#264027]/12 bg-white p-4 shadow-sm sm:p-5">

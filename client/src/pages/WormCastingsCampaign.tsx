@@ -57,10 +57,10 @@ const products = [
     alt: "Simon's Gold dairy compost bag with fresh garden vegetables",
   },
   {
-    name: "Soil Craft",
+    name: "Garden Craft",
     type: "All-stage potting mix",
     image: "/images/performance/campaign-soilcraft-thumb-384.webp",
-    alt: "A flowering plant being potted with Soil Craft potting mix",
+    alt: "A flowering plant being potted with Garden Craft potting mix",
   },
   {
     name: "Nature’s Blanket",
@@ -398,7 +398,7 @@ export default function WormCastingsCampaign({ source }: Props) {
 
           <div className="rounded-[1.5rem] border border-[#d8e1d4] bg-white p-5 shadow-sm sm:p-6">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#9a6f39]">Arizona-made soil products</p>
-            <p className="mt-2 text-sm leading-6 text-[#5b665d]">Explore Simon’s Gold, Mikey’s Worm Poop, Soil Craft, and Nature’s Blanket.</p>
+            <p className="mt-2 text-sm leading-6 text-[#5b665d]">Explore Simon’s Gold, Mikey’s Worm Poop, Garden Craft, and Nature’s Blanket.</p>
             <div className="mt-4 grid grid-cols-4 gap-2">
               {products.map((product) => (
                 <a key={product.name} href="/products" onClick={() => trackCampaignAction("Products Clicked", { cta: `product_thumb_${product.name}` })} className="group overflow-hidden rounded-xl border border-[#e0e5dc] bg-[#fafaf7]">

@@ -26,8 +26,8 @@ const option = (key, label, price, unit, extra = {}) => ({
 
 export const V5_PRODUCT_PRICING = Object.freeze({
   137: {
-    name: "Soil Craft",
-    aliases: ["soil craft"],
+    name: "Garden Craft",
+    aliases: ["soil craft", "garden craft"],
     options: [
       option("1.5CF Bag", "1.5CF Bag", 15.99, "per bag"),
       option("Pallet (30 x 1.5CF)", "Pallet (30 x 1.5CF)", 383.76, "per pallet", { listPrice: 479.7, unitsPerPallet: 30, discountPercent: 20 }),
