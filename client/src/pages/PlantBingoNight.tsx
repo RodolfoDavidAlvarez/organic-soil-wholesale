@@ -63,6 +63,15 @@ const RUN_OF_SHOW = [
 const PAGE_EVENTS = listSswEvents(PLANT_BINGO_PAGE_EVENT_KEYS);
 const MAIN_PRIZE_PLANT = PLANT_BINGO_PRIZE_PLANTS.find((plant) => plant.id === "variegated-monstera")!;
 const SHOWCASE_PRIZE_PLANTS = PLANT_BINGO_PRIZE_PLANTS.filter((plant) => plant.id !== "variegated-monstera");
+const HERO_STRIP_PLANT_IDS = [
+  "golden-pothos",
+  "pink-variegated-philodendron",
+  "pink-cyclamen",
+  "polka-dot-begonia",
+] as const;
+const HERO_STRIP_PLANTS = HERO_STRIP_PLANT_IDS.map(
+  (id) => PLANT_BINGO_PRIZE_PLANTS.find((plant) => plant.id === id)!,
+);
 
 type SelectedEvent = {
   key: string;
@@ -329,24 +338,24 @@ export default function PlantBingoNight() {
         <script type="application/ld+json">{JSON.stringify(EVENT_SCHEMA)}</script>
       </Helmet>
 
-      <section className="bg-[#173526] px-4 pb-10 pt-8 text-white sm:pb-14 sm:pt-12">
-        <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
-          <div>
+      <section id="hero" className="bg-[#173526] px-4 pb-6 pt-4 text-white sm:pb-12 sm:pt-10">
+        <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:gap-10">
+          <div className="order-2 lg:order-1">
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#e4c37a]">
               Plant Bingo Night · by Soil Seed &amp; Water
             </p>
-            <h1 className="mt-3 font-heading text-[2.35rem] font-extrabold leading-[0.95] tracking-[-0.03em] sm:text-6xl">
+            <h1 className="mt-2 font-heading text-[2.15rem] font-extrabold leading-[0.95] tracking-[-0.03em] sm:mt-3 sm:text-6xl">
               Plant Bingo Night
             </h1>
-            <p className="mt-4 max-w-xl text-base leading-7 text-white/85 sm:text-lg">
-              Join us at the Nurturing Nature storefront for 11 rounds of Plant Bingo, community, and a chance to win lush plants in a semi-hydroponic setup.
+            <p className="mt-3 max-w-xl text-base leading-7 text-white/85 sm:mt-4 sm:text-lg">
+              Come enjoy, play Plant Bingo, and learn plants — 11 rounds with a chance to win lush plants in a semi-hydroponic setup.
             </p>
-            <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
+            <div className="mt-4 grid grid-cols-3 gap-2 sm:mt-6 sm:gap-3">
               <HeroFact icon={<CalendarDays className="h-5 w-5" />} label="Saturday" value="January 23, 2027" />
               <HeroFact icon={<Clock3 className="h-5 w-5" />} label="Phoenix time" value="5:00–8:00 PM" />
               <HeroFact icon={<Ticket className="h-5 w-5" />} label="Entry" value="Free with RSVP" />
             </div>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-4 flex flex-col gap-3 sm:mt-6 sm:flex-row">
               <a
                 href="#rsvp"
                 className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#e4c37a] px-6 text-base font-extrabold text-[#173526]"
@@ -362,7 +371,7 @@ export default function PlantBingoNight() {
                 Get directions
               </a>
             </div>
-            <p className="mt-5 flex items-start gap-2 text-sm leading-6 text-white/90">
+            <p className="mt-4 flex items-start gap-2 text-sm leading-6 text-white/90 sm:mt-5">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#e4c37a]" />
               <span>
                 Hosted at <strong>Nurturing Nature storefront</strong>
@@ -371,19 +380,88 @@ export default function PlantBingoNight() {
               </span>
             </p>
           </div>
-          <img
-            src={FLYER_SABRINA_WEBP}
-            alt="Sabrina from Soil Seed & Water holding a garden harvest on the Plant Bingo Night flyer"
-            width={1080}
-            height={1350}
-            className="mx-auto h-auto w-full max-w-md rounded-[1.5rem] border border-white/10 object-cover shadow-2xl lg:max-w-none"
-          />
+          <HeroPrizeShowcase className="order-1 lg:order-2" />
         </div>
       </section>
 
-      <main className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-start lg:py-12">
-        <section id="rsvp" className="scroll-mt-24 pb-4 lg:order-2 lg:sticky lg:top-28 lg:pb-0">
-          <div className="rounded-[1.5rem] border border-[#d7c28a] bg-white p-5 shadow-xl sm:p-7">
+      <section id="prizes" className="mx-auto max-w-6xl scroll-mt-28 px-4 py-8 lg:py-12">
+        <div className="rounded-[1.75rem] border border-[#e6ddd0] bg-[#FAF7F2] px-4 py-8 shadow-sm sm:px-8 sm:py-10 lg:px-10 lg:py-12">
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#8a6a42]">Prizes</p>
+          <h2 className="mt-2 font-heading text-3xl font-bold tracking-[-0.03em] text-[#173526] sm:text-4xl">
+            Featured Plant Prizes
+          </h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-[#4b5d51] sm:text-base sm:leading-7">
+            Living plants in a semi-hydroponic setup, photographed in the studio and ready to take home.
+          </p>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-[#4b5d51] sm:text-base sm:leading-7">
+            The 11-round prize lineup: 9 living semi-hydroponic plants, 1 round of Sabrina Kills Bugs, and 1 round of Mikey&apos;s Worm Poop — high-quality vermicompost.
+          </p>
+
+          <div className="mt-8 grid grid-cols-2 gap-5 sm:gap-6 lg:mt-10 lg:grid-cols-4 lg:gap-7">
+            <figure className="group col-span-2 lg:row-span-2">
+              <div className="relative overflow-hidden rounded-[1.35rem] border border-[#e4d9c8] bg-[#FAF7F2] shadow-[0_18px_40px_-28px_rgba(23,53,38,0.4)] transition duration-300 group-hover:-translate-y-0.5 lg:h-[calc(100%-4.5rem)]">
+                <img
+                  src={MAIN_PRIZE_PLANT.image}
+                  alt={MAIN_PRIZE_PLANT.alt}
+                  width={1200}
+                  height={1600}
+                  loading="lazy"
+                  className="aspect-[4/5] h-auto w-full object-contain lg:aspect-auto lg:h-full"
+                />
+                <span className="absolute left-3 top-3 inline-flex min-h-8 items-center rounded-full border border-[#d9c7a4] bg-white px-3.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#8a6a42]">
+                  MAIN PRIZE
+                </span>
+              </div>
+              <figcaption className="mt-3 text-center">
+                <p className="font-heading text-2xl font-bold tracking-[-0.03em] text-[#173526] sm:text-3xl">
+                  Variegated Monstera
+                </p>
+                <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-[#3d4f43] sm:text-base sm:leading-7">
+                  This living Variegated Monstera is already growing in a semi-hydroponic glass vessel, ready to take home and keep thriving.
+                </p>
+              </figcaption>
+            </figure>
+            {SHOWCASE_PRIZE_PLANTS.map((plant) => (
+              <figure key={plant.id} className="group">
+                <div className="overflow-hidden rounded-[1.25rem] border border-[#e4d9c8] bg-[#FAF7F2] transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_18px_36px_-24px_rgba(23,53,38,0.42)]">
+                  <img
+                    src={plant.image}
+                    alt={plant.alt}
+                    width={900}
+                    height={1200}
+                    loading="lazy"
+                    className="aspect-[3/4] h-auto w-full object-cover"
+                  />
+                </div>
+                <figcaption className="mt-3 text-center text-sm font-semibold tracking-[-0.01em] text-[#173526] sm:text-base">
+                  {plant.name}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            <article className="rounded-[1.25rem] border border-[#e4d9c8] bg-white p-5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8a6a42]">1 round</p>
+              <h3 className="mt-2 font-heading text-xl font-bold text-[#173526]">Sabrina Kills Bugs</h3>
+              <p className="mt-2 text-sm leading-6 text-[#4b5d51]">
+                One round awards Sabrina Kills Bugs for gardeners who want a clean, all-organic way to handle pests.
+              </p>
+            </article>
+            <article className="rounded-[1.25rem] border border-[#e4d9c8] bg-white p-5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8a6a42]">1 round</p>
+              <h3 className="mt-2 font-heading text-xl font-bold text-[#173526]">Mikey&apos;s Worm Poop</h3>
+              <p className="mt-2 text-sm leading-6 text-[#4b5d51]">
+                One round awards a bag of Mikey&apos;s Worm Poop — high-quality vermicompost.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <main className="mx-auto grid max-w-6xl gap-8 px-4 pb-8 lg:py-4">
+        <section id="rsvp" className="scroll-mt-24">
+          <div className="mx-auto max-w-xl rounded-[1.5rem] border border-[#d7c28a] bg-white p-5 shadow-xl sm:p-7">
             {confirmation ? (
               <div>
                 <CheckCircle2 className="h-12 w-12 text-[#2f6b45]" />
@@ -502,7 +580,7 @@ export default function PlantBingoNight() {
           </div>
         </section>
 
-        <div className="space-y-6 lg:order-1">
+        <div id="how-it-works" className="scroll-mt-24 space-y-6">
           <section className="rounded-[1.5rem] border border-[#ddd3bc] bg-white p-5 shadow-sm sm:p-7">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8a6a42]">The night</p>
             <h2 className="mt-2 font-heading text-2xl font-bold text-[#173526]">How Plant Bingo works</h2>
@@ -561,66 +639,6 @@ export default function PlantBingoNight() {
           </section>
         </div>
       </main>
-
-      <section id="prizes" className="mx-auto max-w-6xl scroll-mt-28 px-4 pb-12">
-        <div className="rounded-[1.75rem] border border-[#e6ddd0] bg-[#FAF7F2] px-4 py-8 shadow-sm sm:px-8 sm:py-10 lg:px-10 lg:py-12">
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#8a6a42]">Prizes</p>
-          <h2 className="mt-2 font-heading text-3xl font-bold tracking-[-0.03em] text-[#173526] sm:text-4xl">
-            Featured Plant Prizes
-          </h2>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-[#4b5d51] sm:text-base sm:leading-7">
-            Living plants in a semi-hydroponic setup, photographed in the studio and ready to take home.
-          </p>
-
-          <article className="mt-8 grid items-center gap-8 lg:mt-12 lg:grid-cols-2 lg:gap-12">
-            <figure className="overflow-hidden rounded-[1.5rem] border border-[#e4d9c8] bg-[#FAF7F2] shadow-[0_18px_40px_-28px_rgba(23,53,38,0.4)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_48px_-24px_rgba(23,53,38,0.38)]">
-              <img
-                src={MAIN_PRIZE_PLANT.image}
-                alt={MAIN_PRIZE_PLANT.alt}
-                width={1200}
-                height={1600}
-                loading="lazy"
-                fetchPriority="high"
-                className="aspect-[3/4] h-auto w-full object-cover"
-              />
-            </figure>
-            <div className="lg:py-6">
-              <p className="inline-flex min-h-8 items-center rounded-full border border-[#d9c7a4] bg-white px-3.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#8a6a42]">
-                MAIN PRIZE
-              </p>
-              <h3 className="mt-4 font-heading text-3xl font-bold tracking-[-0.03em] text-[#173526] sm:text-4xl">
-                Variegated Monstera
-              </h3>
-              <p className="mt-4 max-w-md text-base leading-7 text-[#3d4f43]">
-                This living Variegated Monstera is already growing in a semi-hydroponic glass vessel, ready to take home and keep thriving.
-              </p>
-              <p className="mt-5 max-w-md text-sm leading-6 text-[#4b5d51] sm:text-base sm:leading-7">
-                The 11-round prize lineup: 9 living semi-hydroponic plants, 1 round of Sabrina Kills Bugs, and 1 round of Mikey&apos;s Worm Poop — high-quality vermicompost.
-              </p>
-            </div>
-          </article>
-
-          <div className="mt-10 grid grid-cols-2 gap-5 sm:gap-6 lg:mt-14 lg:grid-cols-4 lg:gap-7">
-            {SHOWCASE_PRIZE_PLANTS.map((plant) => (
-              <figure key={plant.id} className="group">
-                <div className="overflow-hidden rounded-[1.25rem] border border-[#e4d9c8] bg-[#FAF7F2] transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_18px_36px_-24px_rgba(23,53,38,0.42)]">
-                  <img
-                    src={plant.image}
-                    alt={plant.alt}
-                    width={900}
-                    height={1200}
-                    loading="lazy"
-                    className="aspect-[3/4] h-auto w-full object-cover"
-                  />
-                </div>
-                <figcaption className="mt-3 text-center text-sm font-semibold tracking-[-0.01em] text-[#173526] sm:text-base">
-                  {plant.name}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </div>
-      </section>
 
       <section id="events" className="mx-auto max-w-6xl px-4 pb-10">
         <div className="rounded-[1.5rem] border border-[#d7c28a] bg-[#fffaf0] p-5 shadow-sm sm:p-7">
@@ -706,6 +724,46 @@ export default function PlantBingoNight() {
         </div>
       )}
       <div className={`lg:hidden ${confirmation ? "h-6" : "h-24"}`} />
+    </div>
+  );
+}
+
+function HeroPrizeShowcase({ className = "" }: { className?: string }) {
+  return (
+    <div className={`rounded-[1.75rem] bg-[#FAF7F2] p-3 shadow-2xl sm:p-4 ${className}`.trim()}>
+      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-stretch">
+        <figure className="relative min-w-0 flex-1 overflow-hidden rounded-[1.25rem] bg-[#FAF7F2]">
+          <img
+            src={MAIN_PRIZE_PLANT.image}
+            alt={MAIN_PRIZE_PLANT.alt}
+            width={1200}
+            height={1600}
+            fetchPriority="high"
+            loading="eager"
+            className="h-[188px] w-full object-cover object-[center_42%] sm:h-[280px] lg:h-[22.5rem] lg:object-contain"
+          />
+          <figcaption className="absolute left-2.5 top-2.5 inline-flex min-h-8 items-center rounded-full bg-[#173526] px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#e4c37a] sm:left-3 sm:top-3 sm:text-[11px]">
+            MAIN PRIZE · WIN LUSH PLANTS
+          </figcaption>
+        </figure>
+        <div className="grid grid-cols-4 gap-2 lg:flex lg:w-[5.75rem] lg:flex-col">
+          {HERO_STRIP_PLANTS.map((plant) => (
+            <figure key={plant.id} className="overflow-hidden rounded-xl border border-[#e4d9c8] bg-white">
+              <img
+                src={plant.image}
+                alt={plant.alt}
+                width={900}
+                height={1200}
+                loading="eager"
+                className="aspect-square h-auto w-full object-contain lg:aspect-[3/4]"
+              />
+            </figure>
+          ))}
+        </div>
+      </div>
+      <p className="mt-2.5 text-center text-sm font-bold tracking-[-0.01em] text-[#173526]">
+        Variegated Monstera · studio prize plants
+      </p>
     </div>
   );
 }

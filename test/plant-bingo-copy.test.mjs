@@ -68,6 +68,7 @@ test('Plant Bingo copy never uses banned product wording', () => {
   assert.match(page, /loading="lazy"/);
   assert.match(page, /Featured Plant Prizes/);
   assert.match(page, /MAIN PRIZE/);
+  assert.match(page, /MAIN PRIZE · WIN LUSH PLANTS/);
   assert.match(page, /Variegated Monstera/);
   assert.match(page, /semi-hydroponic glass vessel/);
   assert.match(page, /Sabrina Kills Bugs/);
@@ -80,8 +81,26 @@ test('Plant Bingo copy never uses banned product wording', () => {
   assert.match(page, /height=\{1200\}/);
   assert.match(page, /fetchPriority="high"|loading="eager"/);
   assert.match(page, /SHOWCASE_PRIZE_PLANTS/);
+  assert.match(page, /HERO_STRIP_PLANTS/);
+  assert.match(page, /Come enjoy, play Plant Bingo, and learn plants — 11 rounds with a chance to win lush plants in a semi-hydroponic setup\./);
+  assert.match(page, /#FAF7F2/);
+  const heroStart = page.indexOf('id="hero"');
   const prizesStart = page.indexOf('id="prizes"');
-  const prizesEnd = page.indexOf('id="events"', prizesStart);
+  const rsvpStart = page.indexOf('id="rsvp"');
+  const howStart = page.indexOf('id="how-it-works"');
+  const eventsStart = page.indexOf('id="events"');
+  const flyerStart = page.indexOf('id="flyer"');
+  assert.ok(heroStart >= 0 && prizesStart > heroStart, 'Featured Plant Prizes must follow the hero');
+  assert.ok(rsvpStart > prizesStart, 'RSVP must follow Featured Plant Prizes');
+  assert.ok(howStart > rsvpStart, 'How Plant Bingo works must follow RSVP');
+  assert.ok(eventsStart > howStart, 'Upcoming events must follow How Plant Bingo works');
+  assert.ok(flyerStart > eventsStart, 'Share & Download Flyer must follow upcoming events');
+  const hero = page.slice(heroStart, prizesStart);
+  assert.match(hero, /HeroPrizeShowcase/);
+  assert.match(hero, /Reserve my free seat/);
+  assert.match(hero, /href="#rsvp"/);
+  assert.doesNotMatch(hero, /plant-bingo-flyer-sabrina|FLYER_SABRINA_WEBP/);
+  const prizesEnd = rsvpStart;
   const prizes = page.slice(prizesStart, prizesEnd);
   for (const pattern of prizeCopyBanned) {
     assert.doesNotMatch(prizes, pattern, `Featured Plant Prizes copy must not match ${pattern}`);
