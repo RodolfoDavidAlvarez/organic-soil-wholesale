@@ -182,7 +182,7 @@ export default function InstagramLinks() {
               id="buy-local-options"
               className={`grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${buyLocalOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
             >
-              <div className={`overflow-hidden motion-reduce:transition-none ${buyLocalOpen ? "" : "pointer-events-none"}`} {...(!buyLocalOpen ? { inert: "" } : {})}>
+              <div className={`overflow-hidden motion-reduce:transition-none ${buyLocalOpen ? "" : "pointer-events-none"}`} inert={!buyLocalOpen}>
                 <div className={`space-y-2.5 px-4 pb-4 transition-opacity duration-300 ease-out motion-reduce:transition-none sm:px-5 sm:pb-5 ${buyLocalOpen ? "opacity-100 delay-75" : "opacity-0"}`}>
                   <a
                     href={links.organicSoil}
