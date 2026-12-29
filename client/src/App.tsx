@@ -80,6 +80,8 @@ const BundleOffers = lazy(() => import("@/pages/BundleOffers"));
 const InstagramLinks = lazy(() => import("@/pages/InstagramLinks"));
 const BigGardenGiveaway = lazy(() => import("@/pages/BigGardenGiveaway"));
 const PlantBingoNight = lazy(() => import("@/pages/PlantBingoNight"));
+const EventsHub = lazy(() => import("@/pages/EventsHub"));
+const EventLanding = lazy(() => import("@/pages/EventLanding"));
 const Schools = lazy(() => import("@/pages/Schools"));
 const GiftCard = lazy(() => import("@/pages/GiftCard"));
 const GiftCardSuccess = lazy(() => import("@/pages/GiftCardSuccess"));
@@ -304,6 +306,8 @@ function Router() {
         <Route path="/big-garden-giveaway" component={BigGardenGiveaway} />
         <Route path="/plant-bingo" component={PlantBingoNight} />
         <Route path="/plant-bingo.html" component={PlantBingoNight} />
+        <Route path="/events/:slug" component={EventLanding} />
+        <Route path="/events" component={EventsHub} />
 
         {/* Customer Auth Routes */}
         <Route path="/signin" component={SignIn} />

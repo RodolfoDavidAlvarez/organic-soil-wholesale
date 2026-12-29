@@ -92,6 +92,7 @@ const Header = () => {
   const isActive = (path: string) => {
     if (path === "/products") return location === "/products" || location.startsWith("/products/");
     if (path === "/offers") return location === "/offers" || location.startsWith("/offers/") || location.startsWith("/deals");
+    if (path === "/events") return location === "/events" || location.startsWith("/events/") || location === "/plant-bingo" || location === "/plant-bingo.html";
     if (path === "/careers") return location === "/careers" || location.startsWith("/careers/");
     if (path === "/schools") return location === "/schools" || location.startsWith("/schools/");
     if (path === "/giftcard") return location === "/giftcard" || location.startsWith("/giftcard/") || location === "/gift-card" || location === "/gift-cards";
@@ -106,6 +107,7 @@ const Header = () => {
   const navLinks = [
     { name: "Products", path: "/products" },
     { name: "Deals", path: "/offers" },
+    { name: "Events", path: "/events" },
     { name: "Gift Cards", path: "/giftcard" },
     { name: "Schools", path: "/schools", mobileOnly: true },
     { name: "About Us", path: "/about" },

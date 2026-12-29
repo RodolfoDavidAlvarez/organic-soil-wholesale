@@ -129,7 +129,7 @@ test('Plant Bingo copy never uses banned product wording', () => {
   assert.match(hero, /href="#rsvp"/);
   assert.match(hero, /Saturday/);
   assert.match(hero, /January 23, 2027/);
-  assert.match(hero, /5:00–8:00 PM/);
+  assert.match(hero, /2–5 PM & 5–8 PM/);
   assert.match(hero, /Free with RSVP/);
   assert.match(hero, /Nurturing Nature storefront/);
   assert.doesNotMatch(hero, /plant-bingo-flyer-sabrina|plant-bingo-flyer-garden|HeroPrizeShowcase/);
@@ -194,12 +194,14 @@ test('Plant Bingo copy never uses banned product wording', () => {
   assert.match(page, /Select \/ Add to RSVP/);
   assert.match(page, /\$3/);
   assert.match(page, /4750 N Central Ave, Suite 100, Phoenix, AZ/);
-  assert.match(catalog, /Spring Soil Garden Class/);
+  assert.match(catalog, /Garden Class #1: Soil Health & Spring Prep/);
   assert.match(catalog, /Saturday, February 6, 2027/);
-  assert.match(catalog, /Garden Class #2/);
+  assert.match(catalog, /Garden Class #2: Spring Desert Gardening/);
   assert.match(catalog, /Saturday, April 24, 2027/);
-  assert.match(catalog, /Fall Planting Garden Class/);
+  assert.match(catalog, /Fall Garden Class/);
   assert.match(catalog, /Saturday, September 18, 2027/);
+  assert.match(catalog, /Valentine's Community Plant Exchange|Valentine\\'s Community Plant Exchange/);
+  assert.match(catalog, /Maricopa County Home & Garden Show/);
   assert.match(catalog, /tentative: true/);
   assert.match(catalog, /Garden Live/);
   assert.match(catalog, /2nd Tuesday of each month, 6:30 PM/);
@@ -212,12 +214,13 @@ test('Plant Bingo copy never uses banned product wording', () => {
   assert.doesNotMatch(catalog, /TBD|lorem ipsum/i);
   assert.doesNotMatch(page, /1236 S 11th Ave/);
   assert.doesNotMatch(page, /gift card/i);
-  assert.doesNotMatch(page, /spots remaining|50-guest|50 seats|capped at 50|waitlist/i);
-  assert.doesNotMatch(readFileSync('shared/plantBingoEvent.js', 'utf8'), /waitlist|capacity: 50/i);
-  assert.doesNotMatch(catalog, /waitlist|capacity: 50/i);
+  assert.match(page, /spots remaining/);
+  assert.match(page, /Session 1/);
+  assert.match(page, /Session 2/);
+  assert.doesNotMatch(page, /waitlist/i);
+  assert.match(readFileSync('shared/plantBingoEvent.js', 'utf8'), /PLANT_BINGO_SESSION_CAPACITY = 50/);
+  assert.doesNotMatch(page, /waitlist/i);
   assert.doesNotMatch(readFileSync('scripts/generate-plant-bingo-assets.mjs', 'utf8'), /50 seats/);
-  assert.doesNotMatch(route, /50 seats|50-guest|maximumAttendeeCapacity/);
-  assert.doesNotMatch(body, /50-guest|50 seats/);
 });
 
 test('Plant Bingo copy never uses grand opening wording', () => {

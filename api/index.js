@@ -5008,11 +5008,11 @@ ${pages}
       }
     }
 
-    // GET/POST /api/plant-bingo-rsvp — open RSVP with no guest cap.
+    // GET/POST /api/plant-bingo-rsvp — two 50-guest sessions.
     if (path === '/api/plant-bingo-rsvp' && req.method === 'GET') {
       try {
         const { getPlantBingoStatus } = await import('../shared/plantBingoEvent.js');
-        const status = await getPlantBingoStatus();
+        const status = await getPlantBingoStatus(await getSupabase());
         res.setHeader('Cache-Control', 'no-store');
         return res.status(200).json(status);
       } catch (error) {
@@ -5040,10 +5040,48 @@ ${pages}
           status: result.registration.status,
           gardenClassInterest: (result.selectedEvents || []).some((event) => event.key === 'spring-soil-garden-class-2027-02-06'),
           selectedEvents: result.selectedEvents || [],
+          sessionKey: result.sessionKey || null,
           message: result.message,
         });
       } catch (error) {
         console.error('[Plant Bingo RSVP] Error:', error?.message || error);
+        return res.status(error?.status === 409 ? 409 : 500).json({
+          error: error?.status === 409 ? error.message : 'We could not save your RSVP. Please try again.',
+        });
+      }
+    }
+
+    if (path === '/api/events' && req.method === 'GET') {
+      try {
+        const { eventsHubPayload } = await import('../shared/sswEventRegistrations.js');
+        res.setHeader('Cache-Control', 'no-store');
+        return res.status(200).json(eventsHubPayload());
+      } catch (error) {
+        console.error('[Events hub] Status error:', error?.message || error);
+        return res.status(500).json({ error: 'We could not load events. Please try again.' });
+      }
+    }
+    if (path === '/api/events/register' && req.method === 'POST') {
+      try {
+        const { subscribeNewsletterContact } = await import('../shared/newsletterEngagement.js');
+        const { submitEventSignup } = await import('../shared/sswEventRegistrations.js');
+        const result = await submitEventSignup({
+          db: await getSupabase(),
+          input: req.body || {},
+          subscribeNewsletterContact,
+          resend: process.env.RESEND_API_KEY ? await getResend() : null,
+        });
+        if (!result.ok) return res.status(result.status || 400).json({ error: result.error, redirect: result.redirect || null });
+        if (result.bot) return res.json({ success: true });
+        return res.status(result.created ? 201 : 200).json({
+          success: true,
+          alreadyRegistered: result.alreadyRegistered,
+          registrationId: result.registration.id,
+          event: result.event,
+          message: result.message,
+        });
+      } catch (error) {
+        console.error('[Event signup] Error:', error?.message || error);
         return res.status(500).json({ error: 'We could not save your RSVP. Please try again.' });
       }
     }

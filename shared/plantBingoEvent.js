@@ -1,26 +1,36 @@
 /**
  * Plant Bingo Night RSVP — Nurturing Nature storefront.
  * Reuses public.sp_event_registrations. Multi-event RSVPs save one confirmed
- * row per selected catalog event_key. Every valid RSVP is saved as confirmed.
+ * row per selected catalog event_key. Plant Bingo is split into two 50-guest
+ * sessions. Existing rows without a session_key count toward Session 2.
  */
 
 import { sswFrom, SSW_EMAIL_REPLY_TO } from './sswEmailFrom.js';
 import {
-  getNewsletterAdminRecipients,
-  staffAlertThreadingHeaders,
-} from './newsletterNotifications.js';
-import {
   DEFAULT_PLANT_BINGO_RSVP_KEYS,
+  PLANT_BINGO_SESSIONS,
+  getPlantBingoSession,
   getSswEvent,
   listSswEvents,
+  normalizePlantBingoSessionKey,
   normalizeSelectedEventKeys,
   publicEventSummary,
 } from './sswEventCatalog.js';
+import {
+  intakeColumns,
+  isMissingColumnError,
+  normalizeEventIntake,
+  validateEventIntake,
+} from './eventIntake.js';
+import {
+  getEventStaffRecipients,
+  sendEventStaffNotifications,
+} from './eventStaffNotifications.js';
 
 export const PLANT_BINGO_EVENT = Object.freeze({
   key: 'plant-bingo-2027-01-23',
   name: 'Plant Bingo Night',
-  startsAt: '2027-01-23T17:00:00-07:00',
+  startsAt: '2027-01-23T14:00:00-07:00',
   endsAt: '2027-01-23T20:00:00-07:00',
   canonicalUrl: 'https://www.organicsoilwholesale.com/plant-bingo',
   locationName: 'Nurturing Nature storefront',
@@ -31,9 +41,10 @@ export const PLANT_BINGO_EVENT = Object.freeze({
 
 export const PLANT_BINGO_GUEST_TYPE = 'plant-bingo';
 export const PLANT_BINGO_GARDEN_CLASS_TYPE = 'garden-class-1';
+export const PLANT_BINGO_SESSION_CAPACITY = 50;
 export const GARDEN_CLASS_INTEREST_EVENT = Object.freeze({
   key: 'spring-soil-garden-class-2027-02-06',
-  name: 'Spring Soil Garden Class',
+  name: 'Garden Class #1: Soil Health & Spring Prep',
   startsAt: '2027-02-06T10:00:00-07:00',
 });
 export {
@@ -50,8 +61,8 @@ export const PLANT_BINGO_UTM_KEYS = Object.freeze([
   'utm_content',
   'utm_term',
 ]);
-export const STAFF_PLANT_BINGO_SUBJECT = 'New Plant Bingo Night RSVP';
-export const STAFF_PLANT_BINGO_THREAD_ID = '<ssw-staff-plant-bingo@soilseedandwater.com>';
+export const STAFF_PLANT_BINGO_SUBJECT = 'New SSW event signup';
+export const STAFF_PLANT_BINGO_THREAD_ID = '<ssw-staff-event-signup@soilseedandwater.com>';
 export const GUEST_PLANT_BINGO_SUBJECT = "You're on the list for Plant Bingo Night";
 
 export function plantBingoCustomerType(gardenClassInterest) {
@@ -98,9 +109,17 @@ export function serializePlantBingoAttribution(attribution = {}) {
   return Object.keys(payload).length ? JSON.stringify(payload) : null;
 }
 
+export function resolvedPlantBingoSessionKey(row = {}) {
+  const stored = normalizePlantBingoSessionKey(row.session_key || row.sessionKey);
+  if (stored) return stored;
+  if (String(row.event_key || PLANT_BINGO_EVENT.key) === PLANT_BINGO_EVENT.key) return 'session-2';
+  return '';
+}
+
 export function normalizePlantBingoRegistration(input = {}) {
   const attribution = normalizePlantBingoAttribution(input);
   const baseSource = String(input.source || 'plant-bingo-rsvp').trim().slice(0, 80);
+  const intake = normalizeEventIntake(input);
   return {
     fullName: String(input.fullName || input.name || '').trim().slice(0, 120),
     email: String(input.email || '').trim().toLowerCase().slice(0, 254),
@@ -114,6 +133,8 @@ export function normalizePlantBingoRegistration(input = {}) {
     website: String(input.website || '').trim(),
     kind: String(input.kind || 'rsvp').trim() === 'class-interest' ? 'class-interest' : 'rsvp',
     selectedEventKeys: normalizeSelectedEventKeys(input),
+    sessionKey: normalizePlantBingoSessionKey(input.sessionKey || input.session),
+    ...intake,
   };
 }
 
@@ -127,22 +148,40 @@ export function validatePlantBingoRegistration(input = {}) {
   if (registration.phone.replace(/\D/g, '').length < 10) {
     return { ok: false, error: 'Please enter a valid phone number.' };
   }
+  const intakeCheck = validateEventIntake(registration);
+  if (!intakeCheck.ok) return { ok: false, error: intakeCheck.error };
   if (!registration.eventUpdatesConsent) {
     return { ok: false, error: 'Please confirm that we may email you about the events you selected.' };
   }
   if (!registration.selectedEventKeys.length) {
     return { ok: false, error: 'Please select at least one event.' };
   }
+  if (
+    registration.selectedEventKeys.includes(PLANT_BINGO_EVENT.key)
+    && !registration.sessionKey
+  ) {
+    return { ok: false, error: 'Please choose Session 1 or Session 2.' };
+  }
   return { ok: true, bot: false, registration };
 }
 
-export function plantBingoStatusPayload() {
+export function emptyPlantBingoSessions() {
+  return PLANT_BINGO_SESSIONS.map((session) => ({
+    ...session,
+    confirmed: 0,
+    remaining: session.capacity,
+    full: false,
+  }));
+}
+
+export function plantBingoStatusPayload(sessions = emptyPlantBingoSessions()) {
   return {
     open: true,
     eventKey: PLANT_BINGO_EVENT.key,
     eventStartsAt: PLANT_BINGO_EVENT.startsAt,
     events: listSswEvents().map(publicEventSummary),
     defaultSelectedEventKeys: [...DEFAULT_PLANT_BINGO_RSVP_KEYS],
+    sessions,
   };
 }
 
@@ -165,8 +204,50 @@ async function findCustomer(db, email) {
   return data || null;
 }
 
-export async function getPlantBingoStatus() {
-  return plantBingoStatusPayload();
+export async function countPlantBingoSessions(db) {
+  const sessions = emptyPlantBingoSessions();
+  if (!db) return sessions;
+  const { data, error } = await db
+    .from('sp_event_registrations')
+    .select('id, session_key, status, event_key')
+    .eq('event_key', PLANT_BINGO_EVENT.key)
+    .eq('status', 'confirmed');
+  if (error) {
+    if (isMissingColumnError(error, 'session_key')) {
+      const fallback = await db
+        .from('sp_event_registrations')
+        .select('id, status, event_key')
+        .eq('event_key', PLANT_BINGO_EVENT.key)
+        .eq('status', 'confirmed');
+      if (fallback.error) throw fallback.error;
+      const confirmed = (fallback.data || []).length;
+      return sessions.map((session) => (
+        session.key === 'session-2'
+          ? { ...session, confirmed, remaining: Math.max(session.capacity - confirmed, 0), full: confirmed >= session.capacity }
+          : session
+      ));
+    }
+    throw error;
+  }
+  const counts = { 'session-1': 0, 'session-2': 0 };
+  for (const row of data || []) {
+    const key = resolvedPlantBingoSessionKey(row);
+    if (counts[key] != null) counts[key] += 1;
+  }
+  return sessions.map((session) => {
+    const confirmed = counts[session.key] || 0;
+    return {
+      ...session,
+      confirmed,
+      remaining: Math.max(session.capacity - confirmed, 0),
+      full: confirmed >= session.capacity,
+    };
+  });
+}
+
+export async function getPlantBingoStatus(db) {
+  const sessions = await countPlantBingoSessions(db);
+  return plantBingoStatusPayload(sessions);
 }
 
 function isMissingPlantBingoRpc(error) {
@@ -177,18 +258,27 @@ function isMissingPlantBingoRpc(error) {
 async function savePlantBingoRegistrationViaRpc(db, registration) {
   if (typeof db?.rpc !== 'function') return null;
   const customer = await findCustomer(db, registration.email);
-  const { data, error } = await db.rpc('plant_bingo_register', {
+  const { data, error } = await db.rpc('plant_bingo_register_session', {
     p_full_name: registration.fullName,
     p_email: registration.email,
     p_phone: registration.phone,
-    p_customer_type: plantBingoCustomerType(registration.gardenClassInterest),
+    p_customer_type: registration.customerType,
     p_source: registration.source,
     p_marketing_consent: registration.marketingConsent,
     p_attribution: registration.attributionJson,
     p_customer_id: customer?.id || null,
+    p_session_key: registration.sessionKey,
+    p_zip_code: registration.zipCode,
+    p_heard_about: registration.heardAbout || null,
+    p_gardening_focus: registration.gardeningFocus || null,
   });
   if (error) {
     if (isMissingPlantBingoRpc(error)) return null;
+    if (/session is full/i.test(String(error.message || ''))) {
+      const fullError = new Error('This Plant Bingo session is full. Please choose the other session.');
+      fullError.status = 409;
+      throw fullError;
+    }
     throw new Error(error.message || 'Plant Bingo RSVP was not saved.');
   }
   const payload = typeof data === 'string' ? JSON.parse(data) : data;
@@ -197,52 +287,17 @@ async function savePlantBingoRegistrationViaRpc(db, registration) {
   return { registration: saved, created: Boolean(payload?.created) };
 }
 
-export async function savePlantBingoRegistration({ db, registration }) {
-  const rpcSaved = await savePlantBingoRegistrationViaRpc(db, registration);
-  if (rpcSaved) return rpcSaved;
-
-  const now = new Date().toISOString();
-  const { data: existing, error: existingError } = await db
-    .from('sp_event_registrations')
-    .select('id, created_at, status, customer_type, admin_notification_status, full_name, email, phone')
-    .eq('event_key', PLANT_BINGO_EVENT.key)
-    .eq('email_normalized', registration.email)
-    .maybeSingle();
-  if (existingError) throw existingError;
-
-  if (existing?.id) {
-    const nextType = registration.gardenClassInterest
-      ? PLANT_BINGO_GARDEN_CLASS_TYPE
-      : existing.customer_type || PLANT_BINGO_GUEST_TYPE;
-    if (registration.gardenClassInterest && existing.customer_type !== PLANT_BINGO_GARDEN_CLASS_TYPE) {
-      const { data: updated, error: updateError } = await db
-        .from('sp_event_registrations')
-        .update({
-          customer_type: nextType,
-          full_name: registration.fullName || existing.full_name,
-          phone: registration.phone || existing.phone,
-          updated_at: now,
-        })
-        .eq('id', existing.id)
-        .select()
-        .single();
-      if (updateError) throw updateError;
-      return { registration: updated || { ...existing, customer_type: nextType }, created: false };
-    }
-    return { registration: existing, created: false };
-  }
-
-  const customer = await findCustomer(db, registration.email);
-
+function registrationRow({ registration, event, now, customerId, session }) {
+  const startsAt = session?.startsAt || event.startsAt;
+  const eventName = session ? `${event.name} · ${session.name}` : event.name;
   const row = {
-    event_key: PLANT_BINGO_EVENT.key,
-    event_name: PLANT_BINGO_EVENT.name,
-    event_starts_at: PLANT_BINGO_EVENT.startsAt,
+    event_key: event.key,
+    event_name: eventName,
+    event_starts_at: startsAt,
     full_name: registration.fullName,
     email: registration.email,
     email_normalized: registration.email,
     phone: registration.phone,
-    customer_type: plantBingoCustomerType(registration.gardenClassInterest),
     source: registration.source,
     event_updates_consent: true,
     event_updates_consented_at: now,
@@ -250,25 +305,73 @@ export async function savePlantBingoRegistration({ db, registration }) {
     marketing_consented_at: registration.marketingConsent ? now : null,
     marketing_sync_status: registration.marketingConsent ? 'pending' : 'not_requested',
     marketing_sync_error: null,
-    customer_id: customer?.id || null,
+    customer_id: customerId,
     status: 'confirmed',
-    admin_notification_status: 'pending',
+    admin_notification_status: event.key === PLANT_BINGO_EVENT.key ? 'pending' : 'skipped',
+    ...intakeColumns(registration),
   };
+  if (session?.key) row.session_key = session.key;
   if (registration.attributionJson) row.attribution = registration.attributionJson;
+  return row;
+}
 
-  let insertResult = await db
-    .from('sp_event_registrations')
-    .insert(row)
-    .select()
-    .single();
-  if (insertResult.error && /attribution/i.test(String(insertResult.error.message || ''))) {
-    delete row.attribution;
-    insertResult = await db
-      .from('sp_event_registrations')
-      .insert(row)
-      .select()
-      .single();
+async function insertRegistrationRow(db, row) {
+  let insertResult = await db.from('sp_event_registrations').insert(row).select().single();
+  if (insertResult.error && /attribution|zip_code|heard_about|gardening_focus|session_key/i.test(String(insertResult.error.message || ''))) {
+    const fallback = { ...row };
+    delete fallback.attribution;
+    delete fallback.zip_code;
+    delete fallback.heard_about;
+    delete fallback.gardening_focus;
+    delete fallback.session_key;
+    insertResult = await db.from('sp_event_registrations').insert(fallback).select().single();
   }
+  return insertResult;
+}
+
+export async function savePlantBingoRegistration({ db, registration }) {
+  const rpcSaved = await savePlantBingoRegistrationViaRpc(db, registration);
+  if (rpcSaved) return rpcSaved;
+
+  const session = getPlantBingoSession(registration.sessionKey) || getPlantBingoSession('session-2');
+  const now = new Date().toISOString();
+  const { data: existing, error: existingError } = await db
+    .from('sp_event_registrations')
+    .select('id, created_at, status, customer_type, admin_notification_status, full_name, email, phone, session_key, event_key')
+    .eq('event_key', PLANT_BINGO_EVENT.key)
+    .eq('email_normalized', registration.email)
+    .maybeSingle();
+  if (existingError && !isMissingColumnError(existingError, 'session_key')) throw existingError;
+  const existingRow = existingError
+    ? (await db
+      .from('sp_event_registrations')
+      .select('id, created_at, status, customer_type, admin_notification_status, full_name, email, phone, event_key')
+      .eq('event_key', PLANT_BINGO_EVENT.key)
+      .eq('email_normalized', registration.email)
+      .maybeSingle()).data
+    : existing;
+
+  if (existingRow?.id) {
+    return { registration: existingRow, created: false };
+  }
+
+  const sessions = await countPlantBingoSessions(db);
+  const selected = sessions.find((item) => item.key === session.key);
+  if (selected?.full) {
+    const fullError = new Error('This Plant Bingo session is full. Please choose the other session.');
+    fullError.status = 409;
+    throw fullError;
+  }
+
+  const customer = await findCustomer(db, registration.email);
+  const row = registrationRow({
+    registration,
+    event: getSswEvent(PLANT_BINGO_EVENT.key),
+    now,
+    customerId: customer?.id || null,
+    session,
+  });
+  const insertResult = await insertRegistrationRow(db, row);
   const { data: saved, error: saveError } = insertResult;
 
   if (saveError) {
@@ -308,32 +411,13 @@ export async function saveCatalogEventRegistration({ db, registration, event }) 
   if (existing?.id) return { registration: existing, created: false };
 
   const customer = await findCustomer(db, registration.email);
-  const row = {
-    event_key: event.key,
-    event_name: event.name,
-    event_starts_at: event.startsAt,
-    full_name: registration.fullName,
-    email: registration.email,
-    email_normalized: registration.email,
-    phone: registration.phone,
-    customer_type: event.customerType || 'garden-class',
-    source: registration.source,
-    event_updates_consent: true,
-    event_updates_consented_at: now,
-    marketing_consent: registration.marketingConsent,
-    marketing_consented_at: registration.marketingConsent ? now : null,
-    marketing_sync_status: registration.marketingConsent ? 'pending' : 'not_requested',
-    customer_id: customer?.id || null,
-    status: 'confirmed',
-    admin_notification_status: 'skipped',
-  };
-  if (registration.attributionJson) row.attribution = registration.attributionJson;
-
-  let insertResult = await db.from('sp_event_registrations').insert(row).select().single();
-  if (insertResult.error && /attribution/i.test(String(insertResult.error.message || ''))) {
-    delete row.attribution;
-    insertResult = await db.from('sp_event_registrations').insert(row).select().single();
-  }
+  const row = registrationRow({
+    registration,
+    event,
+    now,
+    customerId: customer?.id || null,
+  });
+  const insertResult = await insertRegistrationRow(db, row);
   if (insertResult.error) {
     const duplicate = String(insertResult.error.code || '') === '23505'
       || /duplicate|unique/i.test(String(insertResult.error.message || ''));
@@ -355,8 +439,11 @@ export async function saveCatalogEventRegistration({ db, registration, event }) 
 
 function guestEmailHtml({ registration, selectedEvents = [] }) {
   const firstName = escapeHtml(String(registration.full_name || '').split(/\s+/)[0] || 'there');
+  const session = getPlantBingoSession(resolvedPlantBingoSessionKey(registration));
   const heading = 'Your RSVP is saved';
-  const intro = 'Free entry is reserved with this RSVP. Please arrive at 5:00 PM for Plant Bingo Night check-in if that event is on your list.';
+  const intro = session
+    ? `Free entry is reserved with this RSVP. Please arrive at ${session.label.split('–')[0].trim()} for ${session.name} check-in if Plant Bingo Night is on your list.`
+    : 'Your selected Soil Seed & Water events are saved.';
   const eventItems = (selectedEvents.length ? selectedEvents : [publicEventSummary(getSswEvent(PLANT_BINGO_EVENT.key))])
     .map((event) => `<li style="margin:0 0 8px;"><strong>${escapeHtml(event.name)}</strong><br>${escapeHtml(event.whenLabel)}${event.tentative ? ' · Tentative' : ''}</li>`)
     .join('');
@@ -375,7 +462,7 @@ function guestEmailHtml({ registration, selectedEvents = [] }) {
             <p style="margin:0 0 14px;font-size:16px;line-height:1.6;">${intro}</p>
             <p style="margin:0 0 8px;font-size:15px;line-height:1.6;"><strong>Events on your RSVP</strong></p>
             <ul style="margin:0 0 14px;padding-left:18px;font-size:15px;line-height:1.6;">${eventItems}</ul>
-            <p style="margin:0 0 8px;font-size:15px;line-height:1.6;"><strong>Saturday, January 23, 2027</strong><br>5:00 PM – 8:00 PM Phoenix time</p>
+            <p style="margin:0 0 8px;font-size:15px;line-height:1.6;"><strong>Saturday, January 23, 2027</strong><br>${escapeHtml(session ? `${session.name} · ${session.label}` : '2:00–5:00 PM and 5:00–8:00 PM')} Phoenix time</p>
             <p style="margin:0 0 14px;font-size:15px;line-height:1.6;"><strong>Nurturing Nature storefront</strong><br>4750 N Central Ave, Suite 100, Phoenix, AZ</p>
             <p style="margin:0 0 14px;font-size:15px;line-height:1.6;">First 3 bingo sheets are complimentary. Additional sheets are $3. Bingo daubers are $3. Stickers are complimentary.</p>
             <p style="margin:0 0 18px;font-size:15px;line-height:1.6;">11 rounds. Prizes include lush plants in a semi-hydroponic setup, Sabrina Kills Bugs, and Mikey's Worm Poop — high-quality vermicompost.</p>
@@ -383,31 +470,6 @@ function guestEmailHtml({ registration, selectedEvents = [] }) {
             <p style="margin:0;"><a href="${PLANT_BINGO_EVENT.canonicalUrl}" style="color:#1d3b2a;font-weight:700;">View the event page</a></p>
           </td></tr>
           <tr><td style="padding:16px 24px;background:#f7f4ea;color:#5d6b60;font-size:12px;">Questions? Call (623) 263-3386</td></tr>
-        </table>
-      </td></tr>
-    </table>
-  </body>
-</html>`;
-}
-
-function staffEmailHtml(registration) {
-  return `<!doctype html>
-<html lang="en">
-  <body style="margin:0;background:#eef2ed;font-family:Arial,Helvetica,sans-serif;color:#243229;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:24px 12px;">
-      <tr><td align="center">
-        <table role="presentation" width="100%" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;">
-          <tr><td style="background:#1d3b2a;color:#ffffff;padding:20px 24px;">
-            <h1 style="margin:0;font-size:22px;">Plant Bingo confirmed RSVP</h1>
-          </td></tr>
-          <tr><td style="padding:20px 24px;font-size:15px;line-height:1.6;">
-            <p style="margin:0 0 8px;"><strong>Name:</strong> ${escapeHtml(registration.full_name)}</p>
-            <p style="margin:0 0 8px;"><strong>Email:</strong> ${escapeHtml(registration.email)}</p>
-            <p style="margin:0 0 8px;"><strong>Phone:</strong> ${escapeHtml(registration.phone)}</p>
-            <p style="margin:0 0 8px;"><strong>Status:</strong> ${escapeHtml(registration.status)}</p>
-            <p style="margin:0 0 8px;"><strong>Event:</strong> ${escapeHtml(registration.event_name || 'Plant Bingo Night')}</p>
-            <p style="margin:0;"><strong>Source:</strong> ${escapeHtml(registration.source)}</p>
-          </td></tr>
         </table>
       </td></tr>
     </table>
@@ -433,7 +495,8 @@ export async function sendPlantBingoAdminNotification({
   db,
   resend,
   registration,
-  recipients = getNewsletterAdminRecipients(),
+  selectedEvents = [],
+  recipients = getEventStaffRecipients(),
 }) {
   const { data: claimed, error: claimError } = await db
     .from('sp_event_registrations')
@@ -448,36 +511,39 @@ export async function sendPlantBingoAdminNotification({
   if (!recipients.length || !resend) {
     await db.from('sp_event_registrations').update({
       admin_notification_status: 'failed',
-      admin_notification_error: 'Plant Bingo staff alert was not sent because email delivery was unavailable.',
+      admin_notification_error: 'Event staff alert was not sent because email delivery was unavailable.',
     }).eq('id', claimed.id);
     return { status: 'failed', staffEmails: [] };
   }
 
-  const staffEmails = [];
   try {
-    for (const recipient of recipients) {
-      const result = await resend.emails.send({
-        from: sswFrom('Soil Seed & Water'),
-        to: [recipient.email],
-        replyTo: SSW_EMAIL_REPLY_TO,
-        subject: STAFF_PLANT_BINGO_SUBJECT,
-        html: staffEmailHtml(claimed),
-        headers: staffAlertThreadingHeaders(STAFF_PLANT_BINGO_THREAD_ID),
-      });
-      if (result?.error) throw new Error(result.error.message || 'Staff alert was not accepted.');
-      staffEmails.push({
-        to: recipient.email,
-        subject: STAFF_PLANT_BINGO_SUBJECT,
-        id: result?.data?.id || result?.id || null,
-      });
+    const results = await sendEventStaffNotifications({
+      resend,
+      registration: claimed,
+      selectedEvents,
+      recipients,
+    });
+    const failures = results.filter((result) => result.status === 'rejected');
+    const sent = results.filter((result) => result.status === 'fulfilled');
+    if (!sent.length) {
+      throw new Error(failures[0]?.reason?.message || 'Staff alert was not accepted.');
     }
     await db.from('sp_event_registrations').update({
       admin_notification_status: 'sent',
-      admin_notification_provider_id: staffEmails[0]?.id || null,
+      admin_notification_provider_id: sent[0].value?.id || null,
       admin_notification_sent_at: new Date().toISOString(),
-      admin_notification_error: null,
+      admin_notification_error: failures.length
+        ? String(failures[0].reason?.message || 'Some staff copies failed').slice(0, 500)
+        : null,
     }).eq('id', claimed.id);
-    return { status: 'sent', staffEmails };
+    return {
+      status: 'sent',
+      staffEmails: sent.map((result) => ({
+        to: result.value?.recipient?.email,
+        subject: result.value?.subject || STAFF_PLANT_BINGO_SUBJECT,
+        id: result.value?.id || null,
+      })),
+    };
   } catch (error) {
     const messageText = String(error?.message || 'Notification failed').slice(0, 500);
     await db.from('sp_event_registrations').update({
@@ -504,7 +570,7 @@ export async function submitPlantBingoRegistration({
   input,
   subscribeNewsletterContact,
   resend,
-  recipients = getNewsletterAdminRecipients(),
+  recipients = getEventStaffRecipients(),
 }) {
   const validation = validatePlantBingoRegistration(input);
   if (!validation.ok) return { ok: false, status: 400, error: validation.error };
@@ -514,12 +580,19 @@ export async function submitPlantBingoRegistration({
     .map((key) => getSswEvent(key))
     .filter(Boolean);
   const savedResults = [];
-  for (const event of selectedEvents) {
-    savedResults.push(await saveCatalogEventRegistration({
-      db,
-      registration: validation.registration,
-      event,
-    }));
+  try {
+    for (const event of selectedEvents) {
+      savedResults.push(await saveCatalogEventRegistration({
+        db,
+        registration: validation.registration,
+        event,
+      }));
+    }
+  } catch (error) {
+    if (error?.status === 409) {
+      return { ok: false, status: 409, error: error.message };
+    }
+    throw error;
   }
 
   const createdResults = savedResults.filter((result) => result.created);
@@ -541,8 +614,9 @@ export async function submitPlantBingoRegistration({
         email: validation.registration.email,
         name: validation.registration.fullName,
         phone: validation.registration.phone,
-        customerCategory: 'home-gardener',
+        customerCategory: validation.registration.customerType || 'home-gardener',
         source: validation.registration.source.slice(0, 100),
+        zipCode: validation.registration.zipCode,
       });
       marketingSyncStatus = result.status === 'opted_out' ? 'opted_out' : 'subscribed';
       await db.from('sp_event_registrations').update({
@@ -573,6 +647,7 @@ export async function submitPlantBingoRegistration({
         db,
         resend,
         registration: notifyTarget.registration,
+        selectedEvents: selectedSummaries,
         recipients,
       });
       notificationStatus = notification.status;
@@ -591,11 +666,14 @@ export async function submitPlantBingoRegistration({
     }
   }
 
+  const session = getPlantBingoSession(validation.registration.sessionKey);
   const message = alreadyRegistered
     ? "You're already on the list!"
     : selectedEvents.length > 1
       ? "You're on the list for your selected events."
-      : `You're on the list for ${selectedEvents[0]?.name || 'Plant Bingo Night'}.`;
+      : session
+        ? `You're on the list for Plant Bingo Night, ${session.name} (${session.label}).`
+        : `You're on the list for ${selectedEvents[0]?.name || 'Plant Bingo Night'}.`;
 
   return {
     ok: true,
@@ -606,6 +684,7 @@ export async function submitPlantBingoRegistration({
     registration: saved.registration,
     registrations: savedResults.map((result) => result.registration),
     selectedEvents: selectedSummaries,
+    sessionKey: validation.registration.sessionKey || resolvedPlantBingoSessionKey(saved.registration),
     marketingSyncStatus,
     notificationStatus,
     message,

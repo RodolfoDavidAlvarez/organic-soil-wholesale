@@ -24,8 +24,10 @@ import {
   DEFAULT_PLANT_BINGO_RSVP_KEYS,
   PLANT_BINGO_PAGE_EVENT_KEYS,
   PLANT_BINGO_PRIZE_PLANTS,
+  PLANT_BINGO_SESSIONS,
   listSswEvents,
 } from "@shared/sswEventCatalog.js";
+import { EventSignupFields, type EventIntakeValues } from "@/components/events/EventSignupFields";
 
 const CANONICAL = "https://www.organicsoilwholesale.com/plant-bingo";
 const OG_IMAGE = "https://www.organicsoilwholesale.com/images/plant-bingo-og.jpg";
@@ -42,7 +44,7 @@ const QR_PNG = "/assets/plant-bingo-qr.png";
 const GOOGLE_CALENDAR_URL =
   "https://calendar.google.com/calendar/render?action=TEMPLATE" +
   "&text=Plant%20Bingo%20Night%20%E2%80%94%20Nurturing%20Nature" +
-  "&dates=20270124T000000Z%2F20270124T030000Z" +
+  "&dates=20270123T210000Z%2F20270124T000000Z" +
   "&details=Free%20entry%20with%20RSVP.%20First%203%20bingo%20sheets%20are%20complimentary.%20https%3A%2F%2Fwww.organicsoilwholesale.com%2Fplant-bingo" +
   "&location=Nurturing%20Nature%2C%204750%20N%20Central%20Ave%2C%20Suite%20100%2C%20Phoenix%2C%20AZ";
 
@@ -80,12 +82,23 @@ type Confirmation = {
   selectedEvents: SelectedEvent[];
 };
 
+type SessionStatus = {
+  key: string;
+  name: string;
+  label: string;
+  remaining: number;
+  full: boolean;
+};
+
 type FieldErrors = {
   name?: string;
   email?: string;
   phone?: string;
   consent?: string;
   events?: string;
+  session?: string;
+  customerType?: string;
+  zipCode?: string;
 };
 
 declare global {
@@ -118,8 +131,8 @@ function downloadIcs() {
     "BEGIN:VEVENT",
     "UID:plant-bingo-2027-01-23@organicsoilwholesale.com",
     "DTSTAMP:20261228T000000Z",
-    "DTSTART:20270124T000000Z",
-    "DTEND:20270124T030000Z",
+    "DTSTART:20270123T210000Z",
+    "DTEND:20270124T000000Z",
     "SUMMARY:Plant Bingo Night — Nurturing Nature",
     `LOCATION:${ADDRESS}`,
     "DESCRIPTION:Free entry with RSVP. First 3 bingo sheets are complimentary. https://www.organicsoilwholesale.com/plant-bingo",
@@ -156,7 +169,7 @@ const EVENT_SCHEMA = {
   name: "Plant Bingo Night — Nurturing Nature Storefront",
   description:
     "Free Plant Bingo Night by Soil Seed & Water at the Nurturing Nature storefront. 11 rounds, semi-hydroponic plant prizes, and Garden Class sign-ups.",
-  startDate: "2027-01-23T17:00:00-07:00",
+  startDate: "2027-01-23T14:00:00-07:00",
   endDate: "2027-01-23T20:00:00-07:00",
   eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
   eventStatus: "https://schema.org/EventScheduled",
@@ -209,6 +222,16 @@ export default function PlantBingoNight() {
   const [eventUpdatesConsent, setEventUpdatesConsent] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
   const [website, setWebsite] = useState("");
+  const [sessionKey, setSessionKey] = useState("");
+  const [sessions, setSessions] = useState<SessionStatus[]>(
+    PLANT_BINGO_SESSIONS.map((session) => ({ ...session, remaining: session.capacity, full: false })),
+  );
+  const [intake, setIntake] = useState<EventIntakeValues>({
+    customerType: "",
+    zipCode: "",
+    heardAbout: "",
+    gardeningFocus: "",
+  });
   const [selectedEventKeys, setSelectedEventKeys] = useState<string[]>([...DEFAULT_PLANT_BINGO_RSVP_KEYS]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -221,6 +244,22 @@ export default function PlantBingoNight() {
   useEffect(() => {
     trackEvent("Plant Bingo Page Viewed", { source: attribution.utm_source || "direct" });
   }, [attribution.utm_source]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/plant-bingo-rsvp")
+      .then((response) => response.json())
+      .then((body) => {
+        if (cancelled || !Array.isArray(body?.sessions)) return;
+        setSessions(body.sessions);
+      })
+      .catch(() => {
+        // Remaining-spot counts are helpful, but RSVP can still proceed.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [confirmation]);
 
   useEffect(() => {
     if (!confirmation) return;
@@ -241,6 +280,11 @@ export default function PlantBingoNight() {
     if (phone.replace(/\D/g, "").length < 10) next.phone = "Please enter a valid phone number.";
     if (!eventUpdatesConsent) next.consent = "Please confirm that we may email you about the events you selected.";
     if (!selectedEventKeys.length) next.events = "Please select at least one event.";
+    if (selectedEventKeys.includes("plant-bingo-2027-01-23") && !sessionKey) {
+      next.session = "Please choose Session 1 or Session 2.";
+    }
+    if (!intake.customerType) next.customerType = "Please tell us who you are.";
+    if (!/^\d{5}$/.test(intake.zipCode)) next.zipCode = "Please enter a 5-digit ZIP code.";
     setFieldErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -262,6 +306,11 @@ export default function PlantBingoNight() {
           marketingConsent,
           website,
           selectedEventKeys,
+          sessionKey,
+          customerType: intake.customerType,
+          zipCode: intake.zipCode,
+          heardAbout: intake.heardAbout,
+          gardeningFocus: intake.gardeningFocus,
           gardenClassInterest: selectedEventKeys.includes("spring-soil-garden-class-2027-02-06"),
           source: "plant-bingo-rsvp",
           utm_source: attribution.utm_source,
@@ -307,7 +356,7 @@ export default function PlantBingoNight() {
         <title>Plant Bingo Night | Free RSVP · Phoenix · Jan 23, 2027</title>
         <meta
           name="description"
-          content="RSVP free for Plant Bingo Night by Soil Seed & Water on Saturday, January 23, 2027, 5–8 PM at Nurturing Nature, 4750 N Central Ave, Suite 100, Phoenix. First 3 bingo sheets complimentary."
+          content="RSVP free for Plant Bingo Night by Soil Seed & Water on Saturday, January 23, 2027. Choose Session 1 (2–5 PM) or Session 2 (5–8 PM) at Nurturing Nature, 4750 N Central Ave, Suite 100, Phoenix. First 3 bingo sheets complimentary."
         />
         <link rel="canonical" href={CANONICAL} />
         <meta property="og:type" content="website" />
@@ -315,7 +364,7 @@ export default function PlantBingoNight() {
         <meta property="og:title" content="Plant Bingo Night · Free RSVP · Phoenix" />
         <meta
           property="og:description"
-          content="Saturday, January 23, 2027 · 5–8 PM · Plant Bingo Night by Soil Seed & Water at the Nurturing Nature storefront. Free entry with RSVP."
+          content="Saturday, January 23, 2027 · Session 1 2–5 PM or Session 2 5–8 PM · Plant Bingo Night by Soil Seed & Water at the Nurturing Nature storefront. Free entry with RSVP."
         />
         <meta property="og:image" content={OG_IMAGE} />
         <meta property="og:image:width" content="1200" />
@@ -325,7 +374,7 @@ export default function PlantBingoNight() {
         <meta name="twitter:title" content="Plant Bingo Night · Free RSVP · Phoenix" />
         <meta
           name="twitter:description"
-          content="Saturday, January 23, 2027 · 5–8 PM · 4750 N Central Ave, Suite 100, Phoenix. Free entry with RSVP."
+          content="Saturday, January 23, 2027 · two sessions, 2–5 PM and 5–8 PM · 4750 N Central Ave, Suite 100, Phoenix. Free entry with RSVP."
         />
         <meta name="twitter:image" content={OG_IMAGE} />
         <script type="application/ld+json">{JSON.stringify(EVENT_SCHEMA)}</script>
@@ -345,7 +394,7 @@ export default function PlantBingoNight() {
             </p>
             <div className="mt-4 grid grid-cols-3 gap-2 sm:mt-6 sm:gap-3">
               <HeroFact icon={<CalendarDays className="h-5 w-5" />} label="Saturday" value="January 23, 2027" />
-              <HeroFact icon={<Clock3 className="h-5 w-5" />} label="Phoenix time" value="5:00–8:00 PM" />
+              <HeroFact icon={<Clock3 className="h-5 w-5" />} label="Two sessions" value="2–5 PM & 5–8 PM" />
               <HeroFact icon={<Ticket className="h-5 w-5" />} label="Entry" value="Free with RSVP" />
             </div>
             <div className="mt-4 flex flex-col gap-3 sm:mt-6 sm:flex-row">
@@ -547,6 +596,39 @@ export default function PlantBingoNight() {
                   })}
                   {fieldErrors.events ? <p role="alert" className="text-sm text-red-700">{fieldErrors.events}</p> : null}
                 </fieldset>
+                {selectedEventKeys.includes("plant-bingo-2027-01-23") ? (
+                  <fieldset className="space-y-2">
+                    <legend className="mb-2 text-sm font-semibold">Choose your Plant Bingo session</legend>
+                    {sessions.map((session) => {
+                      const selected = sessionKey === session.key;
+                      return (
+                        <label
+                          key={session.key}
+                          className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm leading-6 ${selected ? "border-[#173526] bg-[#f7f1e3]" : "border-[#eadcb8] bg-white"} ${session.full ? "opacity-60" : ""}`}
+                        >
+                          <input
+                            type="radio"
+                            name="plant-bingo-session"
+                            checked={selected}
+                            disabled={session.full}
+                            onChange={() => {
+                              setSessionKey(session.key);
+                              setFieldErrors((current) => ({ ...current, session: undefined }));
+                            }}
+                            className="mt-0.5 h-6 w-6 shrink-0 accent-[#173526]"
+                          />
+                          <span>
+                            <span className="font-bold text-[#173526]">{session.name} · {session.label}</span>
+                            <span className="mt-0.5 block text-[#4b5d51]">
+                              {session.full ? "This session is full." : `${session.remaining} spots remaining`}
+                            </span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                    {fieldErrors.session ? <p role="alert" className="text-sm text-red-700">{fieldErrors.session}</p> : null}
+                  </fieldset>
+                ) : null}
                 <div>
                   <label htmlFor="bingo-name" className="mb-2 block text-sm font-semibold">Full name</label>
                   <Input id="bingo-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required maxLength={120} className="h-12" aria-invalid={Boolean(fieldErrors.name)} />
@@ -562,6 +644,12 @@ export default function PlantBingoNight() {
                   <Input id="bingo-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" inputMode="tel" required maxLength={30} className="h-12" aria-invalid={Boolean(fieldErrors.phone)} />
                   {fieldErrors.phone ? <p role="alert" className="mt-1 text-sm text-red-700">{fieldErrors.phone}</p> : null}
                 </div>
+                <EventSignupFields
+                  idPrefix="bingo"
+                  values={intake}
+                  errors={fieldErrors}
+                  onChange={(patch) => setIntake((current) => ({ ...current, ...patch }))}
+                />
                 <div className="hidden" aria-hidden="true">
                   <label htmlFor="bingo-website">Website</label>
                   <Input id="bingo-website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" />
@@ -599,6 +687,9 @@ export default function PlantBingoNight() {
 
           <section className="rounded-[1.5rem] border border-[#ddd3bc] bg-white p-5 shadow-sm sm:p-7">
             <h2 className="font-heading text-2xl font-bold text-[#173526]">Run of show</h2>
+            <p className="mt-2 text-sm leading-6 text-[#4b5d51]">
+              Session 1 runs 2:00–5:00 PM. Session 2 runs 5:00–8:00 PM. Each session has its own check-in and 11 rounds. Times below are for Session 2; Session 1 follows the same order three hours earlier.
+            </p>
             <ol className="mt-5 space-y-4">
               {RUN_OF_SHOW.map((item) => (
                 <li key={item.time} className="grid grid-cols-[6.5rem_1fr] gap-3 sm:grid-cols-[8rem_1fr]">
@@ -651,6 +742,8 @@ export default function PlantBingoNight() {
           <h2 className="mt-2 font-heading text-2xl font-bold text-[#173526] sm:text-3xl">Garden classes after Bingo Night</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[#4b5d51]">
             Tap Select / Add to RSVP on any card. Plant Bingo Night starts selected, and you can add more than one event.
+            {" "}
+            <a href="/events" className="font-semibold text-[#173526] underline">See the full 2027 events calendar</a>.
           </p>
           <div className="mt-5 grid gap-3 md:grid-cols-2">
             {PAGE_EVENTS.map((item) => {

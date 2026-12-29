@@ -4,69 +4,138 @@
  * public.sp_event_registrations using each event's deterministic event_key.
  */
 
+export const PLANT_BINGO_SESSIONS = Object.freeze([
+  Object.freeze({
+    key: 'session-1',
+    name: 'Session 1',
+    label: '2:00 PM – 5:00 PM',
+    startsAt: '2027-01-23T14:00:00-07:00',
+    endsAt: '2027-01-23T17:00:00-07:00',
+    capacity: 50,
+  }),
+  Object.freeze({
+    key: 'session-2',
+    name: 'Session 2',
+    label: '5:00 PM – 8:00 PM',
+    startsAt: '2027-01-23T17:00:00-07:00',
+    endsAt: '2027-01-23T20:00:00-07:00',
+    capacity: 50,
+  }),
+]);
+
 export const SSW_EVENT_CATALOG = Object.freeze({
+  'maricopa-home-garden-show-2027': Object.freeze({
+    key: 'maricopa-home-garden-show-2027',
+    slug: 'maricopa-home-garden-show',
+    name: 'Maricopa County Home & Garden Show',
+    shortName: 'Home & Garden Show',
+    kicker: 'Booth visit',
+    startsAt: '2027-01-15T10:00:00-07:00',
+    endsAt: '2027-01-17T17:00:00-07:00',
+    whenLabel: 'Friday–Sunday, January 15–17, 2027',
+    detail: 'Visit Soil Seed & Water in the outdoor covered Plant Pavilion. Sign up for a booth reminder and giveaway updates.',
+    locationName: 'Arizona State Fairgrounds',
+    locationAddress: 'Phoenix, AZ',
+    tentative: false,
+    defaultSelected: false,
+    customerType: 'home-garden-show',
+    href: '/events/maricopa-home-garden-show',
+    signupLabel: 'Remind me to visit the booth',
+  }),
   'plant-bingo-2027-01-23': Object.freeze({
     key: 'plant-bingo-2027-01-23',
+    slug: 'plant-bingo',
     name: 'Plant Bingo Night',
     shortName: 'Plant Bingo Night',
     kicker: 'Featured night',
-    startsAt: '2027-01-23T17:00:00-07:00',
+    startsAt: '2027-01-23T14:00:00-07:00',
     endsAt: '2027-01-23T20:00:00-07:00',
-    whenLabel: 'Saturday, January 23, 2027 · 5:00–8:00 PM',
-    detail: 'Free entry with RSVP at the Nurturing Nature storefront.',
+    whenLabel: 'Saturday, January 23, 2027 · 2:00–5:00 PM & 5:00–8:00 PM',
+    detail: 'Free entry with RSVP at the Nurturing Nature storefront. Choose Session 1 or Session 2.',
     locationName: 'Nurturing Nature storefront',
     locationAddress: '4750 N Central Ave, Suite 100, Phoenix, AZ',
     tentative: false,
     defaultSelected: true,
     customerType: 'plant-bingo',
+    href: '/plant-bingo',
+    signupLabel: 'Reserve a Plant Bingo seat',
+    sessions: PLANT_BINGO_SESSIONS,
   }),
   'spring-soil-garden-class-2027-02-06': Object.freeze({
     key: 'spring-soil-garden-class-2027-02-06',
-    name: 'Spring Soil Garden Class',
-    shortName: 'Spring Soil Garden Class',
+    slug: 'garden-class-1',
+    name: 'Garden Class #1: Soil Health & Spring Prep',
+    shortName: 'Garden Class #1',
     kicker: 'Garden Class #1',
     startsAt: '2027-02-06T10:00:00-07:00',
     endsAt: null,
     whenLabel: 'Saturday, February 6, 2027',
-    detail: 'With Elise from 10th Garden Girls.',
+    detail: 'Soil Health & Spring Prep with Master Gardener Elise.',
     locationName: 'Soil Seed & Water',
-    locationAddress: '',
+    locationAddress: '1634 N 19th Ave, Phoenix, AZ 85009',
     tentative: false,
     defaultSelected: false,
     customerType: 'garden-class',
+    href: '/events/garden-class-1',
+    signupLabel: 'Reserve a class seat',
+  }),
+  'valentines-plant-exchange-2027-02-13': Object.freeze({
+    key: 'valentines-plant-exchange-2027-02-13',
+    slug: 'valentines-plant-exchange',
+    name: "Valentine's Community Plant Exchange",
+    shortName: 'Plant Exchange',
+    kicker: 'Community event',
+    startsAt: '2027-02-13T10:00:00-07:00',
+    endsAt: null,
+    whenLabel: 'Saturday, February 13, 2027',
+    detail: 'Bring a plant, take a plant, and spend a Saturday morning at the Soil Seed & Water yard.',
+    locationName: 'Soil Seed & Water Yard',
+    locationAddress: '1634 N 19th Ave, Phoenix, AZ 85009',
+    tentative: false,
+    defaultSelected: false,
+    customerType: 'plant-exchange',
+    href: '/events/valentines-plant-exchange',
+    signupLabel: 'Save my exchange spot',
   }),
   'garden-class-2-2027-04-24': Object.freeze({
     key: 'garden-class-2-2027-04-24',
-    name: 'Garden Class #2',
+    slug: 'garden-class-2',
+    name: 'Garden Class #2: Spring Desert Gardening',
     shortName: 'Garden Class #2',
     kicker: 'Garden Class',
     startsAt: '2027-04-24T10:00:00-07:00',
     endsAt: null,
     whenLabel: 'Saturday, April 24, 2027',
-    detail: 'A Saturday garden class on the Soil Seed & Water 2027 calendar.',
+    detail: 'Spring Desert Gardening for Arizona yards, beds, and containers.',
     locationName: 'Soil Seed & Water',
-    locationAddress: '',
+    locationAddress: '1634 N 19th Ave, Phoenix, AZ 85009',
     tentative: false,
     defaultSelected: false,
     customerType: 'garden-class',
+    href: '/events/garden-class-2',
+    signupLabel: 'Reserve a class seat',
   }),
   'fall-planting-garden-class-2027-09-18': Object.freeze({
     key: 'fall-planting-garden-class-2027-09-18',
-    name: 'Fall Planting Garden Class',
-    shortName: 'Fall Planting Garden Class',
+    slug: 'fall-garden-class',
+    name: 'Fall Garden Class',
+    shortName: 'Fall Garden Class',
     kicker: 'Garden Class',
     startsAt: '2027-09-18T10:00:00-07:00',
     endsAt: null,
     whenLabel: 'Saturday, September 18, 2027',
-    detail: 'Date is tentative and will be confirmed closer to fall.',
+    detail: 'A Saturday fall garden class. Details will be confirmed closer to the date.',
     locationName: 'Soil Seed & Water',
-    locationAddress: '',
+    locationAddress: '1634 N 19th Ave, Phoenix, AZ 85009',
     tentative: true,
     defaultSelected: false,
     customerType: 'garden-class',
+    href: '/events/fall-garden-class',
+    signupLabel: 'Reserve a class seat',
   }),
   'garden-live-2027': Object.freeze({
     key: 'garden-live-2027',
+    slug: 'garden-live',
     name: 'Garden Live',
     shortName: 'Garden Live',
     kicker: 'Monthly series',
@@ -79,6 +148,8 @@ export const SSW_EVENT_CATALOG = Object.freeze({
     tentative: false,
     defaultSelected: false,
     customerType: 'garden-live',
+    href: '/events/garden-live',
+    signupLabel: 'Join Garden Live updates',
   }),
 });
 
@@ -90,25 +161,61 @@ export const PLANT_BINGO_PAGE_EVENT_KEYS = Object.freeze([
   'garden-live-2027',
 ]);
 
+export const EVENTS_HUB_KEYS = Object.freeze([
+  'maricopa-home-garden-show-2027',
+  'plant-bingo-2027-01-23',
+  'spring-soil-garden-class-2027-02-06',
+  'valentines-plant-exchange-2027-02-13',
+  'garden-class-2-2027-04-24',
+  'fall-planting-garden-class-2027-09-18',
+]);
+
 export const DEFAULT_PLANT_BINGO_RSVP_KEYS = Object.freeze(['plant-bingo-2027-01-23']);
 
 export function getSswEvent(key) {
   return SSW_EVENT_CATALOG[String(key || '').trim()] || null;
 }
 
+export function getSswEventBySlug(slug) {
+  const needle = String(slug || '').trim().toLowerCase();
+  return Object.values(SSW_EVENT_CATALOG).find((event) => event.slug === needle) || null;
+}
+
 export function listSswEvents(keys = PLANT_BINGO_PAGE_EVENT_KEYS) {
   return keys.map((key) => getSswEvent(key)).filter(Boolean);
+}
+
+export function listEventsHub() {
+  return listSswEvents(EVENTS_HUB_KEYS);
 }
 
 export function publicEventSummary(event) {
   if (!event) return null;
   return {
     key: event.key,
+    slug: event.slug,
     name: event.name,
     whenLabel: event.whenLabel,
     tentative: Boolean(event.tentative),
     startsAt: event.startsAt,
+    href: event.href,
+    locationName: event.locationName,
+    locationAddress: event.locationAddress,
+    detail: event.detail,
+    kicker: event.kicker,
+    signupLabel: event.signupLabel,
   };
+}
+
+export function getPlantBingoSession(sessionKey) {
+  return PLANT_BINGO_SESSIONS.find((session) => session.key === String(sessionKey || '').trim()) || null;
+}
+
+export function normalizePlantBingoSessionKey(value) {
+  const key = String(value || '').trim().toLowerCase();
+  if (key === 'session-1' || key === '1' || key === 'session1') return 'session-1';
+  if (key === 'session-2' || key === '2' || key === 'session2') return 'session-2';
+  return '';
 }
 
 export const PLANT_BINGO_PRIZE_PLANTS = Object.freeze([

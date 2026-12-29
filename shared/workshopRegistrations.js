@@ -1,9 +1,9 @@
 import {
   STAFF_GARDEN_CLASS_SUBJECT,
-  getNewsletterAdminRecipients,
   isGardenClassRegistrationSource,
   sendGardenClassAdminNotifications,
 } from './newsletterNotifications.js';
+import { getEventStaffRecipients } from './eventStaffNotifications.js';
 
 export const FALL_GARDEN_WORKSHOP = Object.freeze({
   key: 'fall-garden-workshop-2026-08-22',
@@ -153,7 +153,7 @@ export async function sendWorkshopAdminNotification({
   db,
   resend,
   registration,
-  recipients = getNewsletterAdminRecipients(),
+  recipients = getEventStaffRecipients(),
 }) {
   const { data: claimed, error: claimError } = await db
     .from('sp_event_registrations')
@@ -215,7 +215,7 @@ export async function submitGardenClassRegistration({
   input,
   subscribeNewsletterContact,
   resend,
-  recipients = getNewsletterAdminRecipients(),
+  recipients = getEventStaffRecipients(),
 }) {
   const validation = validateWorkshopRegistration(input);
   if (!validation.ok) return { ok: false, status: 400, error: validation.error, staffEmails: [] };
