@@ -17,7 +17,7 @@ export const productImages = [
     url: "Amazonian1CF.jpg"
   },
   {
-    name: "Dan's Drought",
+    name: "Desert Defender",
     url: "Dans Drought10lbs.jpg"
   },
   {

@@ -41,6 +41,7 @@ import inventoryRoutes from "./inventory.js";
 import grokRoutes from "./grok.js";
 import unsubscribeRoutes from "./unsubscribe.js";
 import newsletterRoutes from "./newsletter.js";
+import guidesRoutes from "./guides.js";
 import workshopRoutes from "./workshops.js";
 import giveawayRoutes from "./giveaway.js";
 import plantBingoRoutes from "./plantBingo.js";
@@ -106,6 +107,7 @@ export function registerRoutes(app: Express): Promise<Server> {
   app.use("/api/grok", grokRoutes);
   app.use("/api/unsubscribe", unsubscribeRoutes);
   app.use("/api/newsletter", newsletterRoutes);
+  app.use("/api/guides", guidesRoutes);
   app.use("/api/workshops", workshopRoutes);
   app.use("/api/giveaway", giveawayRoutes);
   app.use("/api/plant-bingo-rsvp", plantBingoRoutes);

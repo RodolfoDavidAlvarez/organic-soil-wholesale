@@ -96,6 +96,7 @@ const Header = () => {
     if (path === "/careers") return location === "/careers" || location.startsWith("/careers/");
     if (path === "/schools") return location === "/schools" || location.startsWith("/schools/");
     if (path === "/giftcard") return location === "/giftcard" || location.startsWith("/giftcard/") || location === "/gift-card" || location === "/gift-cards";
+    if (path === "/guides") return location === "/guides" || location.startsWith("/guides/");
     return location === path;
   };
 
@@ -116,6 +117,12 @@ const Header = () => {
     { name: "Contact", path: "/contact" },
     { name: "FAQ", path: "/faq" },
     ...(GROK_ASSISTANT_ENABLED ? [{ name: "AI Assistant", path: "/grok" }] : []),
+  ];
+
+  const resourceLinks = [
+    { name: "Calculator", path: "/calculator" },
+    { name: "Soil Science", path: "/soil-science" },
+    { name: "Guides", path: "/guides" },
   ];
 
   useLayoutEffect(() => {
@@ -420,6 +427,16 @@ const Header = () => {
                         </Link>
                       </div>
                     </div>
+
+                    {resourceLinks.map((link) => (
+                      <Link key={link.path} href={link.path} aria-current={isActive(link.path) ? "page" : undefined}
+                        className={`block min-h-11 rounded-lg px-4 py-3 font-semibold transition-colors ${
+                          isActive(link.path) ? "bg-[#183a23] text-white" : "text-[#183a23] hover:bg-[#183a23]/[0.06]"
+                        }`}
+                      >
+                        {link.name}
+                      </Link>
+                    ))}
 
                     {/* Other Navigation Links */}
                     {navLinks.slice(1).map((link) => (
