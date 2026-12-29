@@ -6,6 +6,7 @@ import {
   STAFF_EVENT_SIGNUP_SUBJECT,
   buildEventStaffNotification,
   getEventStaffRecipients,
+  guestCallTelHref,
 } from '../shared/eventStaffNotifications.js';
 import { submitEventSignup, validateEventSignup } from '../shared/sswEventRegistrations.js';
 import { EVENTS_HUB_KEYS, listEventsHub } from '../shared/sswEventCatalog.js';
@@ -144,6 +145,39 @@ test('staff notification includes guest, session, intake, and marketing status',
   assert.match(message.html, /Home Gardener/);
   assert.match(message.html, /85012/);
   assert.match(message.html, /event reminders only/);
+  assert.match(message.html, /href="tel:\+16232633386"/);
+  assert.match(message.html, /Call guest/);
+});
+
+test('staff Call guest tel links normalize US numbers and fall back for international', () => {
+  assert.equal(guestCallTelHref('6232633386'), 'tel:+16232633386');
+  assert.equal(guestCallTelHref('(623) 263-3386'), 'tel:+16232633386');
+  assert.equal(guestCallTelHref('1-623-263-3386'), 'tel:+16232633386');
+  assert.equal(guestCallTelHref('+1 623 263 3386'), 'tel:+16232633386');
+  assert.equal(guestCallTelHref('+44 20 7946 0958'), 'tel:+442079460958');
+  assert.equal(guestCallTelHref('Not provided'), '');
+  assert.equal(guestCallTelHref(''), '');
+
+  const formatted = buildEventStaffNotification({
+    registration: {
+      full_name: 'Riley Chen',
+      email: 'riley@example.com',
+      phone: '(623) 263-3386',
+      event_name: 'Plant Bingo Night · Session 1',
+    },
+  });
+  assert.match(formatted.html, /href="tel:\+16232633386"/);
+  assert.doesNotMatch(formatted.html, /href="tel:\(623\) 263-3386"/);
+
+  const international = buildEventStaffNotification({
+    registration: {
+      full_name: 'Alex Guest',
+      email: 'alex@example.com',
+      phone: '+44 20 7946 0958',
+      event_name: 'Plant Bingo Night · Session 2',
+    },
+  });
+  assert.match(international.html, /href="tel:\+442079460958"/);
 });
 
 test('events hub lists the six 2027 events and Plant Bingo points at /plant-bingo', () => {

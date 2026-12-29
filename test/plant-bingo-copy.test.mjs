@@ -96,11 +96,10 @@ test('Plant Bingo copy never uses banned product wording', () => {
   assert.match(page, /Sabrina Kills Bugs/);
   assert.match(page, /Mikey&apos;s Worm Poop/);
   assert.match(page, /grid-cols-2/);
-  assert.match(page, /lg:grid-cols-4/);
-  assert.match(page, /width=\{1200\}/);
-  assert.match(page, /height=\{1600\}/);
-  assert.match(page, /width=\{900\}/);
-  assert.match(page, /height=\{1200\}/);
+  assert.match(page, /lg:grid-cols-3/);
+  assert.match(page, /object-cover/);
+  assert.match(page, /plant-bingo-prizes|PLANT_BINGO_PRIZE_PLANTS/);
+  assert.match(page, /verifiedPhoto/);
   assert.match(page, /fetchPriority="high"|loading="eager"/);
   assert.match(page, /SHOWCASE_PRIZE_PLANTS/);
   assert.match(page, /Come enjoy, play Plant Bingo, and learn plants — 11 rounds with a chance to win lush plants in a semi-hydroponic setup\./);
@@ -172,25 +171,32 @@ test('Plant Bingo copy never uses banned product wording', () => {
   assert.deepEqual(pngSize('client/public/images/plant-bingo-flyer-fb.png'), { width: 2250, height: 2250 });
   assert.deepEqual(jpegSize('client/public/images/plant-bingo-og.jpg'), { width: 1200, height: 630 });
   for (const file of [
-    '01-golden-pothos.webp',
-    '02-snake-plant.webp',
-    '03-spider-plant.webp',
-    '04-variegated-philodendron.webp',
-    '05-dark-alocasia.webp',
-    '06-pink-variegated-philodendron.webp',
-    '07-pink-cyclamen.webp',
-    '08-polka-dot-begonia.webp',
-    '09-variegated-monstera.webp',
+    'golden-pothos.jpg',
+    'snake-plant.jpg',
+    'spider-plant.jpg',
+    'dark-alocasia.jpg',
+    'pink-variegated-philodendron.jpg',
+    'polka-dot-begonia.jpg',
+    'variegated-monstera-main-prize.jpg',
   ]) {
-    const prizePath = `client/public/assets/plant-bingo/prizes/${file}`;
+    const prizePath = `client/public/images/plant-bingo-prizes/${file}`;
     assert.equal(existsSync(prizePath), true, file);
-    const size = webpSize(prizePath);
-    if (file === '09-variegated-monstera.webp') {
-      assert.deepEqual(size, { width: 1200, height: 1600 }, file);
+    const size = jpegSize(prizePath);
+    if (file === 'variegated-monstera-main-prize.jpg') {
+      assert.deepEqual(size, { width: 600, height: 661 }, file);
     } else {
-      assert.deepEqual(size, { width: 900, height: 1200 }, file);
+      assert.deepEqual(size, { width: 480, height: 640 }, file);
     }
   }
+  assert.match(catalog, /\/images\/plant-bingo-prizes\/golden-pothos\.jpg/);
+  assert.match(catalog, /\/images\/plant-bingo-prizes\/snake-plant\.jpg/);
+  assert.match(catalog, /\/images\/plant-bingo-prizes\/spider-plant\.jpg/);
+  assert.match(catalog, /\/images\/plant-bingo-prizes\/dark-alocasia\.jpg/);
+  assert.match(catalog, /\/images\/plant-bingo-prizes\/pink-variegated-philodendron\.jpg/);
+  assert.match(catalog, /\/images\/plant-bingo-prizes\/polka-dot-begonia\.jpg/);
+  assert.match(catalog, /\/images\/plant-bingo-prizes\/variegated-monstera-main-prize\.jpg/);
+  assert.match(page, /FLYER_IG_WEBP|plant-bingo-flyer-ig/);
+  assert.match(page, /plant-bingo-og\.jpg/);
   assert.match(page, /Select \/ Add to RSVP/);
   assert.match(page, /\$3/);
   assert.match(page, /4750 N Central Ave, Suite 100, Phoenix, AZ/);

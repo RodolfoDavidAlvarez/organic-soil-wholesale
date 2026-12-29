@@ -35,6 +35,16 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+export function guestCallTelHref(phone) {
+  const raw = String(phone ?? '').trim();
+  if (!raw || /^not provided$/i.test(raw)) return '';
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.length === 10) return `tel:+1${digits}`;
+  if (digits.length === 11 && digits.startsWith('1')) return `tel:+1${digits.slice(1)}`;
+  return `tel:+${digits}`;
+}
+
 function row(label, value) {
   return `<tr><td style="padding:12px 14px;border-bottom:1px solid #e8ece6;color:#758078;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;width:34%;">${escapeHtml(label)}</td><td style="padding:12px 14px;border-bottom:1px solid #e8ece6;font-size:15px;color:#243229;">${escapeHtml(value)}</td></tr>`;
 }
@@ -53,6 +63,7 @@ export function buildEventStaffNotification({ registration, selectedEvents = [] 
   const name = String(registration?.full_name || registration?.name || '').trim() || 'Not provided';
   const email = String(registration?.email || '').trim();
   const phone = String(registration?.phone || '').trim() || 'Not provided';
+  const callHref = guestCallTelHref(phone);
   const eventName = String(registration?.event_name || 'SSW event').trim();
   const sessionLabel = sessionLabelForRegistration(registration);
   const customerType = labelForEventCustomerType(registration?.customer_type || registration?.customerType);
@@ -107,7 +118,9 @@ export function buildEventStaffNotification({ registration, selectedEvents = [] 
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:16px;"><tr>
               <td width="49%"><a href="mailto:${escapeHtml(email)}" style="display:block;padding:13px 10px;border-radius:9px;background:#173526;color:#ffffff;text-decoration:none;text-align:center;font-size:14px;font-weight:800;">Email guest</a></td>
               <td width="2%">&nbsp;</td>
-              <td width="49%"><a href="tel:${escapeHtml(phone)}" style="display:block;padding:12px 10px;border:1px solid #cbd6c8;border-radius:9px;background:#ffffff;color:#173526;text-decoration:none;text-align:center;font-size:14px;font-weight:800;">Call guest</a></td>
+              <td width="49%">${callHref
+                ? `<a href="${escapeHtml(callHref)}" style="display:block;padding:12px 10px;border:1px solid #cbd6c8;border-radius:9px;background:#ffffff;color:#173526;text-decoration:none;text-align:center;font-size:14px;font-weight:800;">Call guest</a>`
+                : `<span style="display:block;padding:12px 10px;border:1px solid #cbd6c8;border-radius:9px;background:#ffffff;color:#748077;text-align:center;font-size:14px;font-weight:800;">Call guest</span>`}</td>
             </tr></table>
           </td></tr>
           <tr><td style="padding:16px 24px;background:#f7f8f5;border-top:1px solid #e6ebe3;color:#748077;font-size:12px;">Organic Soil Wholesale · Phoenix, Arizona · (623) 263-3386</td></tr>

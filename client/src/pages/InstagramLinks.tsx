@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowRight, Briefcase, ChevronDown, ExternalLink, Gift, Sprout } from "lucide-react";
+import { ArrowRight, Briefcase, CalendarDays, ChevronDown, ExternalLink, Gift, Sprout, Ticket } from "lucide-react";
 import { Helmet } from "react-helmet-async";
 import { trackEvent } from "@/lib/analytics";
 
@@ -93,12 +93,15 @@ export default function InstagramLinks() {
   const channel = channelFromPath(window.location.pathname);
   const channelName = channelDetails[channel].name;
   const [buyLocalOpen, setBuyLocalOpen] = useState(false);
+  const [bingoSpotsLabel, setBingoSpotsLabel] = useState("");
   const links = {
     organicSoil: trackedLink(channel, "https://www.organicsoilwholesale.com/", "social_bio_2026", "organic_soil_wholesale"),
     soilSeedWater: trackedLink(channel, "https://soilseedandwater.com/", "social_bio_2026", "soil_seed_water_store"),
     deals: trackedLink(channel, "/offers", "social_bio_2026", "current_deals"),
     newsletter: trackedLink(channel, "/newsletter", "social_bio_2026", "newsletter"),
     careers: trackedLink(channel, "/careers", "social_bio_2026", "careers"),
+    plantBingo: trackedLink(channel, "/plant-bingo", "social_bio_2026", "plant_bingo_rsvp"),
+    events: trackedLink(channel, "/events", "social_bio_2026", "events_hub"),
   };
 
   useEffect(() => {
@@ -107,6 +110,28 @@ export default function InstagramLinks() {
       campaign: "social-bio-2026",
     });
   }, [channel]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/plant-bingo-rsvp")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => {
+        if (cancelled || !Array.isArray(body?.sessions)) return;
+        const remaining = body.sessions.reduce(
+          (sum: number, session: { remaining?: number }) => sum + Number(session?.remaining || 0),
+          0,
+        );
+        if (Number.isFinite(remaining) && remaining >= 0) {
+          setBingoSpotsLabel(`${remaining} spots remaining`);
+        }
+      })
+      .catch(() => {
+        // Remaining-spot counts are helpful, but RSVP can still proceed.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const recordClick = (destination: string) => {
     trackEvent("Social Bio Link Clicked", {
@@ -146,6 +171,67 @@ export default function InstagramLinks() {
             <span className="block">or come work with us.</span>
           </p>
         </header>
+
+        <section className="mt-6 space-y-3" aria-label="Featured events">
+          <a
+            href={links.plantBingo}
+            onClick={() => recordClick("plant-bingo")}
+            aria-label="RSVP free for Plant Bingo Night on Saturday, January 23, 2027"
+            className={`group grid min-h-[8.75rem] grid-cols-[1fr_6.75rem] overflow-hidden rounded-3xl bg-[#173526] text-white shadow-[0_12px_32px_rgba(19,61,42,0.16)] transition duration-200 [-webkit-tap-highlight-color:transparent] active:scale-[0.985] sm:min-h-36 sm:grid-cols-[1fr_9.25rem] ${focusRing}`}
+          >
+            <span className="flex min-w-0 flex-col justify-center px-4 py-4 sm:px-6 sm:py-5">
+              <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#e4c37a]">
+                <Ticket className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Free RSVP
+              </span>
+              <span className="mt-1.5 text-balance font-heading text-[1.35rem] font-bold leading-[1.15] sm:text-2xl">
+                Plant Bingo Night
+              </span>
+              <span className="mt-1.5 text-pretty text-sm font-semibold leading-5 text-white/85">
+                Sat, Jan 23, 2027 · Two sessions: 2:00–5:00 PM &amp; 5:00–8:00 PM
+              </span>
+              {bingoSpotsLabel ? (
+                <span className="mt-1 text-sm font-semibold text-[#e4c37a]">{bingoSpotsLabel}</span>
+              ) : null}
+              <span className="mt-2.5 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-[#e4c37a]">
+                RSVP free
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
+              </span>
+            </span>
+            <img
+              src="/images/plant-bingo-prizes/variegated-monstera-main-prize.jpg"
+              alt="Variegated Monstera main prize for Plant Bingo Night"
+              width={600}
+              height={661}
+              className="h-full w-full object-cover"
+            />
+          </a>
+
+          <PhotoCard
+            href={links.events}
+            onClick={() => recordClick("events-hub")}
+            ariaLabel="See 2027 Local Events and Garden Classes"
+            shellClass="border-2 border-[#d6b470] bg-white text-[#133d2a] shadow-[0_10px_26px_rgba(87,62,29,0.1)]"
+            eyebrowClass="text-[#8b6940]"
+            icon={<CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />}
+            eyebrow="2027 calendar"
+            title="2027 Local Events & Garden Classes"
+            detail="Register for upcoming nights and classes"
+            detailClass="font-medium text-[#526457]"
+            action="See events"
+            actionClass="text-[#133d2a]"
+            image={
+              <img
+                src="/images/community/seedling-800.webp"
+                alt=""
+                width={800}
+                height={533}
+                loading="lazy"
+                className="h-full w-full object-cover object-[center_60%]"
+              />
+            }
+          />
+        </section>
 
         <section className="mt-6 space-y-3" aria-label="Featured links">
           <div className="overflow-hidden rounded-3xl border-2 border-[#d6b470] bg-[#fff8e8] shadow-[0_12px_32px_rgba(87,62,29,0.12)]">
