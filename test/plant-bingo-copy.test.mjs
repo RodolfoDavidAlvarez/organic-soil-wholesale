@@ -10,6 +10,32 @@ const files = [
 ];
 
 const banned = [/worm castings/i, /\bmanure\b/i];
+const prizeCopyBanned = [/worm castings/i, /\bmanure\b/i, /\bpure\b/i, /\b100%\b/, /50-person/i, /grand opening/i];
+
+function webpSize(filePath) {
+  const bytes = readFileSync(filePath);
+  const chunk = bytes.subarray(12, 16).toString('ascii');
+  if (chunk === 'VP8X') {
+    return {
+      width: 1 + bytes.readUIntLE(24, 3),
+      height: 1 + bytes.readUIntLE(27, 3),
+    };
+  }
+  if (chunk === 'VP8 ') {
+    return {
+      width: bytes.readUInt16LE(26) & 0x3fff,
+      height: bytes.readUInt16LE(28) & 0x3fff,
+    };
+  }
+  if (chunk === 'VP8L') {
+    const bits = bytes.readUInt32LE(21);
+    return {
+      width: (bits & 0x3fff) + 1,
+      height: ((bits >> 14) & 0x3fff) + 1,
+    };
+  }
+  throw new Error(`Unsupported WebP chunk in ${filePath}`);
+}
 
 test('Plant Bingo copy never uses banned product wording', () => {
   for (const file of files) {
@@ -40,6 +66,26 @@ test('Plant Bingo copy never uses banned product wording', () => {
   assert.match(page, /plant-bingo-qr\.png/);
   assert.match(page, /Golden Pothos|PLANT_BINGO_PRIZE_PLANTS/);
   assert.match(page, /loading="lazy"/);
+  assert.match(page, /Featured Plant Prizes/);
+  assert.match(page, /MAIN PRIZE/);
+  assert.match(page, /Variegated Monstera/);
+  assert.match(page, /semi-hydroponic glass vessel/);
+  assert.match(page, /Sabrina Kills Bugs/);
+  assert.match(page, /Mikey&apos;s Worm Poop/);
+  assert.match(page, /grid-cols-2/);
+  assert.match(page, /lg:grid-cols-4/);
+  assert.match(page, /width=\{1200\}/);
+  assert.match(page, /height=\{1600\}/);
+  assert.match(page, /width=\{900\}/);
+  assert.match(page, /height=\{1200\}/);
+  assert.match(page, /fetchPriority="high"|loading="eager"/);
+  assert.match(page, /SHOWCASE_PRIZE_PLANTS/);
+  const prizesStart = page.indexOf('id="prizes"');
+  const prizesEnd = page.indexOf('id="events"', prizesStart);
+  const prizes = page.slice(prizesStart, prizesEnd);
+  for (const pattern of prizeCopyBanned) {
+    assert.doesNotMatch(prizes, pattern, `Featured Plant Prizes copy must not match ${pattern}`);
+  }
   assert.doesNotMatch(page, /plant-bingo-flyer-lifestyle|lifestyle flyer|being announced soon/i);
   assert.match(catalog, /Golden Pothos/);
   assert.match(catalog, /Snake Plant/);
@@ -69,7 +115,14 @@ test('Plant Bingo copy never uses banned product wording', () => {
     '08-polka-dot-begonia.webp',
     '09-variegated-monstera.webp',
   ]) {
-    assert.equal(existsSync(`client/public/assets/plant-bingo/prizes/${file}`), true, file);
+    const prizePath = `client/public/assets/plant-bingo/prizes/${file}`;
+    assert.equal(existsSync(prizePath), true, file);
+    const size = webpSize(prizePath);
+    if (file === '09-variegated-monstera.webp') {
+      assert.deepEqual(size, { width: 1200, height: 1600 }, file);
+    } else {
+      assert.deepEqual(size, { width: 900, height: 1200 }, file);
+    }
   }
   assert.match(page, /Select \/ Add to RSVP/);
   assert.match(page, /\$3/);
