@@ -90,6 +90,8 @@ test('Plant Bingo copy never uses banned product wording', () => {
   assert.match(page, /Featured Plant Prizes/);
   assert.match(page, /MAIN PRIZE/);
   assert.match(page, /Variegated Monstera/);
+  assert.doesNotMatch(page, /lg:row-span-2/);
+  assert.match(page, /lg:grid-cols-2/);
   assert.match(page, /semi-hydroponic glass vessel/);
   assert.match(page, /Sabrina Kills Bugs/);
   assert.match(page, /Mikey&apos;s Worm Poop/);

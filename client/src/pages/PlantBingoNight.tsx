@@ -400,30 +400,32 @@ export default function PlantBingoNight() {
             The 11-round prize lineup: 9 living semi-hydroponic plants, 1 round of Sabrina Kills Bugs, and 1 round of Mikey&apos;s Worm Poop — high-quality vermicompost.
           </p>
 
-          <div className="mt-8 grid grid-cols-2 gap-5 sm:gap-6 lg:mt-10 lg:grid-cols-4 lg:gap-7">
-            <figure className="group col-span-2 lg:row-span-2">
-              <div className="relative overflow-hidden rounded-[1.35rem] border border-[#e4d9c8] bg-[#FAF7F2] shadow-[0_18px_40px_-28px_rgba(23,53,38,0.4)] transition duration-300 group-hover:-translate-y-0.5 lg:h-[calc(100%-4.5rem)]">
-                <img
-                  src={MAIN_PRIZE_PLANT.image}
-                  alt={MAIN_PRIZE_PLANT.alt}
-                  width={1200}
-                  height={1600}
-                  loading="lazy"
-                  className="aspect-[4/5] h-auto w-full object-contain lg:aspect-auto lg:h-full"
-                />
-                <span className="absolute left-3 top-3 inline-flex min-h-8 items-center rounded-full border border-[#d9c7a4] bg-white px-3.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#8a6a42]">
-                  MAIN PRIZE
-                </span>
-              </div>
-              <figcaption className="mt-3 text-center">
-                <p className="font-heading text-2xl font-bold tracking-[-0.03em] text-[#173526] sm:text-3xl">
-                  Variegated Monstera
-                </p>
-                <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-[#3d4f43] sm:text-base sm:leading-7">
-                  This living Variegated Monstera is already growing in a semi-hydroponic glass vessel, ready to take home and keep thriving.
-                </p>
-              </figcaption>
-            </figure>
+          <figure className="mt-8 grid items-center gap-6 lg:mt-10 lg:grid-cols-2 lg:gap-10">
+            <div className="relative mx-auto w-full max-w-md overflow-hidden rounded-[1.35rem] border border-[#e4d9c8] bg-[#FAF7F2] shadow-[0_18px_40px_-28px_rgba(23,53,38,0.4)] lg:max-w-none">
+              <img
+                src={MAIN_PRIZE_PLANT.image}
+                alt={MAIN_PRIZE_PLANT.alt}
+                width={1200}
+                height={1600}
+                loading="lazy"
+                className="aspect-[4/5] h-auto w-full object-contain"
+              />
+              <span className="absolute left-3 top-3 inline-flex min-h-8 items-center rounded-full border border-[#d9c7a4] bg-white px-3.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#8a6a42]">
+                MAIN PRIZE
+              </span>
+            </div>
+            <figcaption className="text-center lg:px-2 lg:text-left">
+              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#8a6a42]">Main Prize</p>
+              <p className="mt-2 font-heading text-3xl font-bold tracking-[-0.03em] text-[#173526] sm:text-4xl">
+                Variegated Monstera
+              </p>
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#3d4f43] sm:text-base sm:leading-7 lg:mx-0">
+                This living Variegated Monstera is already growing in a semi-hydroponic glass vessel, ready to take home and keep thriving.
+              </p>
+            </figcaption>
+          </figure>
+
+          <div className="mt-10 grid grid-cols-2 gap-5 sm:gap-6 lg:mt-12 lg:grid-cols-4 lg:gap-7">
             {SHOWCASE_PRIZE_PLANTS.map((plant) => (
               <figure key={plant.id} className="group">
                 <div className="overflow-hidden rounded-[1.25rem] border border-[#e4d9c8] bg-[#FAF7F2] transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_18px_36px_-24px_rgba(23,53,38,0.42)]">
