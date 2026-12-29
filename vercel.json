@@ -317,6 +317,10 @@
       "destination": "/api/stripe-webhook"
     },
     {
+      "source": "/api/webhooks/shopify-customers",
+      "destination": "/api/shopify/unsubscribe-webhook"
+    },
+    {
       "source": "/api/:path*",
       "destination": "/api"
     },

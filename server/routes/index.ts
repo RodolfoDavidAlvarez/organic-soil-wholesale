@@ -49,6 +49,7 @@ import { handleSurveyCouponQr, handleSurveySubmit } from "./survey.js";
 import { SURVEY_SUBMIT_POST_PATHS } from "../../shared/surveySubmitPaths.js";
 import schedulingRoutes from "./scheduling.js";
 import webhookRoutes from "./webhooks.js";
+import shopifyWebhookRoutes from "./shopifyWebhook.js";
 import campaignRedirectRoutes from "./campaignRedirect.js";
 // import pricingRoutes from "./pricing.js";
 
@@ -113,6 +114,7 @@ export function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/public/survey-coupon/qr/:code.:format", handleSurveyCouponQr);
   app.use("/api/portal/scheduling", schedulingRoutes);
   app.use("/api/webhooks", webhookRoutes);
+  app.use("/api/shopify", shopifyWebhookRoutes);
   app.use("/api/gift-cards", giftCardRoutes);
   app.use("/api/admin/gift-cards", giftCardRoutes);
   // app.use("/api/pricing", pricingRoutes);

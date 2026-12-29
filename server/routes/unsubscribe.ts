@@ -1,10 +1,10 @@
 /**
- * Unsubscribe API — sp_customers only (no Airtable).
+ * Unsubscribe API — durable Supabase suppression plus Resend/Shopify fan-out.
  */
 
 import { Router } from 'express'
 import { supabase } from '../supabaseClient'
-import { unsubscribeNewsletterContact } from '../../shared/newsletterEngagement.js'
+import { syncUnsubscribe } from '../../shared/unsubscribeSync.js'
 
 const router = Router()
 
@@ -19,17 +19,24 @@ router.post('/', async (req, res) => {
     const email = body.email || String(req.query.email || '')
     const reason =
       body.reason || (body['List-Unsubscribe'] === 'One-Click' ? 'One-click unsubscribe' : undefined)
-    if (!email) return res.status(400).json({ error: 'Email is required' })
+    if (typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return res.status(400).json({ error: 'A valid email is required' })
+    }
 
     const normalizedEmail = email.toLowerCase().trim()
     console.log('[Unsubscribe] Processing:', normalizedEmail)
 
-    await unsubscribeNewsletterContact(supabase, normalizedEmail, reason)
+    await syncUnsubscribe({
+      supabase,
+      email: normalizedEmail,
+      reason,
+      source: 'website',
+    })
 
     res.json({ success: true, message: 'Unsubscribed successfully' })
   } catch (error) {
     console.error('[Unsubscribe] Error:', error)
-    res.status(500).json({ error: 'Internal server error' })
+    res.status(500).json({ error: 'Unable to update subscription status' })
   }
 })
 

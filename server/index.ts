@@ -11,18 +11,37 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
 
-// Apply JSON middleware to all routes except uploads
+const RAW_WEBHOOK_PATHS = new Set([
+  "/api/resend/webhook",
+  "/api/shopify/unsubscribe-webhook",
+  "/api/webhooks/shopify-customers",
+]);
+
+function isRawWebhookPath(path: string) {
+  return RAW_WEBHOOK_PATHS.has(path);
+}
+
+// Apply JSON middleware to all routes except uploads and signed webhooks.
 // Increase limit to 50MB to handle base64 encoded images and audio
 app.use((req, res, next) => {
   if (req.path.startsWith("/api/admin/uploads")) {
     // Skip JSON parsing for upload routes
     next();
+  } else if (isRawWebhookPath(req.path)) {
+    express.raw({ type: "*/*", limit: "2mb" })(req, res, (err) => {
+      if (err) return next(err);
+      (req as any).rawBody = Buffer.isBuffer(req.body) ? req.body.toString("utf8") : String(req.body || "");
+      next();
+    });
   } else {
     express.json({ limit: '50mb' })(req, res, next);
   }
 });
 
-app.use(express.urlencoded({ extended: false, limit: '50mb' }));
+app.use((req, res, next) => {
+  if (isRawWebhookPath(req.path)) return next();
+  express.urlencoded({ extended: false, limit: '50mb' })(req, res, next);
+});
 
 // Trust proxy for Vercel deployment
 app.set("trust proxy", 1);

@@ -1,14 +1,12 @@
 /**
  * Local Express Resend webhook — same pipeline as production Vercel handler.
- * Production: api/resend/webhook.js → shared/newsletterEngagement.js
+ * Production: api/resend/webhook.js → shared/resendWebhookHttp.js
  */
 
 import { Router } from "express";
 import { supabase } from "../supabaseClient";
-import { handleResendNewsletterWebhook } from "../../shared/newsletterEngagement.js";
-import {
-  verifyResendWebhookSignature,
-} from "../../shared/resendWebhookVerify.js";
+import { processResendWebhookRequest } from "../../shared/resendWebhookHttp.js";
+import { readRawBody } from "../../shared/resendWebhookVerify.js";
 
 const router = Router();
 
@@ -31,41 +29,34 @@ function normalizeEmail(to: string | string[] | undefined): string | null {
 
 router.post("/webhook", async (req, res) => {
   try {
-    const secret = process.env.RESEND_WEBHOOK_SECRET;
     const rawBody =
-      typeof req.body === "string"
+      (typeof (req as any).rawBody === "string" && (req as any).rawBody) ||
+      (await readRawBody(req));
+
+    const result = await processResendWebhookRequest({
+      rawBody,
+      headers: req.headers as Record<string, string>,
+      env: process.env,
+      supabase,
+    });
+
+    if (result.status === 200) {
+      const event = typeof req.body === "object" && req.body && !Buffer.isBuffer(req.body)
         ? req.body
-        : Buffer.isBuffer(req.body)
-          ? req.body.toString("utf8")
-          : JSON.stringify(req.body || {});
-
-    if (secret) {
-      const verified = verifyResendWebhookSignature(rawBody, req.headers as Record<string, string>, secret);
-      if (!verified.ok) {
-        console.error("[Resend Webhook] signature failed:", verified.reason);
-        return res.status(401).json({ error: "Invalid signature", reason: verified.reason });
+        : JSON.parse(rawBody || "{}");
+      const email = normalizeEmail(event.data?.to);
+      if (email) {
+        const kind = String(event.type || "").replace(/^email\./, "");
+        if (["delivered", "opened", "clicked", "bounced"].includes(kind)) {
+          await updateRepresentativeContact(email, kind);
+        }
+      }
+      if (event.type === "email.received" && event.data?.from) {
+        await updateRepresentativeContact(String(event.data.from).toLowerCase(), "replied");
       }
     }
 
-    const event = typeof req.body === "object" && req.body ? req.body : JSON.parse(rawBody);
-    const email = normalizeEmail(event.data?.to);
-
-    console.log("[Resend Webhook]", event.type, email || event.data?.from);
-
-    const result = await handleResendNewsletterWebhook(supabase, event);
-
-    // Cold-outreach side table (local/dev only path still useful)
-    if (email) {
-      const kind = String(event.type || "").replace(/^email\./, "");
-      if (["delivered", "opened", "clicked", "bounced"].includes(kind)) {
-        await updateRepresentativeContact(email, kind);
-      }
-    }
-    if (event.type === "email.received" && event.data?.from) {
-      await updateRepresentativeContact(String(event.data.from).toLowerCase(), "replied");
-    }
-
-    return res.status(200).json({ received: true, ...result });
+    return res.status(result.status).json(result.body);
   } catch (error) {
     console.error("[Resend Webhook] Error:", error);
     return res.status(500).json({ received: false, error: "Processing error" });
