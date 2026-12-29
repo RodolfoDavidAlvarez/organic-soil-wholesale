@@ -12,7 +12,7 @@ const router = Router();
 
 router.get("/", async (_req, res) => {
   try {
-    const status = await getPlantBingoStatus();
+    const status = await getPlantBingoStatus(supabase);
     res.set("Cache-Control", "no-store");
     return res.json(status);
   } catch (error: any) {
@@ -38,6 +38,7 @@ router.post("/", async (req, res) => {
       status: result.registration.status,
       gardenClassInterest: (result.selectedEvents || []).some((event) => event.key === "spring-soil-garden-class-2027-02-06"),
       selectedEvents: result.selectedEvents || [],
+      sessionKey: result.sessionKey || null,
       message: result.message,
     });
   } catch (error: any) {

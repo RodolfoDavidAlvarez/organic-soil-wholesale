@@ -97,6 +97,9 @@ const valid = {
   email: 'Jordan@Example.com',
   phone: '(623) 263-3386',
   eventUpdatesConsent: true,
+  customerType: 'home-gardener',
+  zipCode: '85012',
+  sessionKey: 'session-2',
   source: 'plant-bingo-rsvp',
   utm_source: 'facebook',
   utm_medium: 'paid',
@@ -111,6 +114,9 @@ test('validation rejects incomplete Plant Bingo RSVPs', () => {
   assert.equal(validatePlantBingoRegistration({ ...valid, phone: '123' }).ok, false);
   assert.equal(validatePlantBingoRegistration({ ...valid, eventUpdatesConsent: false }).ok, false);
   assert.equal(validatePlantBingoRegistration({ ...valid, selectedEventKeys: [] }).ok, false);
+  assert.equal(validatePlantBingoRegistration({ ...valid, sessionKey: '' }).ok, false);
+  assert.equal(validatePlantBingoRegistration({ ...valid, customerType: '' }).ok, false);
+  assert.equal(validatePlantBingoRegistration({ ...valid, zipCode: '850' }).ok, false);
   assert.equal(validatePlantBingoRegistration({ ...valid, website: 'https://spam.example' }).bot, true);
   const ok = validatePlantBingoRegistration(valid);
   assert.equal(ok.ok, true);
@@ -127,6 +133,9 @@ test('a new RSVP is confirmed and a duplicate email is friendly', async () => {
   assert.equal(first.registration.status, 'confirmed');
   assert.equal(first.registration.event_key, PLANT_BINGO_EVENT.key);
   assert.equal(first.registration.event_starts_at, '2027-01-23T17:00:00-07:00');
+  assert.equal(first.registration.session_key, 'session-2');
+  assert.equal(first.registration.zip_code, '85012');
+  assert.equal(first.registration.customer_type, 'home-gardener');
   assert.match(first.registration.source, /s:facebook/);
   assert.match(first.registration.attribution, /utm_campaign/);
   assert.equal(second.created, false);
@@ -135,20 +144,53 @@ test('a new RSVP is confirmed and a duplicate email is friendly', async () => {
   assert.equal(db.rows.length, 1);
 });
 
-test('RSVP stays open and every valid registration is saved as confirmed', async () => {
+test('each Plant Bingo session accepts 50 guests and then stops overbooking', async () => {
   const db = createDb();
-  for (let index = 0; index < 60; index += 1) {
+  for (let index = 0; index < 50; index += 1) {
     const result = await submitPlantBingoRegistration({
       db,
-      input: { ...valid, email: `guest${index}@example.com` },
+      input: { ...valid, email: `guest${index}@example.com`, sessionKey: 'session-1' },
       resend: null,
       recipients: [],
     });
     assert.equal(result.ok, true);
     assert.equal(result.registration.status, 'confirmed');
+    assert.equal(result.registration.session_key, 'session-1');
   }
-  assert.equal(db.rows.length, 60);
-  assert.equal(db.rows.every((row) => row.status === 'confirmed'), true);
+  const blocked = await submitPlantBingoRegistration({
+    db,
+    input: { ...valid, email: 'overflow@example.com', sessionKey: 'session-1' },
+    resend: null,
+    recipients: [],
+  });
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.status, 409);
+  const otherSession = await submitPlantBingoRegistration({
+    db,
+    input: { ...valid, email: 'overflow@example.com', sessionKey: 'session-2' },
+    resend: null,
+    recipients: [],
+  });
+  assert.equal(otherSession.ok, true);
+  assert.equal(db.rows.filter((row) => row.session_key === 'session-1').length, 50);
+});
+
+test('existing Plant Bingo rows without a session count toward Session 2', async () => {
+  const db = createDb();
+  db.rows.push({
+    id: 'legacy-1',
+    event_key: PLANT_BINGO_EVENT.key,
+    email_normalized: 'legacy@example.com',
+    status: 'confirmed',
+    created_at: new Date().toISOString(),
+  });
+  const { getPlantBingoStatus } = await import('../shared/plantBingoEvent.js');
+  const status = await getPlantBingoStatus(db);
+  const session2 = status.sessions.find((session) => session.key === 'session-2');
+  const session1 = status.sessions.find((session) => session.key === 'session-1');
+  assert.equal(session2.confirmed, 1);
+  assert.equal(session2.remaining, 49);
+  assert.equal(session1.remaining, 50);
 });
 
 test('multi-event RSVP saves one confirmed row per selected event', async () => {
