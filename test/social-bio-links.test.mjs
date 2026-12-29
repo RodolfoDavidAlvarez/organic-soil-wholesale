@@ -21,15 +21,27 @@ test('every social bio destination carries standard campaign attribution', async
   assert.match(page, /"\/offers"/);
   assert.match(page, /"\/newsletter"/);
   assert.match(page, /"\/careers"/);
+  assert.match(page, /"\/plant-bingo"/);
+  assert.match(page, /"\/events"/);
+  assert.match(page, /Plant Bingo Night/);
+  assert.match(page, /Sat, Jan 23, 2027/);
+  assert.match(page, /2:00–5:00 PM &amp; 5:00–8:00 PM/);
+  assert.match(page, /2027 Local Events &amp; Garden Classes|2027 Local Events & Garden Classes/);
+  assert.match(page, /\/api\/plant-bingo-rsvp/);
+  assert.match(page, /RSVP free/);
+  assert.doesNotMatch(page, /plant-bingo-og\.jpg|plant-bingo-flyer/);
   assert.doesNotMatch(page, /"\/careers\/sales"/);
   assert.doesNotMatch(page, /garden-bed-offer/);
   assert.doesNotMatch(page, /keep-growing/);
   assert.doesNotMatch(page, /Fall garden bundles/);
   assert.doesNotMatch(page, /garden_bed_bundle_2026/);
+  const plantBingo = page.indexOf('Plant Bingo Night');
+  const eventsHub = page.indexOf('Local Events');
   const buyLocal = page.indexOf('Buy Local');
   const deals = page.indexOf('See Current Deals');
   const newsletter = page.indexOf('Join our newsletter');
   const hired = page.indexOf('Get hired');
+  assert.ok(plantBingo >= 0 && eventsHub > plantBingo && buyLocal > eventsHub);
   assert.ok(buyLocal >= 0 && deals > buyLocal && newsletter > deals && hired > newsletter);
   for (const channel of ['instagram', 'facebook', 'tiktok', 'youtube']) {
     assert.match(page, new RegExp(`${channel}:`));

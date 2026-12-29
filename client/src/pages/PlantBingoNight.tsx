@@ -74,7 +74,9 @@ const RUN_OF_SHOW = [
 
 const PAGE_EVENTS = listSswEvents(PLANT_BINGO_PAGE_EVENT_KEYS);
 const MAIN_PRIZE_PLANT = PLANT_BINGO_PRIZE_PLANTS.find((plant) => plant.id === "variegated-monstera")!;
-const SHOWCASE_PRIZE_PLANTS = PLANT_BINGO_PRIZE_PLANTS.filter((plant) => plant.id !== "variegated-monstera");
+const SHOWCASE_PRIZE_PLANTS = PLANT_BINGO_PRIZE_PLANTS.filter(
+  (plant) => plant.id !== "variegated-monstera" && plant.verifiedPhoto,
+);
 
 type SelectedEvent = {
   key: string;
@@ -494,10 +496,10 @@ export default function PlantBingoNight() {
               <img
                 src={MAIN_PRIZE_PLANT.image}
                 alt={MAIN_PRIZE_PLANT.alt}
-                width={1200}
-                height={1600}
+                width={MAIN_PRIZE_PLANT.width || 600}
+                height={MAIN_PRIZE_PLANT.height || 661}
                 loading="lazy"
-                className="aspect-[4/5] h-auto w-full object-contain"
+                className="aspect-[4/5] h-auto w-full object-cover"
               />
               <span className="absolute left-3 top-3 inline-flex min-h-8 items-center rounded-full border border-[#d9c7a4] bg-white px-3.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#8a6a42]">
                 MAIN PRIZE
@@ -514,15 +516,15 @@ export default function PlantBingoNight() {
             </figcaption>
           </figure>
 
-          <div className="mt-10 grid grid-cols-2 gap-5 sm:gap-6 lg:mt-12 lg:grid-cols-4 lg:gap-7">
+          <div className="mt-10 grid grid-cols-2 gap-5 sm:gap-6 lg:mt-12 lg:grid-cols-3 lg:gap-7">
             {SHOWCASE_PRIZE_PLANTS.map((plant) => (
               <figure key={plant.id} className="group">
                 <div className="overflow-hidden rounded-[1.25rem] border border-[#e4d9c8] bg-[#FAF7F2] transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_18px_36px_-24px_rgba(23,53,38,0.42)]">
                   <img
                     src={plant.image}
                     alt={plant.alt}
-                    width={900}
-                    height={1200}
+                    width={plant.width || 480}
+                    height={plant.height || 640}
                     loading="lazy"
                     className="aspect-[3/4] h-auto w-full object-cover"
                   />
