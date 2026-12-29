@@ -62,7 +62,7 @@ export function calculateApplication({
       rateSource: 'confirmed',
       quantity: quantityFromPounds(pounds),
       cta: area >= 2000 ? 'quote' : 'order',
-      notes: ['Withdrawn rates of 1 cup/sq ft and 5 lb/1,000 sq ft are not used.'],
+      notes: ['Verified Soil Seed & Water field rate: 5–15 tons per acre on clay soils.'],
     };
   }
 

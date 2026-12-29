@@ -93,6 +93,11 @@ export function StepperField({
   );
 }
 
+const TEXTURE = {
+  backgroundImage: "radial-gradient(circle, rgba(24,58,35,0.18) 0.7px, transparent 0.8px)",
+  backgroundSize: "7px 7px",
+};
+
 export function SoilCrossSection({
   nativeInches,
   amendmentInches,
@@ -120,6 +125,7 @@ export function SoilCrossSection({
     native > 0 ? { key: "native", label: `${roundIn(native)}" native ${soilType}`, color: soilFill, weight: Math.max(native, 1.2), ink: "#183a23" } : null,
   ].filter(Boolean) as Array<{ key: string; label: string; color: string; weight: number; ink: string }>;
   const total = layers.reduce((sum, layer) => sum + layer.weight, 0) || 1;
+  const ticks = layers.map((layer) => `${roundIn(layer.weight)}"`);
 
   return (
     <div className="overflow-hidden rounded-[24px] bg-[#183a23] p-4 text-white">
@@ -132,24 +138,46 @@ export function SoilCrossSection({
       </div>
       <div className="mt-3 overflow-hidden rounded-[18px] bg-[#10281a] p-2">
         {layers.length === 0 ? (
-          <div className="flex h-28 items-center justify-center text-sm text-white/70">No soil layer for this product</div>
+          <div className="flex h-28 items-center justify-center text-sm text-white/70">Ready-to-use spray, no soil layer</div>
         ) : (
-          <div className="flex h-36 flex-col overflow-hidden rounded-[14px]">
-            {layers.map((layer) => (
-              <div
-                key={layer.key}
-                className="flex items-center px-3 text-xs font-semibold"
-                style={{
-                  background: layer.color,
-                  color: layer.ink,
-                  flexGrow: layer.weight,
-                  flexBasis: `${(layer.weight / total) * 100}%`,
-                  minHeight: 28,
-                }}
-              >
-                {layer.label}
+          <div>
+            <svg viewBox="0 0 160 36" className="mx-auto h-9 w-24" aria-hidden>
+              <path d="M80 34 C78 22 70 18 62 14" fill="none" stroke="#d7c39a" strokeWidth="2" />
+              <path d="M80 34 C84 20 96 16 108 12" fill="none" stroke="#d7c39a" strokeWidth="2" />
+              <path d="M62 14 C54 8 58 2 70 6 C66 12 64 14 62 14Z" fill="#7dba6a" />
+              <path d="M108 12 C118 6 114 1 102 6 C106 12 108 13 108 12Z" fill="#9dcc7a" />
+              <path d="M80 34 C80 24 80 18 80 10" fill="none" stroke="#efe4c8" strokeWidth="2" />
+              <ellipse cx="80" cy="8" rx="5" ry="7" fill="#c9842a" />
+            </svg>
+            <div className="flex gap-2">
+              <div className="flex w-8 shrink-0 flex-col justify-between py-1 text-right text-[10px] font-semibold text-[#d7c39a]">
+                {ticks.map((tick, index) => (
+                  <span key={`${tick}-${index}`} className="relative pr-2">
+                    {tick}
+                    <span className="absolute right-0 top-1/2 h-px w-1.5 -translate-y-1/2 bg-[#d7c39a]" />
+                  </span>
+                ))}
               </div>
-            ))}
+              <div className="flex h-36 min-w-0 flex-1 flex-col overflow-hidden rounded-[14px]">
+                {layers.map((layer) => (
+                  <div
+                    key={layer.key}
+                    className="flex items-center px-3 text-xs font-semibold transition-all duration-300 ease-out"
+                    style={{
+                      backgroundColor: layer.color,
+                      backgroundImage: TEXTURE.backgroundImage,
+                      backgroundSize: TEXTURE.backgroundSize,
+                      color: layer.ink,
+                      flexGrow: layer.weight,
+                      flexBasis: `${(layer.weight / total) * 100}%`,
+                      minHeight: 28,
+                    }}
+                  >
+                    {layer.label}
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         )}
       </div>

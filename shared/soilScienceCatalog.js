@@ -139,7 +139,7 @@ export const BLEND_SCIENCE = [
   {
     slug: 'stoned-apes-blend',
     name: "Stoned Ape's Blend",
-    use: 'Mycorrhizal top-dress. Formula amounts remain catalog-driven while the current recipe is confirmed.',
+    use: 'Mycorrhizal top-dress for planting holes and the root zone.',
     ingredients: [
       dairy,
       vermicompost,
@@ -256,25 +256,25 @@ export const BLEND_SCIENCE = [
   {
     slug: 'plantpal',
     name: 'PlantPal',
-    use: 'Catalog usage stays data-driven. Confirmed extra use: can also be used as a turf top-dress.',
+    use: 'All-stage nursery mix for seed starts, containers, and patio planters. Can also be used as a turf top-dress.',
     ingredients: [dairy, vermicompost, woodFiber, superBooster],
   },
   {
     slug: 'simons-gold',
     name: "Simon's Gold",
-    use: 'Dairy compost for beds, trees, and planted areas. Application rate stays catalog guidance.',
+    use: 'Dairy compost for beds, trees, and planted areas.',
     ingredients: [dairy],
   },
   {
     slug: 'mikeys-worm-poop',
     name: "Mikey's Worm Poop",
-    use: 'High-quality vermicompost for the root zone. Application rate stays catalog guidance.',
+    use: 'High-quality vermicompost for the root zone.',
     ingredients: [vermicompost],
   },
   {
     slug: 'natures-blanket',
     name: "Nature's Blanket",
-    use: 'Wood-fiber mulch with dairy compost. Official name and mix-in depth stay catalog guidance.',
+    use: 'Wood-fiber mulch with dairy compost. Spread as a surface mulch and keep it off trunks and stems.',
     ingredients: [woodFiber, dairy],
   },
   {
@@ -298,19 +298,19 @@ export const BLEND_SCIENCE = [
   {
     slug: 'tee-top-divot-repair-blend',
     name: 'Tee Top Divot Repair Blend',
-    use: 'Golf course divot repair mix. Formula stays catalog-driven.',
+    use: 'Golf course divot repair mix. Fill, press, and water.',
     ingredients: [dairy, zeolite],
   },
   {
     slug: 'cultivators-rose-blend',
     name: "Cultivator's Rose Blend",
-    use: 'Organic rose plant food. Extras and rate stay catalog-driven.',
+    use: 'Organic rose plant food for garden beds and established roses.',
     ingredients: [dairy, vermicompost],
   },
   {
     slug: 'plugboost',
     name: 'PlugBoost',
-    use: 'Seedling and plug starter mix. Tray depth stays catalog-driven.',
+    use: 'Seedling and plug starter mix for trays and small pots.',
     ingredients: [
       { name: 'Fine growing media', primary: 'structure', secondary: [], benefits: 'A fine, open mix that holds moisture around small seedlings without packing.' },
       dairy,
@@ -319,7 +319,7 @@ export const BLEND_SCIENCE = [
   {
     slug: 'propagrow',
     name: 'PropaGrow',
-    use: 'Propagation and rooting mix. Tray wording stays catalog-driven.',
+    use: 'Propagation and rooting mix for cuttings and young plants.',
     ingredients: [
       { name: 'Open propagation media', primary: 'structure', secondary: [], benefits: 'Keeps air around cuttings while the mix stays evenly moist.' },
       dairy,

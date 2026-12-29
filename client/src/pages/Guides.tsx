@@ -1,7 +1,13 @@
 import { FormEvent, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, useRoute } from "wouter";
-import { GuideHighlightCards, GuideLookInside } from "@/components/guides/GuideLookInside";
+import {
+  GuideHighlightCards,
+  GuideLookInside,
+  GuideMiniPageCards,
+  SONORAN_PREVIEW_CARDS,
+  VERMI_PREVIEW_CARDS,
+} from "@/components/guides/GuideLookInside";
 
 const GUIDES = {
   hub: {
@@ -145,7 +151,7 @@ function VermicompostHighlights({ unlocked }: { unlocked: boolean }) {
       <article className="rounded-[24px] bg-white p-4">
         <h3 className="font-semibold text-[#183a23]">Mikey&apos;s Worm Poop in the garden</h3>
         <p className="mt-2 text-sm leading-6 text-stone-600">
-          High-quality vermicompost feeds the root zone, holds moisture, and inoculates soil. The current bag rate stays on the live product page while the published rate is confirmed.
+          High-quality vermicompost feeds the root zone, holds moisture, and inoculates soil.
         </p>
       </article>
       {unlocked && (
@@ -195,21 +201,23 @@ export default function Guides() {
                 <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#d7c39a]">v9.2 · Look inside</p>
                 <p className="mt-3 font-heading text-2xl font-bold">Sonoran Planting Guide</p>
                 <p className="mt-2 text-sm leading-6 text-white/80">Desert soils, crop blends, confirmed field rates, and the science behind each ingredient.</p>
-                <div className="mt-5 grid grid-cols-3 gap-2">
-                  <div className="h-14 rounded-2xl bg-[#c9842a]" />
-                  <div className="h-14 rounded-2xl bg-[#d7b56d]" />
-                  <div className="h-14 rounded-2xl bg-[#2f7d6d]" />
+                <div className="mt-5">
+                  <GuideMiniPageCards cards={SONORAN_PREVIEW_CARDS} />
                 </div>
+                <span className="mt-4 inline-flex min-h-11 items-center rounded-full bg-[#d7c39a] px-4 text-sm font-semibold text-[#183a23]">
+                  Look Inside & Unlock →
+                </span>
               </Link>
               <Link href="/guides/vermicompost-guide" className="overflow-hidden rounded-[28px] bg-white p-5 text-[#183a23] shadow-[0_16px_36px_rgba(24,58,35,0.08)] ring-1 ring-[#183a23]/10">
                 <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8a6a42]">v2.32 · Look inside</p>
                 <p className="mt-3 font-heading text-2xl font-bold">Vermicompost Guide</p>
                 <p className="mt-2 text-sm leading-6 text-stone-600">High-quality vermicompost, extracts, teas, and living soil at every scale.</p>
-                <div className="mt-5 grid grid-cols-3 gap-2">
-                  <div className="h-14 rounded-2xl bg-[#efe4c8]" />
-                  <div className="h-14 rounded-2xl bg-[#d7b56d]" />
-                  <div className="h-14 rounded-2xl bg-[#3d6b4f]" />
+                <div className="mt-5">
+                  <GuideMiniPageCards cards={VERMI_PREVIEW_CARDS} />
                 </div>
+                <span className="mt-4 inline-flex min-h-11 items-center rounded-full bg-[#183a23] px-4 text-sm font-semibold text-white">
+                  Look Inside & Unlock →
+                </span>
               </Link>
             </div>
             <GuideLookInside guide="sonoran" />

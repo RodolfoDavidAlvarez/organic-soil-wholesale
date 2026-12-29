@@ -76,7 +76,7 @@ function quantityFromCups(cups, bagCf) {
 const STEPS = {
   compost: [
     { title: "Depth", body: "Spread the catalog top-dress depth, or mix into the planting zone as the live product page directs." },
-    { title: "Mixing ratio", body: "Keep the published catalog directions. Do not invent a new field rate." },
+    { title: "Mixing ratio", body: "Follow the published directions on the live product page." },
     { title: "Timing & watering", body: "Apply, then water thoroughly so the compost settles into the root zone." },
     { title: "Arizona tip", body: "In desert heat, water the same day and keep the surface from baking dry." },
   ],
@@ -94,7 +94,7 @@ const STEPS = {
   ],
   clay: [
     { title: "Depth", body: "Work Clay Cure into the clay soil. Do not leave it sitting as a dry crust." },
-    { title: "Mixing ratio", body: "Stay inside the confirmed 5–15 tons per acre range. Withdrawn cup and pound rates are not used." },
+    { title: "Mixing ratio", body: "Stay inside the confirmed 5–15 tons per acre range." },
     { title: "Timing & watering", body: "Apply, then water thoroughly so the blend settles into the clay." },
     { title: "Arizona tip", body: "Clay bakes hard in desert heat. Water the same day and keep the surface from crusting." },
   ],
@@ -160,7 +160,7 @@ export const STUDIO_PRODUCTS = [
     pillars: { nutrients: 4, structure: 3, biology: 5 },
     calcMode: "catalog-depth",
     rateSource: "catalog",
-    fallbackUsage: "Follow the current Mikey's Worm Poop directions on the live product page. The published bag rate is still catalog guidance.",
+    fallbackUsage: "Follow the current Mikey's Worm Poop directions on the live product page.",
     defaultDepthIn: 1,
   }),
   product({
@@ -175,7 +175,7 @@ export const STUDIO_PRODUCTS = [
     pillars: { nutrients: 5, structure: 4, biology: 5 },
     calcMode: "catalog-depth",
     rateSource: "catalog",
-    fallbackUsage: "Use the current SuperBooster directions on the live product page. The application rate remains catalog guidance.",
+    fallbackUsage: "Use the current SuperBooster directions on the live product page.",
     defaultDepthIn: 0.5,
     quotePreferred: true,
   }),
@@ -187,11 +187,11 @@ export const STUDIO_PRODUCTS = [
     image: "/images/optimized/stoned-apes-blend-lifestyle.jpg",
     bagImage: "/images/optimized/stoned-ape10lbs.jpg",
     href: "/products/stoned-apes-blend",
-    whatItDoes: "Mycorrhizal top-dress. Formula amounts stay catalog-driven while the current recipe is confirmed.",
+    whatItDoes: "Mycorrhizal top-dress for planting holes and the root zone.",
     pillars: { nutrients: 3, structure: 3, biology: 5 },
     calcMode: "catalog-depth",
     rateSource: "catalog",
-    fallbackUsage: "Mix into the planting hole or root zone as the live catalog directs. Formula amounts remain catalog guidance.",
+    fallbackUsage: "Mix into the planting hole or root zone as the live product page directs.",
     defaultProject: "trees",
     defaultDepthIn: 1,
     quotePreferred: true,
@@ -238,11 +238,11 @@ export const STUDIO_PRODUCTS = [
     image: "/images/optimized/default-potting-soil-texture.jpg",
     bagImage: "/images/optimized/plantpal-lifestyle.jpg",
     href: "/products/plantpal",
-    whatItDoes: "All-stage nursery mix for seed starts, containers, and patio planters. Main use stays catalog-driven.",
+    whatItDoes: "All-stage nursery mix for seed starts, containers, and patio planters.",
     pillars: { nutrients: 4, structure: 4, biology: 4 },
     calcMode: "fill",
     rateSource: "catalog",
-    fallbackUsage: "Fill pots and containers with PlantPal Plus and water in well. Main use stays catalog guidance.",
+    fallbackUsage: "Fill pots and containers with PlantPal Plus and water in well.",
     bagCf: 1.5,
     defaultProject: "pots",
     defaultDepthIn: 10,
@@ -457,7 +457,7 @@ export const STUDIO_PRODUCTS = [
     image: "/images/optimized/default-potting-soil-texture.jpg",
     bagImage: "/images/optimized/plugboost-lifestyle.jpg",
     href: "/products/plugboost",
-    whatItDoes: "Seedling and plug starter mix. Tray depth stays catalog-driven.",
+    whatItDoes: "Seedling and plug starter mix for trays and small pots.",
     pillars: { nutrients: 3, structure: 5, biology: 3 },
     calcMode: "fill",
     rateSource: "catalog",
@@ -476,7 +476,7 @@ export const STUDIO_PRODUCTS = [
     image: "/images/optimized/default-potting-soil-texture.jpg",
     bagImage: "/images/optimized/propagrow-lifestyle.jpg",
     href: "/products/propagrow",
-    whatItDoes: "Propagation and rooting mix. Tray wording stays catalog-driven.",
+    whatItDoes: "Propagation and rooting mix for cuttings and young plants.",
     pillars: { nutrients: 3, structure: 5, biology: 3 },
     calcMode: "fill",
     rateSource: "catalog",
@@ -534,7 +534,7 @@ export const STUDIO_PRODUCTS = [
     image: "/images/optimized/compost-texture-look.jpg",
     bagImage: "/images/optimized/tee-top-divot-repair-blend-lifestyle.jpg",
     href: "/products/tee-top-divot-repair-blend",
-    whatItDoes: "Golf course divot repair mix. Formula stays catalog-driven.",
+    whatItDoes: "Golf course divot repair mix. Fill, press, and water.",
     pillars: { nutrients: 3, structure: 4, biology: 3 },
     calcMode: "catalog-depth",
     rateSource: "catalog",
@@ -551,7 +551,7 @@ export const STUDIO_PRODUCTS = [
     image: "/images/optimized/compost-texture-look.jpg",
     bagImage: "/images/optimized/cultivators-rose-blend-lifestyle.jpg",
     href: "/products/cultivators-rose-blend",
-    whatItDoes: "Organic rose plant food. Extras and rate stay catalog-driven.",
+    whatItDoes: "Organic rose plant food for garden beds and established roses.",
     pillars: { nutrients: 5, structure: 3, biology: 3 },
     calcMode: "catalog-depth",
     rateSource: "catalog",
@@ -568,11 +568,11 @@ export const STUDIO_PRODUCTS = [
     image: "/images/optimized/mulch-texture-hand.jpg",
     bagImage: "/images/optimized/natures-blanket-lifestyle.jpg",
     href: "/products/natures-blanket",
-    whatItDoes: "Wood-fiber mulch with dairy compost. Official name and mix-in depth stay catalog-driven.",
+    whatItDoes: "Wood-fiber mulch with dairy compost. Spread as a surface mulch and keep it off trunks and stems.",
     pillars: { nutrients: 3, structure: 5, biology: 3 },
     calcMode: "mulch",
     rateSource: "catalog",
-    fallbackUsage: "Apply Nature's Blanket as a surface mulch. Keep it off trunks and stems. Depth stays catalog guidance.",
+    fallbackUsage: "Apply Nature's Blanket as a surface mulch. Keep it off trunks and stems.",
     bagCf: 2,
     defaultDepthIn: 3,
     steps: STEPS.mulch,
@@ -589,7 +589,7 @@ export const STUDIO_PRODUCTS = [
     pillars: { nutrients: 4, structure: 5, biology: 4 },
     calcMode: "mulch",
     rateSource: "catalog",
-    fallbackUsage: "Apply Nature's Blanket Premium as a surface mulch. Keep it off trunks and stems. Depth stays catalog guidance.",
+    fallbackUsage: "Apply Nature's Blanket Premium as a surface mulch. Keep it off trunks and stems.",
     bagCf: 2,
     defaultDepthIn: 3,
     steps: STEPS.mulch,
@@ -760,7 +760,7 @@ function areaFromInput({ lengthFt, widthFt, areaSqFt }) {
 
 function rateLabelFor(product, liveUsageBySlug) {
   if (product.rateSource === "confirmed" && product.confirmedUsage) {
-    return { label: product.confirmedUsage, source: "confirmed", badge: "Confirmed rate" };
+    return { label: product.confirmedUsage, source: "confirmed", badge: "Verified Soil Seed & Water field rate" };
   }
   const live = sanitizeStudioCopy(liveUsageBySlug?.[product.slug] || "");
   const fallback = sanitizeStudioCopy(product.fallbackUsage || "Use the current directions on the live product page.");
@@ -814,7 +814,7 @@ export function calculateProductStudio({
     const tonsPerAcre = clayRate === "light" ? 5 : clayRate === "heavy" ? 15 : 10;
     const pounds = (tonsPerAcre * 2000 * (area || 0)) / 43560;
     quantity = quantityFromPounds(pounds, selected.bagCf);
-    notes.push("Withdrawn rates of 1 cup/sq ft and 5 lb/1,000 sq ft are not used.");
+    notes.push("Verified Soil Seed & Water field rate: 5–15 tons per acre on clay soils.");
     primaryLabel = "Clay Cure needed";
     primaryValue = quantity.pounds;
     primaryUnit = "lb";
@@ -852,9 +852,9 @@ export function calculateProductStudio({
     diagram.amendmentInches = holeDepth * productShare;
     diagram.mixLabel = selected.calcMode === "tree-backfill" ? "1:3 native soil" : "Catalog mix";
     if (selected.calcMode === "tree-backfill") {
-      notes.push("Equal-parts backfill is retired. Artemis uses 1 part blend to 3 parts native soil.");
+      notes.push("Backfill 1 part Artemis Root Boost with 3 parts native soil.");
     } else {
-      notes.push("Tree quantity uses a 3×3 ft planting hole per tree and the live catalog directions.");
+      notes.push("Tree quantity uses a 3×3 ft planting hole per tree and the live product directions.");
     }
   } else if (selected.calcMode === "fill" || project === "pots" || project === "raised-bed") {
     let cubicFeet = 0;
@@ -884,7 +884,7 @@ export function calculateProductStudio({
     diagram.amendmentInches = 0;
     diagram.mulchInches = depth || 3;
     diagram.mixLabel = `${depth || 3} in mulch`;
-    notes.push("Mulch depth is catalog guidance. Keep the layer off trunks and stems.");
+    notes.push("Keep the mulch layer off trunks and stems, then water to settle the fiber.");
   } else if (selected.calcMode === "mix-ratio") {
     const cubicFeet = (area || 0) * ((depth || 0.5) / 12);
     quantity = quantityFromCubicFeet(cubicFeet, selected.bagCf);
@@ -893,7 +893,7 @@ export function calculateProductStudio({
     primaryUnit = "bags";
     diagram.amendmentInches = depth || 0.5;
     diagram.mixLabel = "1:4 native soil";
-    notes.push("Desert Defender currently-sold status is still an open confirmation item.");
+    notes.push("Mix 1 part Desert Defender with 4 parts existing soil, then water thoroughly.");
   } else {
     const cubicFeet = (area || 0) * ((depth || 2) / 12);
     quantity = quantityFromCubicFeet(cubicFeet, selected.bagCf);
@@ -908,7 +908,7 @@ export function calculateProductStudio({
       primaryValue = quantity.bags;
       primaryUnit = "bags";
       diagram.mixLabel = "Catalog depth";
-      notes.push("This quantity follows the live catalog directions and the depth you set. It is catalog guidance.");
+      notes.push("This quantity follows the live product directions and the depth you set.");
     }
   }
 

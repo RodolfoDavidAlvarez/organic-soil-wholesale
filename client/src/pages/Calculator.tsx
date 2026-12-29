@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import { Flower2, LayoutGrid, Leaf, Sprout, Trees, type LucideIcon } from "lucide-react";
 import {
   calculateProductStudio,
   listStudioProducts,
@@ -28,15 +29,31 @@ function publicImage(path?: string) {
   return `/images/optimized/${path}`;
 }
 
-const PROJECT_ICONS: Record<string, string> = {
-  "raised-bed": "🪴",
-  "garden-plot": "🌱",
-  lawn: "🌿",
-  trees: "🌳",
-  pots: "🏺",
+const PROJECT_ICONS: Record<string, LucideIcon> = {
+  "raised-bed": LayoutGrid,
+  "garden-plot": Sprout,
+  lawn: Leaf,
+  trees: Trees,
+  pots: Flower2,
 };
 
+function liveMetrics(result: ReturnType<typeof calculateProductStudio>) {
+  const tiles: Array<{ label: string; value: string }> = [];
+  if (result.product.calcMode === "spray") {
+    tiles.push({ label: "Bottle", value: "32 oz" });
+    return tiles;
+  }
+  if (result.quantity.cups > 0) tiles.push({ label: "Cups", value: String(result.quantity.cups) });
+  if (result.quantity.pounds > 0) tiles.push({ label: "Weight", value: `${result.quantity.pounds} lb` });
+  if (result.quantity.bags > 0) tiles.push({ label: "Bags", value: String(result.quantity.bags) });
+  if (result.quantity.cubicYards > 0) tiles.push({ label: "Cubic yards", value: String(result.quantity.cubicYards) });
+  if (result.areaSqFt > 0) tiles.push({ label: "Area", value: `${result.areaSqFt} sq ft` });
+  return tiles;
+}
+
 export default function Calculator() {
+  const [location] = useLocation();
+  const search = typeof window === "undefined" ? "" : window.location.search;
   const initialSlug = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
     return resolveStudioProduct(params.get("product") || "garden-craft").slug;
@@ -109,7 +126,7 @@ export default function Calculator() {
   const live = data?.[selected.slug];
   const texture = live?.texturePhotoUrl || selected.image;
 
-  const chooseProduct = (slug: string) => {
+  const applyProduct = (slug: string, scroll = true) => {
     const next = resolveStudioProduct(slug);
     setProductSlug(next.slug);
     setProjectType(next.defaultProject);
@@ -124,9 +141,27 @@ export default function Calculator() {
     url.searchParams.set("product", next.slug);
     window.history.replaceState({}, "", `${url.pathname}${url.search}`);
     window.requestAnimationFrame(() => {
-      document.getElementById("product-studio")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.querySelector(`[data-studio-slug="${next.slug}"]`)?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      if (scroll) {
+        document.getElementById("product-studio")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     });
   };
+
+  const chooseProduct = (slug: string) => applyProduct(slug, true);
+
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("product");
+    if (!requested) return;
+    const next = resolveStudioProduct(requested);
+    if (next.slug !== productSlug) applyProduct(next.slug, true);
+    else {
+      window.requestAnimationFrame(() => {
+        document.querySelector(`[data-studio-slug="${next.slug}"]`)?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        document.getElementById("product-studio")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+  }, [location, search]);
 
   const showPlotControls = projectType !== "pots" && projectType !== "trees" && selected.calcMode !== "spray";
   const showDepth = selected.calcMode !== "cups" && selected.calcMode !== "clay-acre" && selected.calcMode !== "turf" && selected.calcMode !== "spray";
@@ -145,12 +180,12 @@ export default function Calculator() {
   }, [productSlug]);
 
   return (
-    <div className="overflow-x-hidden bg-[#f5f5f7] pb-36 text-[#1d2a22]">
+    <div className="overflow-x-hidden bg-[#f5f5f7] pb-28 text-[#1d2a22] [scroll-padding-bottom:7rem] lg:pb-16 lg:[scroll-padding-bottom:0]">
       <Helmet>
         <title>Soil Mix & Application Rate Calculator | Organic Soil Wholesale</title>
         <meta
           name="description"
-          content="Pick a Soil Seed & Water product, set the bed or container size, and get a live quantity with confirmed rates or catalog guidance."
+          content="Pick a Soil Seed & Water product, set the bed or container size, and get a live quantity with verified field rates."
         />
         <link rel="canonical" href="https://organicsoilwholesale.com/calculator" />
       </Helmet>
@@ -162,7 +197,7 @@ export default function Calculator() {
             Pick a Soil Seed & Water Product
           </h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-stone-600">
-            Tap a product, set the space, and watch bags, yards, or cups update live. Confirmed rates stay locked. Open rates stay labeled as catalog guidance.
+            Tap a product, set the space, and watch bags, yards, or cups update live.
           </p>
         </div>
       </section>
@@ -191,6 +226,7 @@ export default function Calculator() {
               <button
                 key={item.slug}
                 type="button"
+                data-studio-slug={item.slug}
                 onClick={() => chooseProduct(item.slug)}
                 className={`w-[148px] shrink-0 snap-start overflow-hidden rounded-[24px] bg-white text-left shadow-[0_8px_24px_rgba(24,58,35,0.06)] ring-1 transition ${
                   active ? "ring-2 ring-[#183a23]" : "ring-[#183a23]/8"
@@ -229,19 +265,22 @@ export default function Calculator() {
           <article className="rounded-[28px] bg-white p-4 shadow-[0_10px_30px_rgba(24,58,35,0.06)]">
             <p className="text-sm font-semibold text-[#183a23]">Project preset</p>
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {STUDIO_PROJECTS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setProjectType(item.id)}
-                  className={`flex min-h-12 items-center gap-2 rounded-2xl px-3 text-left text-sm font-semibold ${
-                    projectType === item.id ? "bg-[#183a23] text-white" : "bg-[#f6f3ea] text-[#183a23]"
-                  }`}
-                >
-                  <span aria-hidden>{PROJECT_ICONS[item.id]}</span>
-                  {item.label}
-                </button>
-              ))}
+              {STUDIO_PROJECTS.map((item) => {
+                const Icon = PROJECT_ICONS[item.id] || Sprout;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setProjectType(item.id)}
+                    className={`flex min-h-12 items-center gap-2 rounded-2xl px-3 text-left text-sm font-semibold ${
+                      projectType === item.id ? "bg-[#183a23] text-white" : "bg-[#f6f3ea] text-[#183a23]"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden />
+                    {item.label}
+                  </button>
+                );
+              })}
             </div>
 
             <p className="mt-5 text-sm font-semibold text-[#183a23]">Soil type</p>
@@ -311,28 +350,18 @@ export default function Calculator() {
                 <h2 className="mt-1 font-heading text-2xl font-bold text-[#183a23]">{result.primaryValue} {result.primaryUnit}</h2>
                 <p className="text-sm text-stone-500">{result.primaryLabel}</p>
               </div>
-              <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${result.rateSource === "confirmed" ? "bg-[#e7f3ea] text-[#183a23]" : "bg-[#f4ead4] text-[#8a6a42]"}`}>
+              <span className={`max-w-[11rem] rounded-full px-3 py-1 text-right text-[11px] font-bold leading-4 ${result.rateSource === "confirmed" ? "bg-[#e7f3ea] text-[#183a23]" : "bg-[#f4ead4] text-[#8a6a42]"}`}>
                 {result.rateBadge}
               </span>
             </div>
             <p className="mt-3 text-sm leading-6 text-stone-600">{result.rateLabel}</p>
             <dl className="mt-4 grid grid-cols-2 gap-2">
-              <div className="rounded-2xl bg-[#f6f3ea] p-3">
-                <dt className="text-[11px] uppercase tracking-wide text-stone-500">Bags</dt>
-                <dd className="text-xl font-bold tabular-nums">{result.quantity.bags}</dd>
-              </div>
-              <div className="rounded-2xl bg-[#f6f3ea] p-3">
-                <dt className="text-[11px] uppercase tracking-wide text-stone-500">Cubic yards</dt>
-                <dd className="text-xl font-bold tabular-nums">{result.quantity.cubicYards}</dd>
-              </div>
-              <div className="rounded-2xl bg-[#f6f3ea] p-3">
-                <dt className="text-[11px] uppercase tracking-wide text-stone-500">Cups</dt>
-                <dd className="text-xl font-bold tabular-nums">{result.quantity.cups || "—"}</dd>
-              </div>
-              <div className="rounded-2xl bg-[#f6f3ea] p-3">
-                <dt className="text-[11px] uppercase tracking-wide text-stone-500">Area</dt>
-                <dd className="text-xl font-bold tabular-nums">{result.areaSqFt} sq ft</dd>
-              </div>
+              {liveMetrics(result).map((tile) => (
+                <div key={tile.label} className="rounded-2xl bg-[#f6f3ea] p-3">
+                  <dt className="text-[11px] uppercase tracking-wide text-stone-500">{tile.label}</dt>
+                  <dd className="text-xl font-bold tabular-nums">{tile.value}</dd>
+                </div>
+              ))}
             </dl>
             <div className="mt-4">
               <SoilCrossSection
@@ -392,7 +421,7 @@ export default function Calculator() {
         </div>
       </section>
 
-      <div className={`fixed inset-x-0 bottom-0 z-40 border-t border-[#183a23]/10 bg-white/95 p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] backdrop-blur transition lg:hidden ${showStickyCta ? "translate-y-0" : "pointer-events-none translate-y-full"}`}>
+      <div className={`fixed inset-x-0 bottom-0 z-40 border-t border-[#183a23]/10 bg-white/95 p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] backdrop-blur-md transition lg:hidden ${showStickyCta ? "translate-y-0" : "pointer-events-none translate-y-full"}`}>
         <div className="mx-auto flex max-w-6xl gap-2">
           <Link href={result.href} className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#183a23]/15 bg-white px-4 text-sm font-semibold text-[#183a23]">
             View product

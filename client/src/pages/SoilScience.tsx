@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "wouter";
+import { Layers, Leaf, Sprout, Trees } from "lucide-react";
 import {
   BLEND_SCIENCE,
   CONVENTIONAL_VS_SSW,
@@ -15,6 +16,12 @@ const PILLAR_SCORES: Record<string, { nutrients: number; structure: number; biol
   structure: { nutrients: 2, structure: 5, biology: 2 },
   biology: { nutrients: 3, structure: 3, biology: 5 },
 };
+
+const PILLAR_ICONS = {
+  nutrients: Leaf,
+  structure: Layers,
+  biology: Sprout,
+} as const;
 
 export default function SoilScience() {
   const [pillar, setPillar] = useState(INGREDIENT_ROLES[0]?.id ?? "nutrients");
@@ -57,19 +64,25 @@ export default function SoilScience() {
       <section className="mx-auto max-w-6xl px-4 py-6">
         <p className="text-sm font-semibold text-[#183a23]">3-pillar explorer</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          {INGREDIENT_ROLES.map((role) => (
-            <button
-              key={role.id}
-              type="button"
-              onClick={() => setPillar(role.id)}
-              className={`min-h-[132px] rounded-[24px] p-4 text-left shadow-[0_8px_24px_rgba(24,58,35,0.06)] ${
-                pillar === role.id ? "bg-[#183a23] text-white" : "bg-white text-[#183a23]"
-              }`}
-            >
-              <p className="text-lg font-semibold">{role.label}</p>
-              <p className={`mt-2 text-sm leading-6 ${pillar === role.id ? "text-white/80" : "text-stone-600"}`}>{role.summary}</p>
-            </button>
-          ))}
+          {INGREDIENT_ROLES.map((role) => {
+            const Icon = PILLAR_ICONS[role.id as keyof typeof PILLAR_ICONS] ?? Leaf;
+            return (
+              <button
+                key={role.id}
+                type="button"
+                onClick={() => setPillar(role.id)}
+                className={`min-h-[132px] rounded-[24px] p-4 text-left shadow-[0_8px_24px_rgba(24,58,35,0.06)] ${
+                  pillar === role.id ? "bg-[#183a23] text-white" : "bg-white text-[#183a23]"
+                }`}
+              >
+                <span className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl ${pillar === role.id ? "bg-white/10" : "bg-[#f6f3ea]"}`}>
+                  <Icon className="h-5 w-5" aria-hidden />
+                </span>
+                <p className="mt-3 text-lg font-semibold">{role.label}</p>
+                <p className={`mt-2 text-sm leading-6 ${pillar === role.id ? "text-white/80" : "text-stone-600"}`}>{role.summary}</p>
+              </button>
+            );
+          })}
         </div>
         <div className="mt-4 rounded-[28px] bg-white p-4 shadow-[0_8px_24px_rgba(24,58,35,0.06)]">
           <p className="text-sm font-semibold text-[#183a23]">{activeRole.label} in this blend</p>
@@ -124,6 +137,7 @@ export default function SoilScience() {
           >
             Calculate how much you need →
           </Link>
+          <p className="mt-2 text-sm text-stone-500">Opens the calculator with {blend?.name || "Garden Craft"} already selected.</p>
         </div>
       </section>
 
@@ -140,10 +154,11 @@ export default function SoilScience() {
               key={row.material}
               type="button"
               onClick={() => setMaterial(row.material)}
-              className={`min-h-12 rounded-[22px] px-4 py-3 text-left text-sm font-semibold ${
+              className={`flex min-h-12 items-center gap-3 rounded-[22px] px-4 py-3 text-left text-sm font-semibold ${
                 material === row.material ? "bg-[#183a23] text-white" : "bg-white text-[#183a23] ring-1 ring-[#183a23]/8"
               }`}
             >
+              <Trees className="h-4 w-4 shrink-0" aria-hidden />
               {row.material}
             </button>
           ))}
