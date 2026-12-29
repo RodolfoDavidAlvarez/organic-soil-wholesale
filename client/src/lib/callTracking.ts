@@ -131,7 +131,8 @@ export function isCallTrackingExcludedPath(
     path.startsWith("/pay-and-pickup") ||
     path.startsWith("/drive-through") ||
     path === "/plant-bingo" ||
-    path === "/plant-bingo.html"
+    path === "/plant-bingo.html" ||
+    path === "/unsubscribe"
   );
 }
 

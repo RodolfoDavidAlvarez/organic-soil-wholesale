@@ -4,11 +4,8 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
-import { handleResendNewsletterWebhook } from '../../shared/newsletterEngagement.js'
-import {
-  readRawBody,
-  verifyResendWebhookSignature,
-} from '../../shared/resendWebhookVerify.js'
+import { processResendWebhookRequest } from '../../shared/resendWebhookHttp.js'
+import { readRawBody } from '../../shared/resendWebhookVerify.js'
 
 export const config = {
   api: {
@@ -30,38 +27,18 @@ export default async function handler(req, res) {
 
   try {
     const rawBody = await readRawBody(req)
-    const secret = process.env.RESEND_WEBHOOK_SECRET
-
-    if (secret) {
-      const verified = verifyResendWebhookSignature(rawBody, req.headers, secret)
-      if (!verified.ok) {
-        console.error('[Resend Webhook] signature failed:', verified.reason)
-        return res.status(401).json({ error: 'Invalid signature', reason: verified.reason })
-      }
-    } else {
-      console.warn('[Resend Webhook] RESEND_WEBHOOK_SECRET unset — accepting unsigned payload')
-    }
-
-    let event
-    try {
-      event = JSON.parse(rawBody || '{}')
-    } catch {
-      return res.status(400).json({ error: 'Invalid JSON' })
-    }
-
     const url = process.env.SUPABASE_URL
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY
-    if (!url || !key) {
-      console.error('[Resend Webhook] Supabase env missing')
-      return res.status(500).json({ error: 'Server misconfigured' })
-    }
-
-    const db = createClient(url, key)
-    const result = await handleResendNewsletterWebhook(db, event)
-    return res.status(200).json({ received: true, ...result })
+    const db = url && key ? createClient(url, key) : null
+    const result = await processResendWebhookRequest({
+      rawBody,
+      headers: req.headers,
+      env: process.env,
+      supabase: db,
+    })
+    return res.status(result.status).json(result.body)
   } catch (error) {
     console.error('[Resend Webhook] processing error:', error?.message || error)
-    // Non-2xx so Resend retries
     return res.status(500).json({ received: false, error: 'Processing error' })
   }
 }

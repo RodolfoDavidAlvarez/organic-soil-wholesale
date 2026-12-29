@@ -5333,8 +5333,13 @@ ${pages}
 
       try {
         const db = await getSupabase();
-        const { unsubscribeNewsletterContact } = await import('../shared/newsletterEngagement.js');
-        await unsubscribeNewsletterContact(db, normalizedEmail, reason);
+        const { syncUnsubscribe } = await import('../shared/unsubscribeSync.js');
+        await syncUnsubscribe({
+          supabase: db,
+          email: normalizedEmail,
+          reason,
+          source: 'website',
+        });
         // Suppression is durable before attempting cancellation. A transient
         // provider failure is retried by the minute worker, never a resubscribe.
         let cancellationDb;
@@ -5351,7 +5356,7 @@ ${pages}
         return res.json({ success: true, message: 'Unsubscribed successfully' });
       } catch (e) {
         console.error('[Unsubscribe] Error:', e?.message || e);
-        return res.status(500).json({ error: 'Failed to update subscription status' });
+        return res.status(500).json({ error: 'Unable to update subscription status' });
       }
     }
 
@@ -5381,26 +5386,34 @@ ${pages}
     // POST /api/resend/webhook — fallback if dedicated api/resend/webhook.js is not hit
     if (path === '/api/resend/webhook' && req.method === 'POST') {
       try {
-        const { readRawBody, verifyResendWebhookSignature } = await import('../shared/resendWebhookVerify.js');
+        const { readRawBody } = await import('../shared/resendWebhookVerify.js');
+        const { processResendWebhookRequest } = await import('../shared/resendWebhookHttp.js');
         const rawBody = await readRawBody(req);
-        const secret = process.env.RESEND_WEBHOOK_SECRET;
-        if (secret) {
-          const verified = verifyResendWebhookSignature(rawBody, req.headers, secret);
-          if (!verified.ok) {
-            console.error('[Resend Webhook] signature failed:', verified.reason);
-            return res.status(401).json({ error: 'Invalid signature', reason: verified.reason });
-          }
-        }
-        let event = req.body;
-        if (rawBody && (!event || typeof event !== 'object' || !event.type)) {
-          event = JSON.parse(rawBody);
-        }
         const db = await getSupabase();
-        const { handleResendNewsletterWebhook } = await import('../shared/newsletterEngagement.js');
-        const result = await handleResendNewsletterWebhook(db, event);
-        return res.json({ received: true, ...result });
+        const result = await processResendWebhookRequest({
+          rawBody,
+          headers: req.headers,
+          env: process.env,
+          supabase: db,
+        });
+        return res.status(result.status).json(result.body);
       } catch (e) {
         console.error('[Resend Webhook] Error:', e?.message || e);
+        return res.status(500).json({ received: false, error: 'Processing error' });
+      }
+    }
+
+    // POST Shopify customer unsubscribe webhooks
+    if (
+      (path === '/api/shopify/unsubscribe-webhook' || path === '/api/webhooks/shopify-customers') &&
+      req.method === 'POST'
+    ) {
+      try {
+        const { handleShopifyUnsubscribeHttp } = await import('../shared/shopifyUnsubscribeWebhook.js');
+        const db = await getSupabase();
+        return handleShopifyUnsubscribeHttp(req, res, { env: process.env, supabase: db });
+      } catch (e) {
+        console.error('[Shopify Webhook] Error:', e?.message || e);
         return res.status(500).json({ received: false, error: 'Processing error' });
       }
     }

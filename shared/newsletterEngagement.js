@@ -2,6 +2,11 @@
  *  Source of truth: Supabase only — no Airtable.
  */
 
+import { isEmailMarketingSuppressed } from './emailSuppression.js'
+import { syncResendMarketingContact, syncUnsubscribe, unsubscribeNewsletterContact } from './unsubscribeSync.js'
+
+export { unsubscribeNewsletterContact }
+
 function deviceFromUserAgent(ua) {
   if (!ua) return 'unknown'
   const s = String(ua).toLowerCase()
@@ -16,6 +21,15 @@ function normalizeEmail(to) {
   return raw?.toLowerCase?.().trim() || null
 }
 
+function eventEmail(data) {
+  return (
+    normalizeEmail(data?.to) ||
+    normalizeEmail(data?.email) ||
+    normalizeEmail(data?.contact?.email) ||
+    null
+  )
+}
+
 function newsletterIdFromTags(tags) {
   if (!tags) return null
   if (Array.isArray(tags)) {
@@ -24,6 +38,20 @@ function newsletterIdFromTags(tags) {
   }
   if (typeof tags === 'object') {
     return tags.newsletter_id || tags.campaign || null
+  }
+  return null
+}
+
+function newsletterIdFromHeaders(headers) {
+  if (!headers) return null
+  if (Array.isArray(headers)) {
+    const match = headers.find((item) =>
+      ['x-newsletter-id', 'x-campaign-id', 'newsletter_id'].includes(String(item?.name || '').toLowerCase()),
+    )
+    return match?.value || null
+  }
+  if (typeof headers === 'object') {
+    return headers['x-newsletter-id'] || headers['X-Newsletter-Id'] || headers.newsletter_id || headers['x-campaign-id'] || null
   }
   return null
 }
@@ -140,13 +168,29 @@ export async function subscribeNewsletterContact(
 
   if (lookupError) throw lookupError
 
+  if (await isEmailMarketingSuppressed(supabase, normalizedEmail)) {
+    try {
+      await syncResendMarketingContact({ supabase, email: normalizedEmail, unsubscribed: true })
+    } catch (error) {
+      console.error('[Newsletter Subscribe] Failed to keep suppressed contact unsubscribed in Resend:', error?.message || error)
+    }
+    return { status: 'opted_out' }
+  }
+
   if (existing) {
     const optedOut =
       existing.newsletter_subscribed === false ||
       Boolean(existing.newsletter_unsubscribed_at) ||
       ['Bounced', 'Complained'].includes(existing.newsletter_verification_status)
 
-    if (optedOut) return { status: 'opted_out' }
+    if (optedOut) {
+      try {
+        await syncResendMarketingContact({ supabase, email: normalizedEmail, unsubscribed: true })
+      } catch (error) {
+        console.error('[Newsletter Subscribe] Failed to keep opted-out contact unsubscribed in Resend:', error?.message || error)
+      }
+      return { status: 'opted_out' }
+    }
 
     const patch = {
       newsletter_subscribed: true,
@@ -185,18 +229,7 @@ export async function subscribeNewsletterContact(
   return { status: 'subscribed', existing: false }
 }
 
-/** DB-only unsubscribe. Airtable sync removed permanently. */
-export async function unsubscribeNewsletterContact(supabase, normalizedEmail, reason) {
-  const { data, error } = await supabase.rpc('unsubscribe_email_address', {
-    p_email: String(normalizedEmail || '').trim().toLowerCase(),
-    p_reason: typeof reason === 'string' ? reason.slice(0, 1000) : null,
-  })
-  if (error) throw error
-  if (!data?.updated) throw new Error('Unsubscribe was not persisted')
-  return data
-}
-
-async function resolveNewsletterId(supabase, newsletterId, resendEmailId, email) {
+async function resolveNewsletterId(supabase, { newsletterId, resendEmailId, broadcastId }) {
   if (newsletterId) return newsletterId
   if (resendEmailId) {
     const { data: send } = await supabase
@@ -206,23 +239,67 @@ async function resolveNewsletterId(supabase, newsletterId, resendEmailId, email)
       .maybeSingle()
     if (send?.newsletter_id) return send.newsletter_id
   }
-  if (email) {
+  if (broadcastId) {
     const { data: send } = await supabase
       .from('newsletter_email_sends')
       .select('newsletter_id')
-      .eq('email', email)
-      .in('status', ['scheduled', 'sent', 'delivered', 'opened', 'clicked'])
-      .order('created_at', { ascending: false })
-      .limit(1)
+      .eq('resend_email_id', broadcastId)
       .maybeSingle()
     if (send?.newsletter_id) return send.newsletter_id
   }
   return null
 }
 
-export async function handleResendNewsletterWebhook(supabase, event) {
+async function suppressFromResendEvent(supabase, email, reason, options, { skipResend = false } = {}) {
+  return syncUnsubscribe({
+    supabase,
+    email,
+    reason,
+    source: 'resend',
+    skipResend,
+    env: options.env,
+    fetchImpl: options.fetchImpl,
+  })
+}
+
+async function handleResendContactEvent(supabase, event, options) {
+  const type = event?.type
+  const data = event?.data || {}
+  const email = eventEmail(data)
+  if (!email) return { skipped: true, type }
+
+  if (type === 'contact.updated') {
+    if (data.unsubscribed !== true) {
+      return { skipped: true, type, email, reason: 'not_unsubscribed' }
+    }
+    await suppressFromResendEvent(supabase, email, 'Resend contact unsubscribed', options, { skipResend: true })
+    return { ok: true, type, email, unsubscribed: true }
+  }
+
+  if (type === 'contact.deleted') {
+    await suppressFromResendEvent(supabase, email, 'Resend contact deleted', options, { skipResend: true })
+    return { ok: true, type, email, unsubscribed: true }
+  }
+
+  return { skipped: true, type, email }
+}
+
+export async function handleResendNewsletterWebhook(supabase, event, options = {}) {
   const { type, data } = event || {}
-  const email = normalizeEmail(data?.to)
+  const opts = { env: options.env || process.env, fetchImpl: options.fetchImpl || globalThis.fetch }
+
+  if (type === 'contact.updated' || type === 'contact.deleted') {
+    return handleResendContactEvent(supabase, event, opts)
+  }
+
+  if (type === 'suppression.added') {
+    const email = eventEmail(data)
+    if (!email) return { skipped: true, type }
+    await suppressFromResendEvent(supabase, email, data?.reason || 'Resend suppression added', opts)
+    return { ok: true, type, email, unsubscribed: true }
+  }
+
+  const email = eventEmail(data)
   if (!email) return { skipped: true }
 
   const kind = eventKind(type)
@@ -230,12 +307,11 @@ export async function handleResendNewsletterWebhook(supabase, event) {
   const now = new Date().toISOString()
   const resendEmailId = data?.email_id ?? null
   const clickUrl = data?.click?.link || data?.link || null
-  const newsletterId = await resolveNewsletterId(
-    supabase,
-    newsletterIdFromTags(data?.tags),
+  const newsletterId = await resolveNewsletterId(supabase, {
+    newsletterId: newsletterIdFromTags(data?.tags) || newsletterIdFromHeaders(data?.headers),
     resendEmailId,
-    email,
-  )
+    broadcastId: data?.broadcast_id || null,
+  })
 
   const tracked = new Set([
     'sent',
@@ -258,7 +334,7 @@ export async function handleResendNewsletterWebhook(supabase, event) {
   const suppressContact = kind === 'complained' || kind === 'suppressed' || hardBounce
 
   if (suppressContact) {
-    await unsubscribeNewsletterContact(supabase, email, `Resend ${kind}`)
+    await suppressFromResendEvent(supabase, email, `Resend ${kind}`, opts)
   }
 
   const { data: customer } = await supabase
