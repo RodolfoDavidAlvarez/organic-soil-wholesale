@@ -259,6 +259,72 @@ export const BLEND_SCIENCE = [
     use: 'Catalog usage stays data-driven. Confirmed extra use: can also be used as a turf top-dress.',
     ingredients: [dairy, vermicompost, woodFiber, superBooster],
   },
+  {
+    slug: 'simons-gold',
+    name: "Simon's Gold",
+    use: 'Dairy compost for beds, trees, and planted areas. Application rate stays catalog guidance.',
+    ingredients: [dairy],
+  },
+  {
+    slug: 'mikeys-worm-poop',
+    name: "Mikey's Worm Poop",
+    use: 'High-quality vermicompost for the root zone. Application rate stays catalog guidance.',
+    ingredients: [vermicompost],
+  },
+  {
+    slug: 'natures-blanket',
+    name: "Nature's Blanket",
+    use: 'Wood-fiber mulch with dairy compost. Official name and mix-in depth stay catalog guidance.',
+    ingredients: [woodFiber, dairy],
+  },
+  {
+    slug: 'zeolite',
+    name: 'Zeolite',
+    use: 'Mineral conditioner for water holding and nutrient holding.',
+    ingredients: [zeolite],
+  },
+  {
+    slug: 'skmicrosource',
+    name: 'SK Microsource',
+    use: 'Volcanic tuff for sulfur and potassium nutrition in desert soils.',
+    ingredients: [skm],
+  },
+  {
+    slug: 'carbo-charge',
+    name: 'Carbo Charge',
+    use: 'Fall application: 1 cup per square foot, work into the top 1/2 inch, and water in.',
+    ingredients: [biochar],
+  },
+  {
+    slug: 'tee-top-divot-repair-blend',
+    name: 'Tee Top Divot Repair Blend',
+    use: 'Golf course divot repair mix. Formula stays catalog-driven.',
+    ingredients: [dairy, zeolite],
+  },
+  {
+    slug: 'cultivators-rose-blend',
+    name: "Cultivator's Rose Blend",
+    use: 'Organic rose plant food. Extras and rate stay catalog-driven.',
+    ingredients: [dairy, vermicompost],
+  },
+  {
+    slug: 'plugboost',
+    name: 'PlugBoost',
+    use: 'Seedling and plug starter mix. Tray depth stays catalog-driven.',
+    ingredients: [
+      { name: 'Fine growing media', primary: 'structure', secondary: [], benefits: 'A fine, open mix that holds moisture around small seedlings without packing.' },
+      dairy,
+    ],
+  },
+  {
+    slug: 'propagrow',
+    name: 'PropaGrow',
+    use: 'Propagation and rooting mix. Tray wording stays catalog-driven.',
+    ingredients: [
+      { name: 'Open propagation media', primary: 'structure', secondary: [], benefits: 'Keeps air around cuttings while the mix stays evenly moist.' },
+      dairy,
+    ],
+  },
 ];
 
 export const WOOD_FIBER_COMPARISON = [

@@ -8,131 +8,175 @@ import {
   WOOD_FIBER_COMPARISON,
   groupIngredientsByRole,
 } from "@shared/soilScienceCatalog.js";
+import { PillarMeters } from "@/components/studio/StudioBits";
+
+const PILLAR_SCORES: Record<string, { nutrients: number; structure: number; biology: number }> = {
+  nutrients: { nutrients: 5, structure: 2, biology: 2 },
+  structure: { nutrients: 2, structure: 5, biology: 2 },
+  biology: { nutrients: 3, structure: 3, biology: 5 },
+};
 
 export default function SoilScience() {
-  const [selectedSlug, setSelectedSlug] = useState(BLEND_SCIENCE[0]?.slug ?? "");
+  const [pillar, setPillar] = useState(INGREDIENT_ROLES[0]?.id ?? "nutrients");
+  const [selectedSlug, setSelectedSlug] = useState(BLEND_SCIENCE.find((item) => item.slug === "garden-craft")?.slug ?? BLEND_SCIENCE[0]?.slug ?? "");
+  const [material, setMaterial] = useState(WOOD_FIBER_COMPARISON[2]?.material ?? WOOD_FIBER_COMPARISON[0]?.material ?? "");
+
   const blend = useMemo(
     () => BLEND_SCIENCE.find((item) => item.slug === selectedSlug) ?? BLEND_SCIENCE[0],
     [selectedSlug],
   );
   const groups = groupIngredientsByRole(blend?.ingredients ?? []);
+  const activeRole = INGREDIENT_ROLES.find((role) => role.id === pillar) ?? INGREDIENT_ROLES[0];
+  const activeGroup = groups.find((group) => group.id === pillar);
+  const comparison = WOOD_FIBER_COMPARISON.find((row) => row.material === material) ?? WOOD_FIBER_COMPARISON[0];
+  const scores = PILLAR_SCORES[pillar] ?? PILLAR_SCORES.nutrients;
 
   return (
-    <div className="bg-[#f7f6f1] text-[#1d2a22]">
+    <div className="overflow-x-hidden bg-[#f5f5f7] pb-16 text-[#1d2a22]">
       <Helmet>
         <title>Why Every Ingredient Is in the Mix | Organic Soil Wholesale</title>
         <meta
           name="description"
-          content="See why Soil Seed & Water blends each ingredient for nutrients, physical structure, and biology, and how pre-composted wood fiber compares with peat, coir, and raw wood fiber."
+          content="Explore nutrients, physical structure, and biology in Soil Seed & Water blends, then compare pre-composted wood fiber with peat, coir, and raw wood fiber."
         />
         <link rel="canonical" href="https://organicsoilwholesale.com/soil-science" />
       </Helmet>
 
-      <section className="border-b border-[#264027]/10 bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#8a6a42]">
-            Sonoran Planting Guide v9.2
-          </p>
-          <h1 className="mt-3 max-w-3xl font-heading text-3xl font-bold leading-tight text-[#183a23] sm:text-5xl">
+      <section className="bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#8a6a42]">Sonoran Planting Guide v9.2</p>
+          <h1 className="mt-3 max-w-3xl font-heading text-[2rem] font-bold leading-tight text-[#183a23] sm:text-5xl">
             Why every ingredient is in the mix
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-stone-600">
-            Soil Seed & Water blends are built from three working groups: nutrients, physical structure, and biology.
-            Choose a blend to see the primary role of each ingredient, then compare pre-composted wood fiber with peat, coir, and raw wood fiber.
+            Tap a pillar, choose a blend, and see how nutrients, physical structure, and biology work together. Then calculate how much you need.
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/calculator" className="inline-flex min-h-11 items-center rounded-full bg-[#183a23] px-5 text-sm font-semibold text-white">
-              Open the calculator
-            </Link>
-            <Link href="/guides/sonoran-planting-guide" className="inline-flex min-h-11 items-center rounded-full border border-[#183a23]/20 bg-white px-5 text-sm font-semibold text-[#183a23]">
-              Get the planting guide
-            </Link>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 py-6">
+        <p className="text-sm font-semibold text-[#183a23]">3-pillar explorer</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          {INGREDIENT_ROLES.map((role) => (
+            <button
+              key={role.id}
+              type="button"
+              onClick={() => setPillar(role.id)}
+              className={`min-h-[132px] rounded-[24px] p-4 text-left shadow-[0_8px_24px_rgba(24,58,35,0.06)] ${
+                pillar === role.id ? "bg-[#183a23] text-white" : "bg-white text-[#183a23]"
+              }`}
+            >
+              <p className="text-lg font-semibold">{role.label}</p>
+              <p className={`mt-2 text-sm leading-6 ${pillar === role.id ? "text-white/80" : "text-stone-600"}`}>{role.summary}</p>
+            </button>
+          ))}
+        </div>
+        <div className="mt-4 rounded-[28px] bg-white p-4 shadow-[0_8px_24px_rgba(24,58,35,0.06)]">
+          <p className="text-sm font-semibold text-[#183a23]">{activeRole.label} in this blend</p>
+          <div className="mt-3">
+            <PillarMeters {...scores} />
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-10">
-        <div className="grid gap-3 sm:grid-cols-3">
-          {INGREDIENT_ROLES.map((role) => (
-            <div key={role.id} className="rounded-2xl border border-[#264027]/10 bg-white p-4">
-              <h2 className="text-lg font-semibold text-[#183a23]">{role.label}</h2>
-              <p className="mt-2 text-sm leading-6 text-stone-600">{role.summary}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 pb-10">
-        <div className="rounded-3xl border border-[#264027]/10 bg-white p-4 sm:p-6">
-          <label htmlFor="blend-select" className="text-sm font-semibold text-[#183a23]">
-            Choose a blend
-          </label>
-          <select
-            id="blend-select"
-            value={blend?.slug}
-            onChange={(event) => setSelectedSlug(event.target.value)}
-            className="mt-2 min-h-11 w-full rounded-xl border border-[#264027]/15 bg-[#f7f6f1] px-3 text-base"
-          >
+      <section className="mx-auto max-w-6xl px-4 pb-6">
+        <div className="rounded-[28px] bg-white p-4 shadow-[0_8px_24px_rgba(24,58,35,0.06)] sm:p-6">
+          <p className="text-sm font-semibold text-[#183a23]">Choose a blend</p>
+          <div className="mt-3 flex flex-wrap gap-2">
             {BLEND_SCIENCE.map((item) => (
-              <option key={item.slug} value={item.slug}>
+              <button
+                key={item.slug}
+                type="button"
+                onClick={() => setSelectedSlug(item.slug)}
+                className={`min-h-11 rounded-full px-4 text-sm font-semibold ${
+                  selectedSlug === item.slug ? "bg-[#183a23] text-white" : "bg-[#f6f3ea] text-[#183a23]"
+                }`}
+              >
                 {item.name}
-              </option>
+              </button>
             ))}
-          </select>
-          <p className="mt-3 text-sm leading-6 text-stone-600">{blend?.use}</p>
+          </div>
+          <p className="mt-4 text-sm leading-6 text-stone-600">{blend?.use}</p>
           <div className="mt-5 grid gap-3 lg:grid-cols-3">
             {groups.map((group) => (
-              <section key={group.id} className="rounded-2xl bg-[#f7f6f1] p-4">
-                <h3 className="font-semibold text-[#183a23]">{group.label}</h3>
+              <section
+                key={group.id}
+                className={`rounded-[22px] p-4 ${group.id === pillar ? "bg-[#183a23] text-white" : "bg-[#f6f3ea]"}`}
+              >
+                <h3 className="font-semibold">{group.label}</h3>
                 <ul className="mt-3 space-y-3">
-                  {group.items.map((item) => (
+                  {(group.id === pillar ? activeGroup?.items ?? group.items : group.items).map((item) => (
                     <li key={item.name}>
                       <p className="text-sm font-semibold">{item.name}</p>
-                      <p className="mt-1 text-sm leading-6 text-stone-600">{item.benefits}</p>
+                      <p className={`mt-1 text-sm leading-6 ${group.id === pillar ? "text-white/80" : "text-stone-600"}`}>{item.benefits}</p>
                     </li>
                   ))}
+                  {group.items.length === 0 && (
+                    <li className={`text-sm ${group.id === pillar ? "text-white/70" : "text-stone-500"}`}>No primary ingredients in this pillar.</li>
+                  )}
                 </ul>
               </section>
             ))}
           </div>
+          <Link
+            href={`/calculator?product=${blend?.slug || "garden-craft"}`}
+            className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#183a23] px-5 text-sm font-semibold text-white sm:w-auto"
+          >
+            Calculate how much you need →
+          </Link>
         </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-4 pb-14">
         <h2 className="font-heading text-2xl font-bold text-[#183a23] sm:text-3xl">
-          Pre-composted wood fiber vs. peat, coir, and raw wood fiber
+          Pre-composted wood fiber vs. peat, coir, and raw wood
         </h2>
         <p className="mt-3 max-w-3xl text-base leading-7 text-stone-600">
           Most commercial potting mixes use peat or coco coir as relatively inert bulking agents. Soil Seed & Water composts wood fiber before blending, so Nature&apos;s Blanket and the nursery mixes arrive with structure, nutrients, and living biology.
         </p>
-        <div className="mt-6 grid gap-3">
+        <div className="mt-5 grid gap-2">
           {WOOD_FIBER_COMPARISON.map((row) => (
-            <article key={row.material} className="rounded-2xl border border-[#264027]/10 bg-white p-4 sm:p-5">
-              <h3 className="text-lg font-semibold text-[#183a23]">{row.material}</h3>
-              <p className="mt-2 text-sm font-medium text-[#8a6a42]">{row.processing}</p>
-              <p className="mt-2 text-sm leading-6 text-stone-600">{row.contribution}</p>
+            <button
+              key={row.material}
+              type="button"
+              onClick={() => setMaterial(row.material)}
+              className={`min-h-12 rounded-[22px] px-4 py-3 text-left text-sm font-semibold ${
+                material === row.material ? "bg-[#183a23] text-white" : "bg-white text-[#183a23] ring-1 ring-[#183a23]/8"
+              }`}
+            >
+              {row.material}
+            </button>
+          ))}
+        </div>
+        <article className="mt-4 rounded-[28px] bg-white p-5 shadow-[0_8px_24px_rgba(24,58,35,0.06)]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8a6a42]">{comparison.processing}</p>
+          <h3 className="mt-2 text-xl font-semibold text-[#183a23]">{comparison.material}</h3>
+          <p className="mt-3 text-sm leading-6 text-stone-600">{comparison.contribution}</p>
+        </article>
+        <div className="mt-4 grid gap-3">
+          {CONVENTIONAL_VS_SSW.map((row) => (
+            <article key={row.role} className="rounded-[24px] bg-white p-4 ring-1 ring-[#183a23]/8">
+              <p className="text-sm font-semibold text-[#183a23]">{row.role}</p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-2xl bg-[#f6f3ea] p-3">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-stone-500">Peat or coir base</p>
+                  <p className="mt-2 text-sm leading-6 text-stone-600">{row.conventional}</p>
+                </div>
+                <div className="rounded-2xl bg-[#e7f3ea] p-3">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#183a23]">Soil Seed & Water</p>
+                  <p className="mt-2 text-sm leading-6 text-stone-700">{row.ssw}</p>
+                </div>
+              </div>
             </article>
           ))}
         </div>
-        <div className="mt-6 overflow-x-auto rounded-2xl border border-[#264027]/10 bg-white">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-[#183a23] text-white">
-              <tr>
-                <th className="px-4 py-3 font-semibold">Role</th>
-                <th className="px-4 py-3 font-semibold">Conventional peat or coir base</th>
-                <th className="px-4 py-3 font-semibold">Soil Seed & Water blends</th>
-              </tr>
-            </thead>
-            <tbody>
-              {CONVENTIONAL_VS_SSW.map((row) => (
-                <tr key={row.role} className="border-t border-[#264027]/10 align-top">
-                  <td className="px-4 py-3 font-semibold text-[#183a23]">{row.role}</td>
-                  <td className="px-4 py-3 leading-6 text-stone-600">{row.conventional}</td>
-                  <td className="px-4 py-3 leading-6 text-stone-600">{row.ssw}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+          <Link href="/calculator?product=natures-blanket-premium" className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#183a23] px-5 text-sm font-semibold text-white">
+            Calculate how much you need →
+          </Link>
+          <Link href="/guides/sonoran-planting-guide" className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#183a23]/15 bg-white px-5 text-sm font-semibold text-[#183a23]">
+            Get the planting guide
+          </Link>
         </div>
       </section>
     </div>

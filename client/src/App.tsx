@@ -403,6 +403,7 @@ function App() {
   const isCareers = location.startsWith("/careers") || location === "/jobs";
   const isSchools = location === "/schools" || location.startsWith("/schools/");
   const isGiftCard = location === "/giftcard" || location.startsWith("/giftcard/") || location === "/gift-card" || location === "/gift-cards";
+  const isStudioFlow = location === "/calculator" || location === "/soil-science" || location === "/guides" || location.startsWith("/guides/");
   const isLandscaperSupply = isLandscaperSupplyProject || location.startsWith("/landscaper-supply");
   const showStandardLayout = !isLandscaperSupply && !isPayAndPickup && !isTriviaGame && !isCheckoutFlow && !isDriveThruAdmin && !isAdminPanel && !isRepresentativeLanding && !isCRMCapture && !isUnsubscribe && !isOperationsCalendar && !isClientSurvey && !isSocialLinks && !isGiveawayCampaign;
 
@@ -453,7 +454,7 @@ function App() {
                     <ScrollToTop />
                     <CallTrackingRouteSync />
                     <Analytics />
-                    {showStandardLayout && !isQuoteFlow && !isProductFlow && !isOfferFlow && !isCareers && !isSchools && !isGiftCard && !isPlantBingo && <FloatingCTA />}
+                    {showStandardLayout && !isQuoteFlow && !isProductFlow && !isOfferFlow && !isCareers && !isSchools && !isGiftCard && !isPlantBingo && !isStudioFlow && <FloatingCTA />}
                     {showStandardLayout && <QuoteCartDrawer />}
                     {GROK_ASSISTANT_ENABLED && <GrokWidget />}
                   </div>
