@@ -9,6 +9,8 @@ import {
 } from '../shared/eventStaffNotifications.js';
 import { submitEventSignup, validateEventSignup } from '../shared/sswEventRegistrations.js';
 import { EVENTS_HUB_KEYS, listEventsHub } from '../shared/sswEventCatalog.js';
+import { subscribeEventMarketingContact } from '../shared/eventMarketingGuard.js';
+import { submitPlantBingoRegistration } from '../shared/plantBingoEvent.js';
 
 function createDb() {
   const rows = [];
@@ -19,6 +21,13 @@ function createDb() {
         return {
           select() { return this; },
           ilike() { return this; },
+          maybeSingle: async () => ({ data: null, error: null }),
+        };
+      }
+      if (table === 'message_suppressions') {
+        return {
+          select() { return this; },
+          eq() { return this; },
           maybeSingle: async () => ({ data: null, error: null }),
         };
       }
@@ -175,4 +184,100 @@ test('generic event signup stores intake fields and notifies the full team', asy
   assert.equal(sent.length, 5);
   assert.deepEqual(sent.map((item) => item.to).sort(), getEventStaffRecipients().map((person) => person.email).sort());
   assert.equal(sent.every((item) => item.subject === STAFF_EVENT_SIGNUP_SUBJECT), true);
+});
+
+test('suppressed or unsubscribed emails are not re-subscribed by event marketing opt-in', async () => {
+  let subscribeCalls = 0;
+  const subscribeNewsletterContact = async () => {
+    subscribeCalls += 1;
+    return { status: 'subscribed' };
+  };
+
+  const suppressedDb = {
+    from(table) {
+      if (table === 'message_suppressions') {
+        return {
+          select() { return this; },
+          eq() { return this; },
+          maybeSingle: async () => ({ data: { destination: 'riley@example.com' }, error: null }),
+        };
+      }
+      throw new Error(`unexpected table ${table}`);
+    },
+  };
+  const suppressed = await subscribeEventMarketingContact(suppressedDb, subscribeNewsletterContact, {
+    email: 'Riley@Example.com',
+  });
+  assert.equal(suppressed.status, 'opted_out');
+  assert.equal(subscribeCalls, 0);
+
+  const unsubscribedDb = {
+    from(table) {
+      if (table === 'message_suppressions') {
+        return {
+          select() { return this; },
+          eq() { return this; },
+          maybeSingle: async () => ({ data: null, error: null }),
+        };
+      }
+      if (table === 'sp_customers') {
+        return {
+          select() { return this; },
+          ilike() { return this; },
+          maybeSingle: async () => ({
+            data: {
+              newsletter_subscribed: false,
+              newsletter_unsubscribed_at: '2026-10-01T00:00:00.000Z',
+            },
+            error: null,
+          }),
+        };
+      }
+      throw new Error(`unexpected table ${table}`);
+    },
+  };
+  const unsubscribed = await subscribeEventMarketingContact(unsubscribedDb, subscribeNewsletterContact, {
+    email: 'riley@example.com',
+  });
+  assert.equal(unsubscribed.status, 'opted_out');
+  assert.equal(subscribeCalls, 0);
+});
+
+test('Plant Bingo marketing opt-in does not resubscribe a suppressed guest', async () => {
+  const db = createDb();
+  db.from = ((original) => (table) => {
+    if (table === 'message_suppressions') {
+      return {
+        select() { return this; },
+        eq() { return this; },
+        maybeSingle: async () => ({ data: { destination: 'jordan@example.com' }, error: null }),
+      };
+    }
+    return original(table);
+  })(db.from.bind(db));
+
+  let subscribeCalls = 0;
+  const result = await submitPlantBingoRegistration({
+    db,
+    input: {
+      name: 'Jordan Lee',
+      email: 'Jordan@Example.com',
+      phone: '(623) 263-3386',
+      eventUpdatesConsent: true,
+      marketingConsent: true,
+      customerType: 'home-gardener',
+      zipCode: '85012',
+      sessionKey: 'session-1',
+    },
+    subscribeNewsletterContact: async () => {
+      subscribeCalls += 1;
+      return { status: 'subscribed' };
+    },
+    resend: null,
+    recipients: [],
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.created, true);
+  assert.equal(subscribeCalls, 0);
+  assert.equal(result.marketingSyncStatus, 'opted_out');
 });

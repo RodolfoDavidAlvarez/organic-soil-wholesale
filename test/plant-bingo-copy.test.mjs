@@ -217,6 +217,15 @@ test('Plant Bingo copy never uses banned product wording', () => {
   assert.match(page, /spots remaining/);
   assert.match(page, /Session 1/);
   assert.match(page, /Session 2/);
+  assert.match(page, /First 3 bingo cards are complimentary, then \$3 per additional card/);
+  assert.match(page, /There is no tiebreaker/);
+  assert.match(page, /both win a plant/);
+  assert.doesNotMatch(page, /bingo sheets/i);
+  assert.doesNotMatch(page, /livestream|live stream/i);
+  assert.doesNotMatch(page, /trucking/i);
+  assert.match(catalog, /January 15–17, 2027/);
+  assert.match(catalog, /Saturday, February 13, 2027/);
+  assert.doesNotMatch(catalog, /February 15/);
   assert.doesNotMatch(page, /waitlist/i);
   assert.match(readFileSync('shared/plantBingoEvent.js', 'utf8'), /PLANT_BINGO_SESSION_CAPACITY = 50/);
   assert.doesNotMatch(page, /waitlist/i);

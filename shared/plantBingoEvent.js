@@ -26,6 +26,7 @@ import {
   getEventStaffRecipients,
   sendEventStaffNotifications,
 } from './eventStaffNotifications.js';
+import { subscribeEventMarketingContact } from './eventMarketingGuard.js';
 
 export const PLANT_BINGO_EVENT = Object.freeze({
   key: 'plant-bingo-2027-01-23',
@@ -464,7 +465,8 @@ function guestEmailHtml({ registration, selectedEvents = [] }) {
             <ul style="margin:0 0 14px;padding-left:18px;font-size:15px;line-height:1.6;">${eventItems}</ul>
             <p style="margin:0 0 8px;font-size:15px;line-height:1.6;"><strong>Saturday, January 23, 2027</strong><br>${escapeHtml(session ? `${session.name} · ${session.label}` : '2:00–5:00 PM and 5:00–8:00 PM')} Phoenix time</p>
             <p style="margin:0 0 14px;font-size:15px;line-height:1.6;"><strong>Nurturing Nature storefront</strong><br>4750 N Central Ave, Suite 100, Phoenix, AZ</p>
-            <p style="margin:0 0 14px;font-size:15px;line-height:1.6;">First 3 bingo sheets are complimentary. Additional sheets are $3. Bingo daubers are $3. Stickers are complimentary.</p>
+            <p style="margin:0 0 14px;font-size:15px;line-height:1.6;">First 3 bingo cards are complimentary. Additional cards are $3. Bingo daubers are $3. Stickers are complimentary.</p>
+            <p style="margin:0 0 14px;font-size:15px;line-height:1.6;">There is no tiebreaker. If two verified players bingo in the same round, both win a plant. The first person to call bingo gets first pick.</p>
             <p style="margin:0 0 18px;font-size:15px;line-height:1.6;">11 rounds. Prizes include lush plants in a semi-hydroponic setup, Sabrina Kills Bugs, and Mikey's Worm Poop — high-quality vermicompost.</p>
             <p style="margin:0 0 10px;"><a href="${PLANT_BINGO_EVENT.mapsUrl}" style="color:#1d3b2a;font-weight:700;">Get directions</a></p>
             <p style="margin:0;"><a href="${PLANT_BINGO_EVENT.canonicalUrl}" style="color:#1d3b2a;font-weight:700;">View the event page</a></p>
@@ -601,7 +603,14 @@ export async function submitPlantBingoRegistration({
   const saved = primary;
   const created = createdResults.length > 0;
   const alreadyRegistered = !created;
-  const selectedSummaries = selectedEvents.map(publicEventSummary);
+  const session = getPlantBingoSession(validation.registration.sessionKey);
+  const selectedSummaries = selectedEvents.map((event) => {
+    const summary = publicEventSummary(event);
+    if (event.key === PLANT_BINGO_EVENT.key && session) {
+      summary.whenLabel = `Saturday, January 23, 2027 · ${session.name} · ${session.label}`;
+    }
+    return summary;
+  });
 
   let marketingSyncStatus = saved.registration.marketing_sync_status;
   if (
@@ -610,7 +619,7 @@ export async function submitPlantBingoRegistration({
     && typeof subscribeNewsletterContact === 'function'
   ) {
     try {
-      const result = await subscribeNewsletterContact(db, {
+      const result = await subscribeEventMarketingContact(db, subscribeNewsletterContact, {
         email: validation.registration.email,
         name: validation.registration.fullName,
         phone: validation.registration.phone,
@@ -666,7 +675,6 @@ export async function submitPlantBingoRegistration({
     }
   }
 
-  const session = getPlantBingoSession(validation.registration.sessionKey);
   const message = alreadyRegistered
     ? "You're already on the list!"
     : selectedEvents.length > 1

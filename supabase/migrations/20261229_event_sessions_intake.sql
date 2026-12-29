@@ -21,6 +21,7 @@ comment on column public.sp_event_registrations.session_key is
   'Plant Bingo session: session-1 (2-5 PM) or session-2 (5-8 PM). Existing Plant Bingo rows map to session-2.';
 
 -- Original Plant Bingo RSVPs were for the 5:00-8:00 PM night, now Session 2.
+-- Re-run this backfill after deploy if any pre-session RSVP still has a null session_key.
 update public.sp_event_registrations
 set session_key = 'session-2',
     updated_at = now()

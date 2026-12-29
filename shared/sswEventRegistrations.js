@@ -24,6 +24,7 @@ import {
   saveCatalogEventRegistration,
   serializePlantBingoAttribution,
 } from './plantBingoEvent.js';
+import { subscribeEventMarketingContact } from './eventMarketingGuard.js';
 
 export function eventsHubPayload() {
   return {
@@ -137,7 +138,7 @@ export async function submitEventSignup({
   let marketingSyncStatus = saved.registration.marketing_sync_status;
   if (saved.created && validation.registration.marketingConsent && typeof subscribeNewsletterContact === 'function') {
     try {
-      const result = await subscribeNewsletterContact(db, {
+      const result = await subscribeEventMarketingContact(db, subscribeNewsletterContact, {
         email: validation.registration.email,
         name: validation.registration.fullName,
         phone: validation.registration.phone,

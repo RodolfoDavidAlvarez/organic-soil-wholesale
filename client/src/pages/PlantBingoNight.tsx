@@ -41,12 +41,20 @@ const FLYER_PRINT_PNG = "/images/plant-bingo-flyer-print.png";
 const FLYER_FB_WEBP = "/images/plant-bingo-flyer-fb.webp";
 const FLYER_FB_PNG = "/images/plant-bingo-flyer-fb.png";
 const QR_PNG = "/assets/plant-bingo-qr.png";
-const GOOGLE_CALENDAR_URL =
-  "https://calendar.google.com/calendar/render?action=TEMPLATE" +
-  "&text=Plant%20Bingo%20Night%20%E2%80%94%20Nurturing%20Nature" +
-  "&dates=20270123T210000Z%2F20270124T000000Z" +
-  "&details=Free%20entry%20with%20RSVP.%20First%203%20bingo%20sheets%20are%20complimentary.%20https%3A%2F%2Fwww.organicsoilwholesale.com%2Fplant-bingo" +
-  "&location=Nurturing%20Nature%2C%204750%20N%20Central%20Ave%2C%20Suite%20100%2C%20Phoenix%2C%20AZ";
+const SESSION_CALENDAR = {
+  "session-1": {
+    googleDates: "20270123T210000Z%2F20270124T000000Z",
+    icsStart: "20270123T210000Z",
+    icsEnd: "20270124T000000Z",
+    label: "Session 1 · 2:00 PM – 5:00 PM",
+  },
+  "session-2": {
+    googleDates: "20270124T000000Z%2F20270124T030000Z",
+    icsStart: "20270124T000000Z",
+    icsEnd: "20270124T030000Z",
+    label: "Session 2 · 5:00 PM – 8:00 PM",
+  },
+} as const;
 
 const SOCIALS = [
   { label: "Soil Seed & Water on Instagram", href: "https://www.instagram.com/soilseedandwater/" },
@@ -58,10 +66,10 @@ const SOCIALS = [
 ] as const;
 
 const RUN_OF_SHOW = [
-  { time: "5:00 PM", title: "Doors Open & Check-In", detail: "Grab your 3 complimentary bingo sheets, stickers, snacks, and browse the storefront." },
-  { time: "5:15 PM", title: "Welcome Remarks", detail: "Vanessa from Nurturing Nature and Rodolfo Alvarez from Soil Seed & Water." },
-  { time: "5:30–7:45 PM", title: "11 Rounds of Plant Bingo", detail: "Each round has its own prize: lush plants in a semi-hydroponic setup, Sabrina Kills Bugs, and Mikey's Worm Poop — high-quality vermicompost." },
-  { time: "7:45–8:00 PM", title: "Closing & Garden Class Sign-Ups", detail: "Final shopping and Garden Class #1: Spring Soil sign-ups." },
+  { time: "Doors", title: "Doors Open & Check-In", detail: "Grab your 3 complimentary bingo cards, stickers, snacks, and browse the storefront. Session 1 starts at 2:00 PM. Session 2 starts at 5:00 PM." },
+  { time: "+15 min", title: "Welcome Remarks", detail: "Vanessa from Nurturing Nature and Rodolfo Alvarez from Soil Seed & Water." },
+  { time: "11 rounds", title: "Plant Bingo", detail: "Each round has its own prize: lush plants in a semi-hydroponic setup, Sabrina Kills Bugs, and Mikey's Worm Poop — high-quality vermicompost." },
+  { time: "Close", title: "Closing & Garden Class Sign-Ups", detail: "Final shopping and Garden Class #1: Soil Health & Spring Prep sign-ups. Session 1 ends at 5:00 PM. Session 2 ends at 8:00 PM." },
 ] as const;
 
 const PAGE_EVENTS = listSswEvents(PLANT_BINGO_PAGE_EVENT_KEYS);
@@ -79,6 +87,7 @@ type Confirmation = {
   alreadyRegistered: boolean;
   message: string;
   name: string;
+  sessionKey: string;
   selectedEvents: SelectedEvent[];
 };
 
@@ -121,7 +130,23 @@ function fireMetaLead() {
   }
 }
 
-function downloadIcs() {
+function calendarForSession(sessionKey: string) {
+  return SESSION_CALENDAR[sessionKey as keyof typeof SESSION_CALENDAR] || SESSION_CALENDAR["session-2"];
+}
+
+function googleCalendarUrl(sessionKey: string) {
+  const calendar = calendarForSession(sessionKey);
+  return (
+    "https://calendar.google.com/calendar/render?action=TEMPLATE" +
+    "&text=Plant%20Bingo%20Night%20%E2%80%94%20Nurturing%20Nature" +
+    `&dates=${calendar.googleDates}` +
+    "&details=Free%20entry%20with%20RSVP.%20First%203%20bingo%20cards%20are%20complimentary.%20https%3A%2F%2Fwww.organicsoilwholesale.com%2Fplant-bingo" +
+    "&location=Nurturing%20Nature%2C%204750%20N%20Central%20Ave%2C%20Suite%20100%2C%20Phoenix%2C%20AZ"
+  );
+}
+
+function downloadIcs(sessionKey: string) {
+  const calendar = calendarForSession(sessionKey);
   const ics = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -129,13 +154,13 @@ function downloadIcs() {
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    "UID:plant-bingo-2027-01-23@organicsoilwholesale.com",
+    `UID:plant-bingo-2027-01-23-${sessionKey || "session-2"}@organicsoilwholesale.com`,
     "DTSTAMP:20261228T000000Z",
-    "DTSTART:20270123T210000Z",
-    "DTEND:20270124T000000Z",
-    "SUMMARY:Plant Bingo Night — Nurturing Nature",
+    `DTSTART:${calendar.icsStart}`,
+    `DTEND:${calendar.icsEnd}`,
+    `SUMMARY:Plant Bingo Night — ${calendar.label}`,
     `LOCATION:${ADDRESS}`,
-    "DESCRIPTION:Free entry with RSVP. First 3 bingo sheets are complimentary. https://www.organicsoilwholesale.com/plant-bingo",
+    "DESCRIPTION:Free entry with RSVP. First 3 bingo cards are complimentary. https://www.organicsoilwholesale.com/plant-bingo",
     "END:VEVENT",
     "END:VCALENDAR",
   ].join("\r\n");
@@ -184,6 +209,20 @@ const EVENT_SCHEMA = {
     url: CANONICAL,
     validFrom: "2026-12-28",
   },
+  subEvent: [
+    {
+      "@type": "Event",
+      name: "Plant Bingo Night · Session 1",
+      startDate: "2027-01-23T14:00:00-07:00",
+      endDate: "2027-01-23T17:00:00-07:00",
+    },
+    {
+      "@type": "Event",
+      name: "Plant Bingo Night · Session 2",
+      startDate: "2027-01-23T17:00:00-07:00",
+      endDate: "2027-01-23T20:00:00-07:00",
+    },
+  ],
   location: {
     "@type": "Place",
     name: "Nurturing Nature storefront",
@@ -326,6 +365,7 @@ export default function PlantBingoNight() {
         alreadyRegistered: Boolean(body.alreadyRegistered),
         message: body.message || "You're on the list!",
         name,
+        sessionKey: body.sessionKey || sessionKey,
         selectedEvents: Array.isArray(body.selectedEvents) && body.selectedEvents.length
           ? body.selectedEvents
           : selectedEvents.map((item) => ({
@@ -356,7 +396,7 @@ export default function PlantBingoNight() {
         <title>Plant Bingo Night | Free RSVP · Phoenix · Jan 23, 2027</title>
         <meta
           name="description"
-          content="RSVP free for Plant Bingo Night by Soil Seed & Water on Saturday, January 23, 2027. Choose Session 1 (2–5 PM) or Session 2 (5–8 PM) at Nurturing Nature, 4750 N Central Ave, Suite 100, Phoenix. First 3 bingo sheets complimentary."
+          content="RSVP free for Plant Bingo Night by Soil Seed & Water on Saturday, January 23, 2027. Choose Session 1 (2–5 PM) or Session 2 (5–8 PM) at Nurturing Nature, 4750 N Central Ave, Suite 100, Phoenix. First 3 bingo cards complimentary."
         />
         <link rel="canonical" href={CANONICAL} />
         <meta property="og:type" content="website" />
@@ -536,10 +576,10 @@ export default function PlantBingoNight() {
                 <div className="mt-4 grid gap-2">
                   {confirmation.selectedEvents.some((item) => item.key === "plant-bingo-2027-01-23") ? (
                     <>
-                      <a href={GOOGLE_CALENDAR_URL} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-md bg-[#173526] px-4 text-sm font-bold text-white">
+                      <a href={googleCalendarUrl(confirmation.sessionKey)} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-md bg-[#173526] px-4 text-sm font-bold text-white">
                         Add Plant Bingo to Google Calendar
                       </a>
-                      <button type="button" onClick={downloadIcs} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-[#173526] px-4 text-sm font-bold text-[#173526]">
+                      <button type="button" onClick={() => downloadIcs(confirmation.sessionKey)} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-[#173526] px-4 text-sm font-bold text-[#173526]">
                         <Download className="h-4 w-4" /> Download Plant Bingo .ics
                       </button>
                     </>
@@ -679,8 +719,9 @@ export default function PlantBingoNight() {
             <h2 className="mt-2 font-heading text-2xl font-bold text-[#173526]">How Plant Bingo works</h2>
             <ul className="mt-4 grid gap-3 text-sm leading-6 text-[#3d4f43]">
               <li>Free entry with RSVP.</li>
-              <li>First 3 bingo sheets are complimentary, then $3 per additional sheet.</li>
+              <li>First 3 bingo cards are complimentary, then $3 per additional card.</li>
               <li>Bingo daubers are $3. Stickers are complimentary.</li>
+              <li>There is no tiebreaker. If two verified players bingo in the same round, both win a plant. The first person to call bingo gets first pick.</li>
               <li>11 rounds with a prize each round: 9 lush plants in a semi-hydroponic setup, 1 Sabrina Kills Bugs, and 1 bag of Mikey&apos;s Worm Poop — high-quality vermicompost.</li>
             </ul>
           </section>
@@ -688,7 +729,7 @@ export default function PlantBingoNight() {
           <section className="rounded-[1.5rem] border border-[#ddd3bc] bg-white p-5 shadow-sm sm:p-7">
             <h2 className="font-heading text-2xl font-bold text-[#173526]">Run of show</h2>
             <p className="mt-2 text-sm leading-6 text-[#4b5d51]">
-              Session 1 runs 2:00–5:00 PM. Session 2 runs 5:00–8:00 PM. Each session has its own check-in and 11 rounds. Times below are for Session 2; Session 1 follows the same order three hours earlier.
+              Session 1 runs 2:00–5:00 PM. Session 2 runs 5:00–8:00 PM. Each session has its own check-in and 11 rounds.
             </p>
             <ol className="mt-5 space-y-4">
               {RUN_OF_SHOW.map((item) => (
