@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { applyConfirmedProductCopy } from '../shared/confirmedProductCopy.js';
+import { sanitizeSswPublicProduct } from '../shared/sswPublicProductCopy.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -54,7 +56,7 @@ export function loadProductData() {
         seoKeywords: product["SEO Keywords"],
         marketingNote: product["Marketing Note"]
       };
-    });
+    }).map((product) => sanitizeSswPublicProduct(applyConfirmedProductCopy(product)));
   };
   
   return [

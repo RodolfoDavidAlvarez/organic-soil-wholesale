@@ -45,6 +45,8 @@ import {
   priceCatalogCheckoutItems,
   supabaseCatalogProductLoader,
 } from '../shared/catalogCheckoutPricing.js';
+import { applyConfirmedProductCopy } from '../shared/confirmedProductCopy.js';
+import { captureGuideLead } from '../shared/guideLeadCapture.js';
 import { nonBundleProductSubtotal, resolvePromoBundle } from '../shared/promoBundles.js';
 import {
   checkoutDiscountNotes,
@@ -2472,7 +2474,7 @@ Use "" for fields you cannot clearly read. NEVER guess.`
       const rawSizes = Array.isArray(p.size_price_options) ? p.size_price_options : [];
       const normalizedSizes = rawSizes.map(normalizeSizeOption).filter(Boolean);
       const additionalImages = filterBlockedProductImages(p.id, p.additional_images ?? p.additionalImages);
-      return sanitizeSswPublicProduct(normalizeV5ProductRecord({
+      return sanitizeSswPublicProduct(applyConfirmedProductCopy(normalizeV5ProductRecord({
         ...p,
         // Provide both camelCase and snake_case so existing clients keep working
         size_price_options: normalizedSizes,
@@ -2483,7 +2485,7 @@ Use "" for fields you cannot clearly read. NEVER guess.`
         additionalImages,
         productType: p.product_type ?? p.productType ?? p.name,
         displayTitle: p.display_title ?? p.displayTitle ?? p.name,
-      }));
+      })));
     };
 
     // Products list — heavy free-text fields stripped (only the grid needs
@@ -5111,6 +5113,32 @@ ${pages}
       } catch (error) {
         console.error('[Workshop RSVP] Error:', error?.message || error);
         return res.status(500).json({ error: 'We could not save your RSVP. Please try again.' });
+      }
+    }
+
+    // POST /api/guides/subscribe - QR book lead magnet capture
+    if (path === '/api/guides/subscribe' && req.method === 'POST') {
+      try {
+        const result = await captureGuideLead({
+          db: await getSupabase(),
+          resend: process.env.RESEND_API_KEY ? await getResend() : null,
+          email: req.body?.email,
+          name: req.body?.name,
+          consent: Boolean(req.body?.consent),
+          website: req.body?.website,
+          guideKey: req.body?.guideKey,
+          clientUrl: process.env.CLIENT_URL || 'https://organicsoilwholesale.com',
+        });
+        if (!result.ok) return res.status(result.status || 400).json({ error: result.error });
+        return res.json({
+          success: true,
+          message: result.message,
+          guidePath: result.guidePath,
+          emailSent: result.emailSent,
+        });
+      } catch (error) {
+        console.error('[guides] subscribe failed:', error?.message || error);
+        return res.status(500).json({ error: 'We could not save your request. Please try again.' });
       }
     }
 

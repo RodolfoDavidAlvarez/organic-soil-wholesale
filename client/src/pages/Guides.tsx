@@ -1,0 +1,217 @@
+import { FormEvent, useMemo, useState } from "react";
+import { Helmet } from "react-helmet-async";
+import { Link, useRoute } from "wouter";
+
+const GUIDES = {
+  hub: {
+    key: "guides",
+    path: "/guides",
+    title: "Soil Seed & Water field guides",
+    eyebrow: "QR guides",
+    description: "Scan from the bag or nursery display, enter your email, and open the digital guide on this phone.",
+  },
+  sonoran: {
+    key: "sonoran-planting-guide",
+    path: "/guides/sonoran-planting-guide",
+    title: "Sonoran Planting Guide",
+    eyebrow: "Sonoran Desert edition, v9.2",
+    description: "A practical planting guide for desert soils, with the science behind each Soil Seed & Water ingredient.",
+  },
+  vermicompost: {
+    key: "vermicompost-guide",
+    path: "/guides/vermicompost-guide",
+    title: "Vermicompost Guide",
+    eyebrow: "Michael McMahon, v2.32",
+    description: "How high-quality vermicompost and compost extracts build living soil, from a backyard bed to a commercial windrow.",
+  },
+} as const;
+
+function GuideCapture({ guideKey, unlocked, onUnlock }: { guideKey: string; unlocked: boolean; onUnlock: () => void }) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [website, setWebsite] = useState("");
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    setSubmitting(true);
+    setError("");
+    try {
+      const response = await fetch("/api/guides/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, consent, website, guideKey }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "We could not save your request.");
+      setMessage(data.message || "Your guide is ready.");
+      onUnlock();
+    } catch (submitError: any) {
+      setError(submitError?.message || "Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (unlocked) {
+    return (
+      <div className="rounded-2xl border border-[#264027]/10 bg-white p-4">
+        <p className="text-sm font-semibold text-[#183a23]">{message || "Digital guide unlocked."}</p>
+        <p className="mt-2 text-sm leading-6 text-stone-600">Keep this page open. The highlights below are ready now.</p>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="rounded-2xl border border-[#264027]/10 bg-white p-4 sm:p-5">
+      <h2 className="text-lg font-semibold text-[#183a23]">Get instant digital access</h2>
+      <p className="mt-2 text-sm leading-6 text-stone-600">Enter your email to unlock the guide on this page.</p>
+      <label className="mt-4 block text-sm font-semibold">
+        Name
+        <input value={name} onChange={(event) => setName(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-[#264027]/15 px-3 font-normal" />
+      </label>
+      <label className="mt-3 block text-sm font-semibold">
+        Email
+        <input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-[#264027]/15 px-3 font-normal" />
+      </label>
+      <label className="sr-only">
+        Website
+        <input tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} />
+      </label>
+      <label className="mt-3 flex min-h-11 items-start gap-2 text-sm leading-6">
+        <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1 h-5 w-5" />
+        Send me the guide and occasional growing notes from Soil Seed & Water.
+      </label>
+      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+      <button type="submit" disabled={submitting} className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#183a23] px-5 text-sm font-semibold text-white disabled:opacity-60">
+        {submitting ? "Saving…" : "Unlock the guide"}
+      </button>
+    </form>
+  );
+}
+
+function SonoranHighlights({ unlocked }: { unlocked: boolean }) {
+  return (
+    <div className="space-y-4">
+      <article className="rounded-2xl bg-white p-4">
+        <h3 className="font-semibold text-[#183a23]">Three jobs in every blend</h3>
+        <p className="mt-2 text-sm leading-6 text-stone-600">
+          Nutrients feed the plant. Physical structure holds air and water. Biology brings living organisms into the root zone.
+          Twenty-six of the 27 multi-ingredient blends combine all three.
+        </p>
+      </article>
+      <article className="rounded-2xl bg-white p-4">
+        <h3 className="font-semibold text-[#183a23]">Wood fiber is composted first</h3>
+        <p className="mt-2 text-sm leading-6 text-stone-600">
+          Pre-composted wood fiber still creates air space, and it arrives with more nutrients and microbes than raw wood, with less nitrogen drawdown.
+        </p>
+      </article>
+      {unlocked && (
+        <>
+          <article className="rounded-2xl bg-white p-4">
+            <h3 className="font-semibold text-[#183a23]">Desert planting pattern</h3>
+            <p className="mt-2 text-sm leading-6 text-stone-600">
+              Match the blend to the crop: Seriokai for avocado and citrus, Pomona for peach and apple, Artemis for figs and pomegranates, Bacchus for grapes, Oasis for date palms. Nature&apos;s Blanket is the surface mulch, kept off the trunk.
+            </p>
+          </article>
+          <article className="rounded-2xl bg-white p-4">
+            <h3 className="font-semibold text-[#183a23]">Confirmed field rates</h3>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-stone-600">
+              <li>Clay Cure: 5–15 tons per acre on clay soils.</li>
+              <li>Silky Silt Saver: 1 cup per square foot on silty soils.</li>
+              <li>Artemis Root Boost: backfill 1:3 with native soil.</li>
+              <li>Amazonian Dark Earth: 20% biochar and 80% dairy compost.</li>
+            </ul>
+          </article>
+        </>
+      )}
+    </div>
+  );
+}
+
+function VermicompostHighlights({ unlocked }: { unlocked: boolean }) {
+  return (
+    <div className="space-y-4">
+      <article className="rounded-2xl bg-white p-4">
+        <h3 className="font-semibold text-[#183a23]">Worms finish what compost starts</h3>
+        <p className="mt-2 text-sm leading-6 text-stone-600">
+          Conventional composting heats the pile. Vermicomposting is the cooler second stage: worms and microbes turn that feedstock into high-quality vermicompost with higher microbial counts and better aggregate structure.
+        </p>
+      </article>
+      <article className="rounded-2xl bg-white p-4">
+        <h3 className="font-semibold text-[#183a23]">Mikey&apos;s Worm Poop in the garden</h3>
+        <p className="mt-2 text-sm leading-6 text-stone-600">
+          High-quality vermicompost feeds the root zone, holds moisture, and inoculates soil. The current bag rate stays on the live product page while the published rate is confirmed.
+        </p>
+      </article>
+      {unlocked && (
+        <>
+          <article className="rounded-2xl bg-white p-4">
+            <h3 className="font-semibold text-[#183a23]">Extract vs. tea</h3>
+            <p className="mt-2 text-sm leading-6 text-stone-600">
+              An extract is a soak and squeeze, used right away as a soil drench. Tea is an aerobic brew, typically 24 hours at home, and is best used as a foliar spray. Keep equipment clean and oxygenated.
+            </p>
+          </article>
+          <article className="rounded-2xl bg-white p-4">
+            <h3 className="font-semibold text-[#183a23]">Use a little of both</h3>
+            <p className="mt-2 text-sm leading-6 text-stone-600">
+              Build the bed with compost, protect it with mulch, top-dress a modest amount of vermicompost, then stretch biology further with extracts or teas.
+            </p>
+          </article>
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function Guides() {
+  const [isSonoran] = useRoute("/guides/sonoran-planting-guide");
+  const [isVermicompost] = useRoute("/guides/vermicompost-guide");
+  const guide = isSonoran ? GUIDES.sonoran : isVermicompost ? GUIDES.vermicompost : GUIDES.hub;
+  const accessFromQuery = useMemo(() => new URLSearchParams(window.location.search).get("access") === "1", []);
+  const [unlocked, setUnlocked] = useState(accessFromQuery);
+
+  return (
+    <div className="min-h-[80vh] bg-[#f4f0e3] text-[#1d2a22]">
+      <Helmet>
+        <title>{guide.title} | Organic Soil Wholesale</title>
+        <meta name="description" content={guide.description} />
+        <link rel="canonical" href={`https://organicsoilwholesale.com${guide.path}`} />
+      </Helmet>
+      <section className="mx-auto max-w-3xl px-4 py-8 sm:py-12">
+        <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#8a6a42]">{guide.eyebrow}</p>
+        <h1 className="mt-3 font-heading text-3xl font-bold leading-tight text-[#183a23]">{guide.title}</h1>
+        <p className="mt-3 text-base leading-7 text-stone-700">{guide.description}</p>
+
+        {guide.key === "guides" ? (
+          <div className="mt-6 grid gap-3">
+            <Link href="/guides/sonoran-planting-guide" className="rounded-2xl border border-[#264027]/10 bg-white p-4">
+              <p className="text-lg font-semibold text-[#183a23]">Sonoran Planting Guide</p>
+              <p className="mt-1 text-sm text-stone-600">Why every ingredient is in the mix, plus desert planting notes.</p>
+            </Link>
+            <Link href="/guides/vermicompost-guide" className="rounded-2xl border border-[#264027]/10 bg-white p-4">
+              <p className="text-lg font-semibold text-[#183a23]">Vermicompost Guide</p>
+              <p className="mt-1 text-sm text-stone-600">High-quality vermicompost, extracts, teas, and living soil at every scale.</p>
+            </Link>
+          </div>
+        ) : (
+          <div className="mt-6 space-y-5">
+            <GuideCapture guideKey={guide.key} unlocked={unlocked} onUnlock={() => setUnlocked(true)} />
+            {guide.key === "sonoran-planting-guide" ? <SonoranHighlights unlocked={unlocked} /> : <VermicompostHighlights unlocked={unlocked} />}
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Link href="/soil-science" className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#183a23] px-5 text-sm font-semibold text-white">
+                See the ingredient science
+              </Link>
+              <Link href="/calculator" className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#183a23]/20 bg-white px-5 text-sm font-semibold text-[#183a23]">
+                Calculate a rate
+              </Link>
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
