@@ -71,6 +71,9 @@ const NewsletterSignup = lazy(() => import("@/pages/NewsletterSignup"));
 const WormCastingsCoupon = lazy(() => import("@/pages/WormCastingsCoupon"));
 const SurveyEntry = lazy(() => import("@/pages/SurveyEntry"));
 const BundleOffers = lazy(() => import("@/pages/BundleOffers"));
+const SoilScience = lazy(() => import("@/pages/SoilScience"));
+const Calculator = lazy(() => import("@/pages/Calculator"));
+const Guides = lazy(() => import("@/pages/Guides"));
 const InstagramLinks = lazy(() => import("@/pages/InstagramLinks"));
 const BigGardenGiveaway = lazy(() => import("@/pages/BigGardenGiveaway"));
 
@@ -208,6 +211,12 @@ function Router() {
         <Route path="/apply" component={CreditApplication} />
         <Route path="/account-form" component={CreditApplication} />
         <Route path="/faq" component={FAQ} />
+        <Route path="/soil-science" component={SoilScience} />
+        <Route path="/ingredients">{() => <RedirectTo href="/soil-science" />}</Route>
+        <Route path="/calculator" component={Calculator} />
+        <Route path="/guides/sonoran-planting-guide" component={Guides} />
+        <Route path="/guides/vermicompost-guide" component={Guides} />
+        <Route path="/guides" component={Guides} />
         <Route path="/order" component={Order} />
         <Route path="/special-request" component={SpecialRequest} />
         <Route path="/landscapers" component={Landscapers} />
