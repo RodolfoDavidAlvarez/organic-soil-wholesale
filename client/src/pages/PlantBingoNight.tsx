@@ -2,8 +2,10 @@ import { FormEvent, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Helmet } from "react-helmet-async";
 import {
   CalendarDays,
+  Check,
   CheckCircle2,
   Clock3,
+  Copy,
   Download,
   Loader2,
   MapPin,
@@ -75,6 +77,22 @@ const RUN_OF_SHOW = [
   { time: "+15 min", title: "Welcome Remarks", detail: "Vanessa from Nurturing Nature and Rodolfo Alvarez from Soil Seed & Water." },
   { time: "11 rounds", title: "Plant Bingo", detail: "Each round has its own prize: lush plants in a semi-hydroponic setup, Sabrina Kills Bugs, and Mikey's Worm Poop — high-quality vermicompost." },
   { time: "Close", title: "Closing & Garden Class Sign-Ups", detail: "Final shopping and Garden Class #1: Soil Health & Spring Prep sign-ups. Session 1 ends at 5:00 PM. Session 2 ends at 8:00 PM." },
+] as const;
+
+const PLANT_BINGO_FAQS = [
+  {
+    question: "Can I win more than one plant?",
+    answer: "Yes! There's no limit to how many rounds you can play.",
+  },
+  {
+    question: "Are kids allowed?",
+    answer: "This is an adults-only event, as we may have alcohol vendors on site.",
+  },
+  {
+    question: "Can I bring a friend?",
+    answer: "Yes! Capacity is limited, so share this signup link with them so they can reserve their spot too.",
+    shareSignupLink: true,
+  },
 ] as const;
 
 const PAGE_EVENTS = listSswEvents(PLANT_BINGO_PAGE_EVENT_KEYS);
@@ -195,6 +213,31 @@ async function shareEvent() {
   await navigator.clipboard.writeText(CANONICAL);
 }
 
+async function copyText(value: string) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(value);
+    return;
+  }
+  const field = document.createElement("textarea");
+  field.value = value;
+  field.setAttribute("readonly", "");
+  field.style.position = "fixed";
+  field.style.left = "-9999px";
+  document.body.appendChild(field);
+  field.select();
+  document.execCommand("copy");
+  field.remove();
+}
+
+function sessionSpotsLabel(session: SessionStatus) {
+  if (session.full) return "This session is full.";
+  const capacity = PLANT_BINGO_SESSIONS.find((item) => item.key === session.key)?.capacity;
+  if (typeof capacity === "number" && session.remaining >= capacity) {
+    return "Capacity is limited";
+  }
+  return `${session.remaining} spots remaining`;
+}
+
 const EVENT_SCHEMA = {
   "@context": "https://schema.org",
   "@type": "Event",
@@ -284,6 +327,7 @@ export default function PlantBingoNight() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [shareNote, setShareNote] = useState("");
+  const [signupLinkCopied, setSignupLinkCopied] = useState(false);
 
   const selectedEvents = PAGE_EVENTS.filter((event) => selectedEventKeys.includes(event.key));
 
@@ -311,6 +355,21 @@ export default function PlantBingoNight() {
     if (!confirmation) return;
     document.getElementById("rsvp")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [confirmation]);
+
+  useEffect(() => {
+    if (!signupLinkCopied) return;
+    const timer = window.setTimeout(() => setSignupLinkCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [signupLinkCopied]);
+
+  async function copySignupLink() {
+    try {
+      await copyText(CANONICAL);
+      setSignupLinkCopied(true);
+    } catch {
+      setSignupLinkCopied(false);
+    }
+  }
 
   function toggleEvent(key: string) {
     setSelectedEventKeys((current) => (
@@ -694,7 +753,7 @@ export default function PlantBingoNight() {
                           <span>
                             <span className="font-bold text-[#173526]">{session.name} · {session.label}</span>
                             <span className="mt-0.5 block text-[#4b5d51]">
-                              {session.full ? "This session is full." : `${session.remaining} spots remaining`}
+                              {sessionSpotsLabel(session)}
                             </span>
                           </span>
                         </label>
@@ -744,6 +803,44 @@ export default function PlantBingoNight() {
                 <p className="text-center text-xs leading-5 text-[#6a776e]">One RSVP per email for each selected event. Free entry with RSVP.</p>
               </form>
             )}
+          </div>
+        </section>
+
+        <section id="faq" className="scroll-mt-24">
+          <div className="rounded-[1.5rem] border border-[#ddd3bc] bg-white p-5 shadow-sm sm:p-7">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8a6a42]">FAQ</p>
+            <h2 className="mt-2 font-heading text-2xl font-bold text-[#173526]">Frequently Asked Questions</h2>
+            <dl className="mt-5 divide-y divide-[#eadcb8]">
+              {PLANT_BINGO_FAQS.map((faq) => (
+                <div key={faq.question} className="py-4 first:pt-0 last:pb-0">
+                  <dt className="font-heading text-lg font-bold text-[#173526]">{faq.question}</dt>
+                  <dd className="mt-2 text-sm leading-6 text-[#4b5d51]">
+                    <p>{faq.answer}</p>
+                    {"shareSignupLink" in faq && faq.shareSignupLink ? (
+                      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                        <a
+                          href={CANONICAL}
+                          className="inline-flex min-h-11 max-w-full items-center break-all text-sm font-semibold text-[#173526] underline"
+                        >
+                          {CANONICAL}
+                        </a>
+                        <button
+                          type="button"
+                          onClick={copySignupLink}
+                          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-[#173526] bg-[#fffaf0] px-4 text-sm font-bold text-[#173526]"
+                        >
+                          {signupLinkCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                          Copy signup link
+                        </button>
+                        <p className="text-sm font-semibold text-[#2f6b45]" aria-live="polite">
+                          {signupLinkCopied ? "Link copied!" : ""}
+                        </p>
+                      </div>
+                    ) : null}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </section>
 
