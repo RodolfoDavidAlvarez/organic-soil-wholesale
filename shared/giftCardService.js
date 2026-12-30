@@ -36,7 +36,7 @@ import {
   validateGiftCardPurchase,
   GIFT_CARD_REPS,
 } from './giftCardProgram.js';
-import { guardResend, resolveSswFrom, SSW_EMAIL_REPLY_TO } from './sswEmailFrom.js';
+import { guardResend, sswFrom, SSW_EMAIL_REPLY_TO } from './sswEmailFrom.js';
 import { resolveCustomerEmail, devModeSubject, isOswDeveloperMode } from './developerMode.js';
 
 const UNAVAILABLE = 'Gift cards are not available yet. Please try again shortly.';
@@ -384,7 +384,7 @@ async function claimAndSend(db, resend, { purchaseId, kind, to, subject, html })
     return { sent: false, reason: shouldSendGiftCardEmail() ? 'no_mailer' : 'preview_suppressed' };
   }
   const result = await resend.emails.send({
-    from: resolveSswFrom('Soil Seed & Water <soilseedandwater@bettersystems.ai>', 'Soil Seed & Water'),
+    from: sswFrom('Soil Seed & Water'),
     replyTo: SSW_EMAIL_REPLY_TO,
     to: resolveCustomerEmail(to),
     subject: devModeSubject(subject),
@@ -479,7 +479,7 @@ export async function deliverGiftCardEmails(db, purchase, cards, { overLimit = f
         });
       }
       const result = await resend.emails.send({
-        from: resolveSswFrom('Soil Seed & Water <soilseedandwater@bettersystems.ai>', 'Soil Seed & Water'),
+        from: sswFrom('Soil Seed & Water'),
         replyTo: SSW_EMAIL_REPLY_TO,
         to: recipients,
         subject: devModeSubject(staff.subject),

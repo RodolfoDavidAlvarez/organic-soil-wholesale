@@ -13,7 +13,7 @@ const transporter = nodemailer.createTransport({
 
 // Test email sending
 const mailOptions = {
-  from: "Organic Soil Wholesale <soilseedandwater@bettersystems.ai>",
+  from: "Organic Soil Wholesale <events@mail.organicsoilwholesale.com>",
   to: "ralvarez@soilseedandwater.com",
   subject: "Test Email - Organic Soil Wholesale Lead Notification",
   html: `

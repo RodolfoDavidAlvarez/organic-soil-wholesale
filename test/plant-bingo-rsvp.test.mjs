@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  PLANT_BINGO_APPLE_MAPS_PIN,
   PLANT_BINGO_EVENT,
+  PLANT_BINGO_GOOGLE_MAPS_PIN,
+  buildPlantBingoGuestEmail,
   compactPlantBingoSource,
   submitPlantBingoRegistration,
   validatePlantBingoRegistration,
@@ -267,6 +270,81 @@ test('Garden Class #1 opt-in is stored as its own event row and a standalone cla
     recipients: [],
   });
   assert.equal(again.alreadyRegistered, true);
+});
+
+test('Plant Bingo guest confirmation sends from the events mailbox with info reply-to', async () => {
+  const db = createDb();
+  const sent = [];
+  const result = await submitPlantBingoRegistration({
+    db,
+    input: valid,
+    recipients: [],
+    resend: {
+      emails: {
+        send: async (payload) => {
+          sent.push(payload);
+          return { data: { id: `email-${sent.length}` } };
+        },
+      },
+    },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.created, true);
+  const guest = sent.find((payload) => Array.isArray(payload.to) && payload.to[0] === 'jordan@example.com');
+  assert.ok(guest, 'guest confirmation email was sent');
+  assert.equal(guest.from, 'Soil Seed & Water <events@mail.organicsoilwholesale.com>');
+  assert.equal(guest.replyTo, 'info@soilseedandwater.com');
+  assert.match(guest.html, /ssw-logo-white-v1\.png/);
+  assert.match(guest.html, /osw-logo-white-v1\.png/);
+  assert.match(guest.html, /Session 2 · 5:00 PM – 8:00 PM \(Phoenix\)/);
+  assert.match(guest.html, /arrive right around <strong>5:00 PM<\/strong>/);
+  assert.match(guest.html, /tel:\+16232633386/);
+  assert.match(guest.text, /Session: Session 2 · 5:00 PM – 8:00 PM \(Phoenix\)/);
+});
+
+test('Plant Bingo confirmation email matches the approved template for each session and extra events', () => {
+  const session1 = buildPlantBingoGuestEmail({
+    registration: { full_name: 'Jordan Lee', session_key: 'session-1', event_key: PLANT_BINGO_EVENT.key },
+    selectedEvents: [
+      { key: PLANT_BINGO_EVENT.key, name: 'Plant Bingo Night', whenLabel: 'Saturday, January 23, 2027' },
+      { key: 'spring-soil-garden-class-2027-02-06', name: 'Garden Class #1: Soil Health & Spring Prep', whenLabel: 'Saturday, February 6, 2027' },
+    ],
+  });
+  assert.match(session1.html, /Hi Jordan,/);
+  assert.match(session1.html, /Saturday, January 23, 2027/);
+  assert.match(session1.html, /Session 1 · 2:00 PM – 5:00 PM \(Phoenix\)/);
+  assert.match(session1.html, /arrive right around <strong>2:00 PM<\/strong>/);
+  assert.match(session1.html, /Nurturing Nature Storefront/);
+  assert.match(session1.html, /4750 N Central Ave, Suite 100, Phoenix, AZ/);
+  assert.match(session1.html, /Free with this RSVP · First 3 bingo cards included/);
+  assert.match(session1.html, /Also on your RSVP/);
+  assert.match(session1.html, /Garden Class #1: Soil Health &amp; Spring Prep/);
+  assert.match(session1.html, /Saturday, February 6, 2027/);
+  assert.match(session1.html, /ssw-logo-white-v1\.png/);
+  assert.match(session1.html, /osw-logo-white-v1\.png/);
+  assert.match(session1.html, /variegated-monstera-main-prize-v1\.jpg/);
+  assert.match(session1.html, /pink-variegated-philodendron-v1\.jpg/);
+  assert.match(session1.html, /dark-alocasia-v1\.jpg/);
+  assert.equal(session1.html.includes(PLANT_BINGO_GOOGLE_MAPS_PIN), true);
+  assert.equal(session1.html.includes(PLANT_BINGO_APPLE_MAPS_PIN), true);
+  assert.match(session1.html, /href="tel:\+16232633386"/);
+  assert.match(session1.html, /\(623\) 263-3386/);
+  assert.match(session1.html, /high-quality vermicompost/);
+  assert.match(session1.text, /Hi Jordan,/);
+  assert.match(session1.text, /Session: Session 1 · 2:00 PM – 5:00 PM \(Phoenix\)/);
+  assert.match(session1.text, /arrive right around 2:00 PM/);
+  assert.match(session1.text, /Garden Class #1: Soil Health & Spring Prep/);
+  assert.match(session1.text, /Google Maps: https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=33\.5069735,-112\.0740950/);
+  assert.match(session1.text, /Apple Maps: https:\/\/maps\.apple\.com\/\?ll=33\.5069735,-112\.0740950&q=Nurturing\+Nature\+Storefront/);
+  assert.match(session1.text, /Questions\? Call \(623\) 263-3386/);
+
+  const escaped = buildPlantBingoGuestEmail({
+    registration: { full_name: '<script>alert(1)</script> Lee', session_key: 'session-2' },
+  });
+  assert.match(escaped.html, /Hi &lt;script&gt;alert\(1\)&lt;\/script&gt;,/);
+  assert.doesNotMatch(escaped.html, /<script>alert\(1\)<\/script>/);
+  assert.match(escaped.html, /Session 2 · 5:00 PM – 8:00 PM \(Phoenix\)/);
+  assert.doesNotMatch(escaped.html, /Also on your RSVP/);
 });
 
 test('UTM values are compacted into the existing source column', () => {

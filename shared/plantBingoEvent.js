@@ -438,59 +438,201 @@ export async function saveCatalogEventRegistration({ db, registration, event }) 
   return { registration: insertResult.data, created: true };
 }
 
+const PLANT_BINGO_EMAIL_ASSET_BASE =
+  'https://govktyrtmwzbzqkmzmrf.supabase.co/storage/v1/object/public/email-assets/plant-bingo-jan2027';
+export const PLANT_BINGO_GOOGLE_MAPS_PIN =
+  'https://www.google.com/maps/search/?api=1&query=33.5069735,-112.0740950';
+export const PLANT_BINGO_APPLE_MAPS_PIN =
+  'https://maps.apple.com/?ll=33.5069735,-112.0740950&q=Nurturing+Nature+Storefront';
+const PLANT_BINGO_SUPPORT_TEL = 'tel:+16232633386';
+const PLANT_BINGO_SUPPORT_DISPLAY = '(623) 263-3386';
+
+function guestFirstName(registration = {}) {
+  return String(registration.full_name || registration.fullName || '').trim().split(/\s+/)[0] || 'there';
+}
+
+function guestSessionDetails(registration = {}) {
+  const session = getPlantBingoSession(resolvedPlantBingoSessionKey(registration))
+    || getPlantBingoSession('session-2');
+  const checkInTime = String(session.label || '').split('–')[0].trim();
+  return { session, checkInTime };
+}
+
+function additionalGuestEvents(selectedEvents = []) {
+  return (selectedEvents || []).filter((event) => event?.key && event.key !== PLANT_BINGO_EVENT.key);
+}
+
 function guestEmailHtml({ registration, selectedEvents = [] }) {
-  const firstName = escapeHtml(String(registration.full_name || '').split(/\s+/)[0] || 'there');
-  const session = getPlantBingoSession(resolvedPlantBingoSessionKey(registration));
-  const heading = 'Your RSVP is saved';
-  const intro = session
-    ? `Free entry is reserved with this RSVP. Please arrive at ${session.label.split('–')[0].trim()} for ${session.name} check-in if Plant Bingo Night is on your list.`
-    : 'Your selected Soil Seed & Water events are saved.';
-  const eventItems = (selectedEvents.length ? selectedEvents : [publicEventSummary(getSswEvent(PLANT_BINGO_EVENT.key))])
-    .map((event) => `<li style="margin:0 0 8px;"><strong>${escapeHtml(event.name)}</strong><br>${escapeHtml(event.whenLabel)}${event.tentative ? ' · Tentative' : ''}</li>`)
-    .join('');
+  const firstName = escapeHtml(guestFirstName(registration));
+  const { session, checkInTime } = guestSessionDetails(registration);
+  const sessionLabel = escapeHtml(session.name);
+  const sessionTime = escapeHtml(session.label);
+  const extraEvents = additionalGuestEvents(selectedEvents);
+  const extraEventsHtml = extraEvents.length
+    ? `<p style="margin:0 0 8px;font-size:13px;font-weight:700;color:#1d3326;">Also on your RSVP</p>
+                <ul style="margin:0 0 18px;padding-left:18px;font-size:14px;line-height:1.55;color:#34483c;">
+                  ${extraEvents.map((event) => `<li style="margin:0 0 6px;"><strong>${escapeHtml(event.name)}</strong><br />${escapeHtml(event.whenLabel || '')}${event.tentative ? ' · Tentative' : ''}</li>`).join('')}
+                </ul>`
+    : '';
   return `<!doctype html>
 <html lang="en">
-  <body style="margin:0;background:#f4f0e3;font-family:Arial,Helvetica,sans-serif;color:#1d3326;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f4f0e3;padding:24px 12px;">
-      <tr><td align="center">
-        <table role="presentation" width="100%" style="max-width:560px;background:#ffffff;border-radius:18px;overflow:hidden;">
-          <tr><td style="background:#1d3b2a;color:#f6e7c1;padding:22px 24px;">
-            <p style="margin:0;letter-spacing:.16em;font-size:11px;font-weight:700;">SOIL SEED &amp; WATER × NURTURING NATURE</p>
-            <h1 style="margin:10px 0 0;font-size:26px;line-height:1.2;color:#ffffff;">${heading}</h1>
-          </td></tr>
-          <tr><td style="padding:24px;">
-            <p style="margin:0 0 14px;font-size:16px;line-height:1.6;">Hi ${firstName},</p>
-            <p style="margin:0 0 14px;font-size:16px;line-height:1.6;">${intro}</p>
-            <p style="margin:0 0 8px;font-size:15px;line-height:1.6;"><strong>Events on your RSVP</strong></p>
-            <ul style="margin:0 0 14px;padding-left:18px;font-size:15px;line-height:1.6;">${eventItems}</ul>
-            <p style="margin:0 0 8px;font-size:15px;line-height:1.6;"><strong>Saturday, January 23, 2027</strong><br>${escapeHtml(session ? `${session.name} · ${session.label}` : '2:00–5:00 PM and 5:00–8:00 PM')} Phoenix time</p>
-            <p style="margin:0 0 14px;font-size:15px;line-height:1.6;"><strong>Nurturing Nature storefront</strong><br>4750 N Central Ave, Suite 100, Phoenix, AZ</p>
-            <p style="margin:0 0 14px;font-size:15px;line-height:1.6;">First 3 bingo cards are complimentary. Additional cards are $3. Bingo daubers are $3. Stickers are complimentary.</p>
-            <p style="margin:0 0 14px;font-size:15px;line-height:1.6;">There is no tiebreaker. If two verified players bingo in the same round, both win a plant. The first person to call bingo gets first pick.</p>
-            <p style="margin:0 0 18px;font-size:15px;line-height:1.6;">11 rounds. Prizes include lush plants in a semi-hydroponic setup, Sabrina Kills Bugs, and Mikey's Worm Poop — high-quality vermicompost.</p>
-            <p style="margin:0 0 10px;"><a href="${PLANT_BINGO_EVENT.mapsUrl}" style="color:#1d3b2a;font-weight:700;">Get directions</a></p>
-            <p style="margin:0;"><a href="${PLANT_BINGO_EVENT.canonicalUrl}" style="color:#1d3b2a;font-weight:700;">View the event page</a></p>
-          </td></tr>
-          <tr><td style="padding:16px 24px;background:#f7f4ea;color:#5d6b60;font-size:12px;">Questions? Call (623) 263-3386</td></tr>
-        </table>
-      </td></tr>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="supported-color-schemes" content="light dark" />
+    <title>You're Confirmed for Plant Bingo Night</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#f4f1ea;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1d3326;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;">
+      Your spot is saved for Plant Bingo Night on Sat, Jan 23 (${sessionLabel} · ${sessionTime}) at Nurturing Nature in Phoenix.
+    </div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f4f1ea;padding:24px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e5e1d5;">
+            <tr>
+              <td style="background-color:#1d3b2a;padding:22px 24px 20px;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                  <tr>
+                    <td align="left" valign="middle" style="padding-bottom:14px;">
+                      <img src="${PLANT_BINGO_EMAIL_ASSET_BASE}/ssw-logo-white-v1.png" alt="Soil Seed &amp; Water" height="26" style="display:inline-block;height:26px;width:auto;vertical-align:middle;margin-right:14px;" />
+                      <img src="${PLANT_BINGO_EMAIL_ASSET_BASE}/osw-logo-white-v1.png" alt="Organic Soil Wholesale" height="22" style="display:inline-block;height:22px;width:auto;vertical-align:middle;" />
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <p style="margin:0;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#d6e8d5;font-weight:700;">RSVP CONFIRMED · NURTURING NATURE × SOIL SEED &amp; WATER</p>
+                      <h1 style="margin:6px 0 0;font-size:24px;line-height:1.2;font-weight:700;color:#ffffff;">You're in for Plant Bingo Night</h1>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:24px 24px 10px;">
+                <p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:#1d3326;">Hi ${firstName},</p>
+                <p style="margin:0 0 18px;font-size:15px;line-height:1.55;color:#1d3326;">Your free spot is saved! Please arrive right around <strong>${escapeHtml(checkInTime)}</strong> for check-in so you can grab your cards and browse plants before round one.</p>
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f8f6f0;border:1px solid #e6e0d0;border-radius:12px;margin-bottom:18px;">
+                  <tr>
+                    <td style="padding:16px 18px;">
+                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:14px;line-height:1.5;color:#1d3326;">
+                        <tr>
+                          <td style="padding:0 0 8px;width:82px;color:#5c6b61;font-weight:600;vertical-align:top;">Date</td>
+                          <td style="padding:0 0 8px;font-weight:700;color:#1d3326;">Saturday, January 23, 2027</td>
+                        </tr>
+                        <tr>
+                          <td style="padding:0 0 8px;width:82px;color:#5c6b61;font-weight:600;vertical-align:top;">Session</td>
+                          <td style="padding:0 0 8px;font-weight:700;color:#1d3b2a;">${sessionLabel} · ${sessionTime} (Phoenix)</td>
+                        </tr>
+                        <tr>
+                          <td style="padding:0 0 8px;width:82px;color:#5c6b61;font-weight:600;vertical-align:top;">Location</td>
+                          <td style="padding:0 0 8px;color:#1d3326;"><strong>Nurturing Nature Storefront</strong><br />4750 N Central Ave, Suite 100, Phoenix, AZ</td>
+                        </tr>
+                        <tr>
+                          <td style="padding:0;width:82px;color:#5c6b61;font-weight:600;vertical-align:top;">Entry</td>
+                          <td style="padding:0;color:#1d3326;">Free with this RSVP · First 3 bingo cards included</td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+                ${extraEventsHtml}
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:22px;">
+                  <tr>
+                    <td align="left">
+                      <a href="${PLANT_BINGO_GOOGLE_MAPS_PIN}" style="display:inline-block;background-color:#1d3b2a;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:11px 18px;border-radius:10px;margin-right:8px;">Open Google Maps Pin</a>
+                      <a href="${PLANT_BINGO_APPLE_MAPS_PIN}" style="display:inline-block;background-color:#efeade;color:#1d3b2a;text-decoration:none;font-size:14px;font-weight:700;padding:11px 16px;border-radius:10px;border:1px solid #d9d1be;">Apple Maps</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:0 0 8px;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;color:#5c6b61;font-weight:700;">11 Rounds of Lush Plant &amp; Soil Prizes</p>
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:18px;">
+                  <tr>
+                    <td width="32%" style="padding-right:6px;">
+                      <img src="${PLANT_BINGO_EMAIL_ASSET_BASE}/variegated-monstera-main-prize-v1.jpg" alt="Variegated Monstera prize plant" width="164" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid #e6e0d0;" />
+                    </td>
+                    <td width="32%" style="padding:0 3px;">
+                      <img src="${PLANT_BINGO_EMAIL_ASSET_BASE}/pink-variegated-philodendron-v1.jpg" alt="Pink Variegated Philodendron prize plant" width="164" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid #e6e0d0;" />
+                    </td>
+                    <td width="32%" style="padding-left:6px;">
+                      <img src="${PLANT_BINGO_EMAIL_ASSET_BASE}/dark-alocasia-v1.jpg" alt="Dark Alocasia prize plant" width="164" style="display:block;width:100%;height:auto;border-radius:10px;border:1px solid #e6e0d0;" />
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:0 0 6px;font-size:13px;font-weight:700;color:#1d3326;">Good to know</p>
+                <ul style="margin:0 0 18px;padding-left:18px;font-size:14px;line-height:1.55;color:#34483c;">
+                  <li style="margin:0 0 4px;">First 3 bingo cards are free; extra cards are $3, daubers are $3, stickers are free.</li>
+                  <li style="margin:0 0 4px;">No tiebreaker: if two verified players bingo on the same round, both win a plant (first call picks first).</li>
+                  <li style="margin:0;">Prizes include lush semi-hydroponic plants, Sabrina Kills Bugs, and Mikey's Worm Poop, high-quality vermicompost.</li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <td style="background-color:#f8f6f0;padding:16px 24px;border-top:1px solid #e6e0d0;font-size:13px;line-height:1.5;color:#5c6b61;">
+                <a href="${PLANT_BINGO_EVENT.canonicalUrl}" style="color:#1d3b2a;font-weight:700;text-decoration:underline;">View event page</a> &nbsp;·&nbsp; Questions? Call <a href="${PLANT_BINGO_SUPPORT_TEL}" style="color:#1d3b2a;font-weight:600;text-decoration:none;">${PLANT_BINGO_SUPPORT_DISPLAY}</a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
     </table>
   </body>
 </html>`;
 }
 
+function guestEmailText({ registration, selectedEvents = [] }) {
+  const firstName = guestFirstName(registration);
+  const { session, checkInTime } = guestSessionDetails(registration);
+  const extraEvents = additionalGuestEvents(selectedEvents);
+  const extraLines = extraEvents.length
+    ? ['', 'Also on your RSVP:', ...extraEvents.map((event) => `- ${event.name}${event.whenLabel ? ` (${event.whenLabel}${event.tentative ? ' · Tentative' : ''})` : ''}`)]
+    : [];
+  return [
+    `Hi ${firstName},`,
+    '',
+    `Your free spot is saved for Plant Bingo Night. Please arrive right around ${checkInTime} for check-in so you can grab your cards and browse plants before round one.`,
+    '',
+    'Date: Saturday, January 23, 2027',
+    `Session: ${session.name} · ${session.label} (Phoenix)`,
+    'Location: Nurturing Nature Storefront, 4750 N Central Ave, Suite 100, Phoenix, AZ',
+    'Entry: Free with this RSVP · First 3 bingo cards included',
+    ...extraLines,
+    '',
+    `Google Maps: ${PLANT_BINGO_GOOGLE_MAPS_PIN}`,
+    `Apple Maps: ${PLANT_BINGO_APPLE_MAPS_PIN}`,
+    '',
+    '11 rounds of lush plant and soil prizes.',
+    'First 3 bingo cards are free; extra cards are $3, daubers are $3, stickers are free.',
+    'No tiebreaker: if two verified players bingo on the same round, both win a plant (first call picks first).',
+    "Prizes include lush semi-hydroponic plants, Sabrina Kills Bugs, and Mikey's Worm Poop, high-quality vermicompost.",
+    '',
+    `View event page: ${PLANT_BINGO_EVENT.canonicalUrl}`,
+    `Questions? Call ${PLANT_BINGO_SUPPORT_DISPLAY}`,
+  ].join('\n');
+}
+
+export function buildPlantBingoGuestEmail({ registration, selectedEvents = [] } = {}) {
+  return {
+    subject: GUEST_PLANT_BINGO_SUBJECT,
+    html: guestEmailHtml({ registration, selectedEvents }),
+    text: guestEmailText({ registration, selectedEvents }),
+  };
+}
+
 export async function sendPlantBingoGuestEmail({ resend, registration, selectedEvents = [] }) {
   if (!resend || !registration?.email) return { status: 'skipped' };
-  const subject = GUEST_PLANT_BINGO_SUBJECT;
+  const message = buildPlantBingoGuestEmail({ registration, selectedEvents });
   const result = await resend.emails.send({
     from: sswFrom('Soil Seed & Water'),
     to: [registration.email],
     replyTo: SSW_EMAIL_REPLY_TO,
-    subject,
-    html: guestEmailHtml({ registration, selectedEvents }),
+    subject: message.subject,
+    html: message.html,
+    text: message.text,
   });
   if (result?.error) throw new Error(result.error.message || 'Guest confirmation email failed.');
-  return { status: 'sent', id: result?.data?.id || result?.id || null, subject };
+  return { status: 'sent', id: result?.data?.id || result?.id || null, subject: message.subject };
 }
 
 export async function sendPlantBingoAdminNotification({

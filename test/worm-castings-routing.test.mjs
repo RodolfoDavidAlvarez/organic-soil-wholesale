@@ -394,7 +394,7 @@ test('purchase thank-you is short, from the verified SSW mailbox, and does not u
     location: '1634 N 19th Ave, Phoenix, AZ 85009',
   });
   assert.equal(email.from, PURCHASE_THANK_YOU_FROM);
-  assert.match(email.from, /soilseedandwater@bettersystems\.ai/);
+  assert.match(email.from, /events@mail\.organicsoilwholesale\.com/);
   assert.doesNotMatch(email.from, /@soilseedandwater\.com/);
   assert.equal(email.subject, 'Thank you. Your number is SSW-582-194');
   assert.match(email.html, /Thank you for buying/);

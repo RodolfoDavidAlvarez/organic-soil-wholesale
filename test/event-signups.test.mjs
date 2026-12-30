@@ -218,6 +218,8 @@ test('generic event signup stores intake fields and notifies the full team', asy
   assert.equal(sent.length, 5);
   assert.deepEqual(sent.map((item) => item.to).sort(), getEventStaffRecipients().map((person) => person.email).sort());
   assert.equal(sent.every((item) => item.subject === STAFF_EVENT_SIGNUP_SUBJECT), true);
+  assert.equal(sent.every((item) => item.from === 'Soil Seed & Water <events@mail.organicsoilwholesale.com>'), true);
+  assert.equal(sent.every((item) => item.replyTo === 'info@soilseedandwater.com'), true);
 });
 
 test('suppressed or unsubscribed emails are not re-subscribed by event marketing opt-in', async () => {
