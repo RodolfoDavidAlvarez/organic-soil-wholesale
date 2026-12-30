@@ -1,15 +1,15 @@
 /**
- * Soil Seed & Water mail must leave from a mailbox on the verified
- * bettersystems.ai domain. soilseedandwater.com is not verified on the
- * Resend team that owns RESEND_API_KEY, so any From address on that domain
- * is rewritten onto SSW_EMAIL_FROM_ADDRESS before send.
+ * Soil Seed & Water mail leaves from a mailbox on the verified
+ * mail.organicsoilwholesale.com domain. soilseedandwater.com is not verified
+ * on the Resend team that owns RESEND_API_KEY, so any From address on that
+ * domain is rewritten onto SSW_EMAIL_FROM_ADDRESS before send.
  *
  * SSW_EMAIL_FROM_ADDRESS (env) may replace the mailbox. A value on
  * soilseedandwater.com is ignored. Per-feature from env vars are accepted
  * only when their address is not on soilseedandwater.com.
  */
 
-export const SSW_EMAIL_FROM_ADDRESS = 'soilseedandwater@bettersystems.ai';
+export const SSW_EMAIL_FROM_ADDRESS = 'events@mail.organicsoilwholesale.com';
 export const SSW_EMAIL_REPLY_TO = 'info@soilseedandwater.com';
 export const SSW_BUSINESS_CARD_FROM_NAME = 'Rodo Alvarez – Soil Seed & Water';
 

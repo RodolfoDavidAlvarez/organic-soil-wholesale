@@ -12,10 +12,13 @@ import { buildPurchaseThankYouEmail, PURCHASE_THANK_YOU_FROM } from '../shared/p
 import {
   SSW_BUSINESS_CARD_FROM_NAME,
   SSW_EMAIL_FROM_ADDRESS,
+  SSW_EMAIL_REPLY_TO,
   getSswEmailFromAddress,
   resolveSswFrom,
   sswFrom,
 } from '../shared/sswEmailFrom.js';
+import { captureGuideLead } from '../shared/guideLeadCapture.js';
+import { sendPlantBingoGuestEmail } from '../shared/plantBingoEvent.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BLOCKED = /@soilseedandwater\.com/i;
@@ -26,14 +29,15 @@ function assertSendable(from, label) {
   assert.doesNotMatch(from, BLOCKED, `${label}: ${from}`);
 }
 
-test('central from address defaults to the verified bettersystems mailbox', () => {
-  assert.equal(SSW_EMAIL_FROM_ADDRESS, 'soilseedandwater@bettersystems.ai');
+test('central from address defaults to the verified events mailbox', () => {
+  assert.equal(SSW_EMAIL_FROM_ADDRESS, 'events@mail.organicsoilwholesale.com');
   assert.equal(getSswEmailFromAddress({}), SSW_EMAIL_FROM_ADDRESS);
   assert.equal(sswFrom('Soil Seed & Water', {}), `Soil Seed & Water <${SSW_EMAIL_FROM_ADDRESS}>`);
   assert.equal(
     sswFrom(SSW_BUSINESS_CARD_FROM_NAME, {}),
-    'Rodo Alvarez – Soil Seed & Water <soilseedandwater@bettersystems.ai>',
+    'Rodo Alvarez – Soil Seed & Water <events@mail.organicsoilwholesale.com>',
   );
+  assert.equal(SSW_EMAIL_REPLY_TO, 'info@soilseedandwater.com');
 });
 
 test('SSW_EMAIL_FROM_ADDRESS overrides the mailbox unless it is on soilseedandwater.com', () => {
@@ -62,7 +66,7 @@ test('per-feature from env vars and the newsletter from_address default cannot s
     const resolved = resolveSswFrom(value, displayName, {});
     assertSendable(resolved, name);
     assert.match(resolved, new RegExp(`^${displayName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} <`));
-    assert.match(resolved, /<soilseedandwater@bettersystems\.ai>$/);
+    assert.match(resolved, /<events@mail\.organicsoilwholesale\.com>$/);
   }
 
   assert.equal(
@@ -128,6 +132,73 @@ test('module senders and built messages stay off soilseedandwater.com', () => {
   assert.match(giveawaySource, /GIVEAWAY_LEAD_REPORT_FROM = sswFrom\('SSW Lead Report'\)/);
   assert.equal(applicant.replyTo, 'ralvarez@soilseedandwater.com');
   assert.equal(reminder.reply_to, 'ralvarez@soilseedandwater.com');
+});
+
+test('Plant Bingo guest confirmation uses the events mailbox and info reply-to', async () => {
+  const sent = [];
+  const result = await sendPlantBingoGuestEmail({
+    resend: {
+      emails: {
+        send: async (payload) => {
+          sent.push(payload);
+          return { data: { id: 'guest-1' } };
+        },
+      },
+    },
+    registration: {
+      email: 'jordan@example.com',
+      full_name: 'Jordan Lee',
+      event_key: 'plant-bingo-2027-01-23',
+      session_key: 'session-2',
+    },
+  });
+  assert.equal(result.status, 'sent');
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].from, 'Soil Seed & Water <events@mail.organicsoilwholesale.com>');
+  assert.equal(sent[0].replyTo, 'info@soilseedandwater.com');
+  assert.deepEqual(sent[0].to, ['jordan@example.com']);
+  assert.match(sent[0].html, /tel:\+16232633386/);
+  assert.match(sent[0].text, /Questions\? Call \(623\) 263-3386/);
+});
+
+function createGuideDb() {
+  return {
+    from(table) {
+      if (table !== 'sp_customers') throw new Error(`unexpected table ${table}`);
+      return {
+        select() { return this; },
+        ilike() { return this; },
+        maybeSingle: async () => ({ data: null, error: null }),
+        insert: async () => ({ error: null }),
+      };
+    },
+  };
+}
+
+test('guide welcome email uses the events mailbox and info reply-to', async () => {
+  const sent = [];
+  const result = await captureGuideLead({
+    db: createGuideDb(),
+    resend: {
+      emails: {
+        send: async (payload) => {
+          sent.push(payload);
+          return { data: { id: 'guide-1' } };
+        },
+      },
+    },
+    email: 'ada@example.com',
+    name: 'Ada',
+    consent: true,
+    guideKey: 'sonoran-planting-guide',
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.emailSent, true);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].from, 'Soil Seed & Water <events@mail.organicsoilwholesale.com>');
+  assert.equal(sent[0].replyTo, 'info@soilseedandwater.com');
+  assert.equal(sent[0].to, 'ada@example.com');
+  assert.match(sent[0].subject, /Sonoran Planting Guide/);
 });
 
 test('production source does not assign a From address on soilseedandwater.com', () => {

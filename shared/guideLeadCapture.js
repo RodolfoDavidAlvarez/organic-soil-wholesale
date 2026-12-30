@@ -1,4 +1,5 @@
 import { subscribeNewsletterContact } from './newsletterEngagement.js';
+import { sswFrom, SSW_EMAIL_REPLY_TO } from './sswEmailFrom.js';
 
 const GUIDE_SOURCES = {
   'sonoran-planting-guide': {
@@ -62,8 +63,9 @@ export async function captureGuideLead({
     try {
       const accessUrl = `${String(clientUrl).replace(/\/$/, '')}${guide.path}?access=1`;
       await resend.emails.send({
-        from: 'Soil Seed & Water <info@soilseedandwater.com>',
+        from: sswFrom('Soil Seed & Water'),
         to: normalizedEmail,
+        replyTo: SSW_EMAIL_REPLY_TO,
         subject: `Your ${guide.title} is ready`,
         text: `Thanks for requesting the ${guide.title}. Open your digital guide here: ${accessUrl}\n\nOrganic Soil Wholesale\n1634 N 19th Ave, Phoenix, AZ 85009\n(623) 263-3386`,
       });

@@ -238,7 +238,7 @@ async function generateWorkOrderPdfById(
 
 /**
  * Send "new work order" notification emails to all recipients in Operations Settings.
- * Uses Resend; from: SSW Operations on the verified bettersystems.ai mailbox.
+ * Uses Resend; from: SSW Operations on the verified mail.organicsoilwholesale.com mailbox.
  * Does not throw — logs errors so creation still succeeds.
  */
 async function sendNewWorkOrderNotifications(wo: {
