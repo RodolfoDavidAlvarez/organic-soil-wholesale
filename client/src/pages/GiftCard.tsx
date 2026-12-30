@@ -5,6 +5,7 @@ import GiftCardArt from "@/components/gift-card/GiftCardArt";
 import { useGiftCardOffer } from "@/lib/giftCardOffer";
 import { CUSTOMER_SUPPORT_PHONE_DISPLAY, CUSTOMER_SUPPORT_PHONE_TEL, PHOENIX_YARD_ADDRESS } from "@/config/contact";
 import { GIFT_CARD_AMOUNT, GIFT_CARD_PICK_LABEL, GIFT_CARD_REPS, giftCardPricePresentation, isAllowedGiftCardFaceCents } from "@shared/giftCardProgram.js";
+import { isThemePreviewRequested } from "@/lib/themePreview";
 
 const THEME_PAGE = {
   prelaunch: "bg-[#f6f1e7] text-[#183a23]",
@@ -160,7 +161,7 @@ export default function GiftCard() {
           },
         } : undefined}
       />
-      <div className={`mx-auto grid w-full max-w-[1440px] items-start gap-8 px-4 pb-28 sm:px-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(22.5rem,0.92fr)] lg:gap-x-12 lg:px-10 lg:pb-16 xl:gap-x-16 ${offer?.previewControls ? "pt-14" : "pt-6 lg:pt-8"}`}>
+      <div className={`mx-auto grid w-full max-w-[1440px] items-start gap-8 px-4 pb-28 sm:px-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(22.5rem,0.92fr)] lg:gap-x-12 lg:px-10 lg:pb-16 xl:gap-x-16 ${offer?.previewControls && isThemePreviewRequested() ? "pt-14" : "pt-6 lg:pt-8"}`}>
         <aside className="lg:sticky lg:top-[calc(var(--app-header-height)+0.75rem)] lg:max-h-[calc(100dvh-var(--app-header-height)-1.5rem)] lg:overflow-auto lg:overscroll-contain lg:pr-1 lg:[scrollbar-width:thin]">
           <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8f7000]">{offer?.eyebrow || "Gift cards"}</p>
           <h1 className="mt-2 font-heading text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">{offer?.headline || "A gift that grows."}</h1>
