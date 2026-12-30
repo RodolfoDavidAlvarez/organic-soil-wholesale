@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import { useGiftCardOffer } from "@/lib/giftCardOffer";
+import { isThemePreviewRequested } from "@/lib/themePreview";
 
 const PHASES = [
   { key: "prelaunch", label: "Pre-launch" },
@@ -26,7 +27,7 @@ export default function GiftCardPreviewToggle() {
     return () => window.removeEventListener("keydown", onKey);
   }, [emailOpen]);
 
-  if (!offer?.previewControls) return null;
+  if (!offer?.previewControls || !isThemePreviewRequested()) return null;
 
   const loadEmail = async () => {
     setEmailOpen(true);
