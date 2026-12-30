@@ -5,6 +5,8 @@ import {
   CheckCircle2,
   Clock3,
   Download,
+  Facebook,
+  Instagram,
   Loader2,
   MapPin,
   Share2,
@@ -63,6 +65,11 @@ const SOCIALS = [
   { label: "Soil Seed & Water on YouTube", href: "https://www.youtube.com/@soilseedwater" },
   { label: "Nurturing Nature by Nessa", href: "https://www.nurturingnaturebynessa.com/" },
   { label: "Nurturing Nature on Instagram", href: "https://www.instagram.com/nurturingnature_bynessa/" },
+] as const;
+
+const FOLLOW_FOR_UPDATES = [
+  { label: "Instagram", href: "https://www.instagram.com/soilseedandwater/", icon: Instagram },
+  { label: "Facebook", href: "https://www.facebook.com/soilseedandwater", icon: Facebook },
 ] as const;
 
 const RUN_OF_SHOW = [
@@ -778,6 +785,29 @@ export default function PlantBingoNight() {
           </section>
         </div>
       </main>
+
+      <section id="follow-updates" className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-8">
+        <div className="flex flex-col gap-4 rounded-[1.5rem] border border-[#ddd3bc] bg-white px-5 py-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-7">
+          <h2 className="font-heading text-2xl font-bold text-[#173526]">Follow for updates</h2>
+          <div className="grid grid-cols-2 gap-3 sm:flex">
+            {FOLLOW_FOR_UPDATES.map((social) => {
+              const Icon = social.icon;
+              return (
+                <a
+                  key={social.href}
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-[#d9c79a] bg-[#f7f1e3] px-4 text-sm font-bold text-[#173526] sm:min-w-[9.5rem]"
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {social.label}
+                </a>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
       <section id="events" className="mx-auto max-w-6xl px-4 pb-10">
         <div className="rounded-[1.5rem] border border-[#d7c28a] bg-[#fffaf0] p-5 shadow-sm sm:p-7">
