@@ -128,15 +128,15 @@ function MiniTriangle() {
 function MiniRates() {
   const rows = [
     ["Clay Cure", "5–15 t/ac"],
-    ["Silky Silt", "1 cup/ft²"],
+    ["Silky Silt Saver", "1 cup/sq ft"],
     ["Artemis", "1:3 mix"],
   ];
   return (
     <div className="flex h-full flex-col justify-center gap-1 px-1.5">
       {rows.map(([name, rate]) => (
         <div key={name} className="rounded-md bg-[#f6f3ea] px-1 py-1">
-          <p className="truncate text-[9px] font-semibold leading-3 text-[#183a23]">{name}</p>
-          <p className="text-[9px] font-bold tabular-nums leading-3 text-[#3d6b4f]">{rate}</p>
+          <p className="text-[8px] font-semibold leading-3 text-[#183a23]">{name}</p>
+          <p className="whitespace-nowrap text-[8px] font-bold tabular-nums leading-3 text-[#3d6b4f]">{rate}</p>
         </div>
       ))}
     </div>

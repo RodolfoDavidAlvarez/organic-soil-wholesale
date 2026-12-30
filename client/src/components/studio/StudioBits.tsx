@@ -135,23 +135,24 @@ export function SoilCrossSection({
   ].filter(Boolean) as Array<{ key: string; inches: number; label: string; top: string; bottom: string; ink: string }>;
 
   const totalInches = layers.reduce((sum, layer) => sum + layer.inches, 0) || 1;
-  const plotTop = 46;
-  const plotHeight = 148;
+  const plotTop = 40;
+  const plotHeight = 112;
   const plotLeft = 52;
   const plotWidth = 248;
   let cursor = plotTop;
   const drawn = layers.map((layer) => {
-    const height = Math.max(22, (layer.inches / totalInches) * plotHeight);
+    const height = Math.max(20, (layer.inches / totalInches) * plotHeight);
     const next = { ...layer, y: cursor, height };
     cursor += height;
     return next;
   });
   const plotBottom = cursor;
-  const ticks = [0, 2, 6].filter((tick) => tick <= Math.max(totalInches, 6));
-  const inchToY = (inches: number) => plotTop + (inches / Math.max(totalInches, 6)) * (plotBottom - plotTop);
+  const scaleInches = Math.max(totalInches, 6);
+  const ticks = [0, 2, 6, 12].filter((tick) => tick <= scaleInches);
+  const inchToY = (inches: number) => plotTop + (inches / scaleInches) * (plotBottom - plotTop);
 
   return (
-    <div className="overflow-hidden rounded-[22px] bg-[#14281c] p-3.5 text-white ring-1 ring-white/10">
+    <div className="overflow-hidden rounded-[22px] bg-[#14281c] p-3 text-white ring-1 ring-white/10">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#d7c39a]">Bed cross-section</p>
@@ -159,11 +160,11 @@ export function SoilCrossSection({
         </div>
         <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold capitalize">{soilType} soil</span>
       </div>
-      <div className="mt-3 overflow-hidden rounded-[16px] bg-[#0f2117] p-2">
+      <div className="mt-2.5 overflow-hidden rounded-[16px] bg-[#0f2117] p-2">
         {layers.length === 0 ? (
-          <div className="flex h-28 items-center justify-center text-sm text-white/70">Ready-to-use spray, no soil layer</div>
+          <div className="flex h-24 items-center justify-center text-sm text-white/70">Ready-to-use spray, no soil layer</div>
         ) : (
-          <svg viewBox={`0 0 320 ${Math.max(210, plotBottom + 16)}`} className="h-auto w-full" role="img" aria-label={`${productName} bed cross-section`}>
+          <svg viewBox={`0 0 320 ${Math.max(176, plotBottom + 14)}`} className="h-auto w-full" role="img" aria-label={`${productName} bed cross-section`}>
             <defs>
               {drawn.map((layer) => (
                 <linearGradient key={layer.key} id={`soil-${layer.key}`} x1="0" x2="0" y1="0" y2="1">
@@ -180,7 +181,7 @@ export function SoilCrossSection({
                 <stop offset="100%" stopColor="#14281c" />
               </linearGradient>
             </defs>
-            <rect x="0" y="0" width="320" height={Math.max(210, plotBottom + 16)} fill="url(#soil-sky)" />
+            <rect x="0" y="0" width="320" height={Math.max(176, plotBottom + 14)} fill="url(#soil-sky)" />
             <g>
               <path d="M176 44 C174 30 166 24 156 18" fill="none" stroke="#d7c39a" strokeWidth="2" />
               <path d="M176 44 C180 28 194 22 208 16" fill="none" stroke="#d7c39a" strokeWidth="2" />

@@ -43,14 +43,10 @@ function revealStudioCard(slug: string, behavior: ScrollBehavior = "smooth") {
   if (!card || !scroller) return;
   const cardRect = card.getBoundingClientRect();
   const scrollerRect = scroller.getBoundingClientRect();
-  const clipped = cardRect.left < scrollerRect.left + 16 || cardRect.right > scrollerRect.right - 16;
-  if (!clipped) return;
-  let nextLeft = Math.max(0, scroller.scrollLeft + (cardRect.left - scrollerRect.left) - 16);
-  const previous = card.previousElementSibling as HTMLElement | null;
-  if (previous) {
-    const previousRight = previous.getBoundingClientRect().right - (cardRect.left - 16);
-    if (previousRight > 0) nextLeft += previousRight;
-  }
+  const pad = 16;
+  const fullyVisible = cardRect.left >= scrollerRect.left + pad - 1 && cardRect.right <= scrollerRect.right - pad + 1;
+  if (fullyVisible) return;
+  const nextLeft = Math.max(0, scroller.scrollLeft + (cardRect.left - scrollerRect.left) - pad);
   scroller.scrollTo({ left: nextLeft, behavior });
 }
 
@@ -304,7 +300,7 @@ export default function Calculator() {
           ))}
         </div>
 
-        <div className="-mx-4 mt-3 flex gap-2.5 overflow-x-auto px-4 pb-3 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="-mx-4 mt-3 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-3 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {products.map((item) => {
             const active = item.slug === selected.slug;
             const thumb = data?.[item.slug]?.texturePhotoUrl || item.image;
@@ -314,7 +310,7 @@ export default function Calculator() {
                 type="button"
                 data-studio-slug={item.slug}
                 onClick={() => chooseProduct(item.slug)}
-                className={`relative w-[136px] shrink-0 overflow-hidden rounded-[20px] bg-white text-left shadow-[0_8px_20px_rgba(24,58,35,0.05)] transition ${
+                className={`relative w-[calc((100%-1rem)/2)] shrink-0 snap-start overflow-hidden rounded-[20px] bg-white text-left shadow-[0_8px_20px_rgba(24,58,35,0.05)] transition sm:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-5rem)/6)] ${
                   active ? "ring-2 ring-[#2f7d4a]" : "ring-1 ring-[#183a23]/8"
                 }`}
               >
@@ -328,7 +324,7 @@ export default function Calculator() {
                 </div>
                 <div className="p-2.5">
                   <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8a6a42]">{item.categoryLabel}</p>
-                  <p className="mt-1 text-[13px] font-semibold leading-4 text-[#183a23]">{item.name}</p>
+                  <p className="mt-1 min-h-8 text-[13px] font-semibold leading-4 text-[#183a23]">{item.name}</p>
                 </div>
               </button>
             );
@@ -434,29 +430,29 @@ export default function Calculator() {
         </div>
 
         <div className="space-y-3">
-          <article id="live-result" className="scroll-mt-28 rounded-[24px] bg-white p-4 shadow-[0_10px_30px_rgba(24,58,35,0.05)] ring-1 ring-[#183a23]/6">
+          <article id="live-result" className="scroll-mt-24 scroll-mb-32 rounded-[24px] bg-white p-3.5 shadow-[0_10px_30px_rgba(24,58,35,0.05)] ring-1 ring-[#183a23]/6 sm:p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8a6a42]">Live result</p>
               <span className={`rounded-full px-3 py-1 text-[11px] font-bold leading-4 ${result.rateSource === "confirmed" ? "bg-[#e7f3ea] text-[#183a23]" : "bg-[#f4ead4] text-[#8a6a42]"}`}>
                 {result.rateBadge}
               </span>
             </div>
-            <p className="mt-2 font-heading text-[2.35rem] font-bold leading-none tracking-tight text-[#183a23] tabular-nums">
-              {hero.value} <span className="text-[1.45rem]">{hero.unit}</span>
+            <p className="mt-2 font-heading text-[2.15rem] font-bold leading-none tracking-tight text-[#183a23] tabular-nums sm:text-[2.35rem]">
+              {hero.value} <span className="text-[1.35rem] sm:text-[1.45rem]">{hero.unit}</span>
             </p>
-            {hero.support && <p className="mt-2 text-sm font-semibold tabular-nums text-stone-600">{hero.support}</p>}
-            <p className="mt-3 text-sm leading-6 text-stone-600">{result.rateLabel}</p>
+            {hero.support && <p className="mt-1.5 text-sm font-semibold tabular-nums text-stone-600">{hero.support}</p>}
+            <p className="mt-2 text-sm leading-5 text-stone-600 sm:leading-6">{result.rateLabel}</p>
             {tiles.length > 0 && (
-              <dl className="mt-3 grid grid-cols-2 gap-2">
+              <dl className="mt-2.5 grid grid-cols-2 gap-2">
                 {tiles.map((tile) => (
-                  <div key={tile.label} className="rounded-2xl bg-[#f6f3ea] p-3">
+                  <div key={tile.label} className="rounded-2xl bg-[#f6f3ea] px-3 py-2.5">
                     <dt className="text-[11px] uppercase tracking-wide text-stone-500">{tile.label}</dt>
                     <dd className="text-lg font-bold tabular-nums text-[#183a23]">{tile.value}</dd>
                   </div>
                 ))}
               </dl>
             )}
-            <div className="mt-3">
+            <div className="mt-2.5">
               <SoilCrossSection
                 nativeInches={result.diagram.nativeInches}
                 amendmentInches={result.diagram.amendmentInches}
